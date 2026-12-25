@@ -1,0 +1,131 @@
+F|Wirtshaus Giggijoch|5029,3588
+F|Rettenbachalm|4621,2763
+F|Gasthof Granstein|6657,4371
+W||3574,2574
+W||6672,3379
+F|Pizzeria Salino|6795,3519
+F|Kuckuck|6721,3368
+F|Giggi Tenne|6690,3410
+F|Rauth-Alm|6545,2703
+F|Alpengasthof Grüner|6420,2986
+F|Philipp's Skihütte|6465,2934
+F|Tiefenbachgletscher SB Restaurant|3481,916
+F|Fire & Ice|6715,3320
+F|Almrausch|6712,3338
+F|Black & Orange Rockbar|6628,3042
+F|Pizza-Kebap-House|6722,3334
+F|Schirmbar|6702,3331
+W||5005,3591
+F|Bellevue|6490,3098
+F|Ötzi Stadl|6634,3013
+F|Gusto|6632,3101
+F|Glanz & Glory|6638,3115
+F|Bar Hannes|6652,3149
+F|Heiners|6734,3375
+F|Bergzauber|6339,2810
+F|G's cafe|6736,2683
+W||5650,2289
+F|Nudeltopf|6680,2772
+F|Milano|6619,2985
+F|Werkstatt Sölden|6745,3219
+F|Törggele Stub'n|6715,3226
+F|Miyako|6763,3232
+W||6680,2718
+F|Liebelei Restaurant und Bar|6679,3268
+F|Jati|6691,3260
+F|Ham Ham|6718,3329
+F|Wine & Dine|6618,3000
+F|Eugen's Obstlerhütte|5688,3520
+F|Giggijoch|5016,3584
+F|Rider's Bar|6624,3116
+F|Schnalser Stub‘n|6689,3314
+F|Vaya|6653,3116
+F|Onkel Tom|6742,3197
+F|Chris & Co|6621,2987
+F|Corso|6740,3304
+F|Café s'Rimele|6680,3264
+F|s'Finale|6468,2924
+W||6752,3328
+F|Cafe Pusteblume|6740,3124
+F|Hotel Elisabeth|6411,2837
+F|Grizlly Bar|6674,3244
+W||5038,3521
+W||2873,1847
+F|Ötztaler Stube|6699,3096
+F|Salomon Lounge|2888,1820
+F|Stabele Schirmbar|5404,3017
+F|Stabele Alm|5419,3017
+F|Live Bar|6631,3079
+F|Ad Vinum|6858,3644
+F|La Fondue|6854,3449
+F|Acasa Da Mamma|6447,3199
+F|Grauer Bär|6748,2633
+W||3497,911
+F|la cucina|6794,2444
+F|Juchee|6449,2991
+F|Gampe|5534,3209
+F|Gampe Thaya|5510,3181
+F|Brückenwirt|7596,1653
+F|Gasthof Zwieselstein|7678,1802
+H|Gaislachalm|6174,1466
+H|Alpengasthof Sonneck|6418,1545
+F|'s Pfandl|6324,3015
+F|Bubis Schi & Almhütte|6342,1750
+F|Goldegg Alm|6253,1973
+F|Löple Alm|6229,1807
+H|Heide Alm|6004,1648
+H|Maria's Alm|6213,3863
+H|Rotkogelhütte|4138,3054
+F|Sonnblick|5375,3552
+F|Hühnersteign|5204,2956
+F|Weinfassl|6773,3306
+H|Kleblealm|7613,3084
+H|Stallwiesalm|7410,3106
+F|Moosalm|7110,2494
+F|Die Alm|6651,3139
+F|Marco's|6640,3198
+F|Atiks Grill|6634,2930
+F|Gasthaus Silbertal|6017,1429
+H|Braunschweiger Hütte|1708,1511
+F|Restaurant Schwarzkogel|3586,2571
+F|Panoramaalm|6355,3432
+F|Falcon|5657,2287
+F|Ice Q|4632,1861
+F|Marco's Grill|6654,3195
+F|Schirmbar|5000,3580
+F|Halli Valli Apres Ski|6689,2756
+F|Restaurant Rettenbach|2866,1856
+P|Linker Fernerkogel 3278|1757,810
+P|Puitkogel 3345|1310,3823
+P|Mutkogel 3312|2237,503
+P|Tiefenbachkogel 3309|2208,706
+P|Innere Schwarze Schneide 3369|2308,952
+P|Pitztaler Jochköpfle 3023|2209,1814
+P|Nördlicher Polleskogel 3032|2231,1967
+P|Dreizeiger 2980|2548,2027
+P|Zweizeiger 2975|2665,2086
+P|Roter Turm 2966|2923,2444
+P|Rotkogel 2947|3705,3116
+P|Roßkirpl 2942|3798,3300
+P|Breitlehner 2794|4399,3909
+P|Lange Wand 2876|4672,4132
+P|Grieskogel 2909|4806,4288
+P|Pollesfernerkopf 3015|2152,2080
+P|Gschrappkogel 3194|1569,2820
+P|Wassertalkogel 3247|1513,3103
+P|Gaislachkogel 3056|4607,1867
+P|Schwarzseekogel 2931|3618,2897
+P|Äußere Schwarze Schneide 3257|3872,1637
+P|Karleskopf 2901|1738,1670
+P|Nederkogel 3163|6693,102
+P|Schwarzkogel 3016|3184,2864
+P|Einzeiger 2961|2814,2262
+P|Vorderer Einzeiger 2985|2976,2664
+P|Gigijoch 2520|4428,3390
+P|Kreuzkogel 2658|5468,4280
+P|Mittagskogel 2825|7095,449
+P|Karleskogel 3106|2371,1616
+P|Gratl 2549|4897,2432
+P|Hoher Nachtberg 1865|7065,1716
+P|Südlicher Polleskogel 3008|2211,1941
+P|Wildes Mannle 3063|1723,2520

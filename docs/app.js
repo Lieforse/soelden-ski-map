@@ -1,0 +1,614 @@
+'use strict';
+// ---------- Config ----------
+const HOSTED = document.documentElement.dataset.host === 'artifact';   // no GPS or offline storage there
+const BBOX = {s: 46.905, w: 10.875, n: 46.997, e: 11.029};
+const PLACES = {soelden: [46.9630, 10.9900, 13.1], hoch: [46.9730, 10.9800, 15], glacier: [46.9270, 10.9330, 13.8]};
+const START_POINTS = [['Giggijoch valley station (C30)', 'C30'], ['Gaislachkogl valley station (A10)', 'A10'], ['Hochsölden (C38)', 'C38'], ['Rettenbach glacier (E61)', 'E61'], ['Tiefenbach glacier (E66)', 'E66']];
+// Relief images: west, south, east, north in web mercator metres
+const RELIEF = [[1208316.5, 5933959, 1218100.5, 5941297], [1218100.5, 5933959, 1227884.5, 5941297], [1208316.5, 5926621, 1218100.5, 5933959], [1218100.5, 5926621, 1227884.5, 5933959]];
+const COLOR = {b: '#0067c5', r: '#d5202a', k: '#15181b', s: '#d46200', u: '#5d6b74', L: '#6a2bb0', poi: '#0d7a55', wc: '#48606f'};
+const LIFT = {gondola: 'Gondola', chair_lift: 'Chairlift', 't-bar': 'T-bar', platter: 'Button lift', rope_tow: 'Rope tow', magic_carpet: 'Moving carpet', funicular: 'Funicular'};
+const BANDS = ['under 10%', '10–20%', '20–30%', '30–45%', 'over 45%'], BAND_COLOR = ['#9ccbe8', '#4b9bd1', '#f0a63a', '#d5522a', '#3a1420'];
+const FONT = '-apple-system,system-ui,Roboto,sans-serif';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const canvas = $('map'), screen2d = canvas.getContext('2d'), sceneCanvas = document.createElement('canvas');
+let ctx = sceneCanvas.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const store = {get(k) { try { return JSON.parse(localStorage.getItem('soelden.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('soelden.' + k, JSON.stringify(v)); } catch { /* private mode */ } }};
+
+const ICONS = {food: 'M7 3v7a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17 21V3c-2 1-3 4-3 8h3', hut: 'M3 12 12 4l9 8M6 10v10h12V10M10.5 20v-5h3v5', wc: 'M7 7.2V7M5 11h4l-1 9H6zM17 7.2V7M17 11l-3 6h6zM17 17v3', loc: 'M12 3 5 20l7-4 7 4z', tap: 'M12 5v14M5 12h14', walk: 'M5 12h13m-5-5 5 5-5 5'};
+const ICON2D = Object.fromEntries(Object.entries(ICONS).map(([k, d]) => [k, new Path2D(d)]));
+const icon = k => `<svg viewBox="0 0 24 24"><path d="${ICONS[k]}"/></svg>`;
+
+// ---------- Projection. World units are pixels at zoom 16, relative to the map centre. ----------
+const S16 = 256 * 2 ** 16;
+const mercX = lon => (lon + 180) / 360;
+const mercY = lat => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2; };
+const OX = mercX(10.96), OY = mercY(46.955);
+const project = (lat, lon) => [(mercX(lon) - OX) * S16, (mercY(lat) - OY) * S16];
+const M_PER_UNIT = 40075016.7 * Math.cos(46.955 * Math.PI / 180) / S16;
+// Metres used by the router <-> world units
+const toWorldXY = p => project(46.905 + p.y / GY / 5e4, 10.875 + p.x / GX / 5e4);
+const toMetres = (wx, wy) => { const lon = (wx / S16 + OX) * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (wy / S16 + OY)))) * 180 / Math.PI; return {x: (lon - 10.875) * 5e4 * GX, y: (lat - 46.905) * 5e4 * GY}; };
+
+let W = 0, H = 0, dpr = 1, queued = false, sceneDirty = true;
+const view = {x: 0, y: 0, z: 13};
+const scale = () => 2 ** (view.z - 16);
+const toScreen = (x, y) => [(x - view.x) * scale() + W / 2, (y - view.y) * scale() + H / 2];
+const toWorld = (px, py) => [(px - W / 2) / scale() + view.x, (py - H / 2) / scale() + view.y];
+const [LIM_W, LIM_N] = project(BBOX.n, BBOX.w), [LIM_E, LIM_S] = project(BBOX.s, BBOX.e);
+// redraw(): something on the map changed. frame(): only the camera or the position dot moved.
+function frame() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
+function redraw() { sceneDirty = true; frame(); }
+function clampView() {
+  view.z = Math.min(18.5, Math.max(11.5, view.z));
+  view.x = Math.min(LIM_E, Math.max(LIM_W, view.x)); view.y = Math.min(LIM_S, Math.max(LIM_N, view.y));
+}
+// ---------- Camera ----------
+const clampTo = v => ({x: Math.min(LIM_E, Math.max(LIM_W, v.x)), y: Math.min(LIM_S, Math.max(LIM_N, v.y)), z: Math.min(18.5, Math.max(11.5, v.z))});
+let cam = null;
+const stopCam = () => { cam = null; };
+function flyTo(to, ms) {
+  to = clampTo({x: to.x ?? view.x, y: to.y ?? view.y, z: to.z ?? view.z});
+  const from = {...view}, px = Math.hypot(to.x - from.x, to.y - from.y) * 2 ** (Math.min(from.z, to.z) - 16);
+  if (calm.matches || ms === 0) { Object.assign(view, to); cam = null; redraw(); return; }
+  // Long trips lift up a little on the way
+  const dip = Math.min(1.6, Math.max(0, Math.log2(px / Math.max(W, 1)) * .7));
+  cam = {t0: performance.now(), ms: ms || Math.min(900, 380 + px * .25), step(k) {
+    const e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+    view.x = from.x + (to.x - from.x) * e; view.y = from.y + (to.y - from.y) * e; view.z = from.z + (to.z - from.z) * e - dip * Math.sin(Math.PI * e);
+  }};
+  frame();
+}
+function zoomBy(px, py, dz) {
+  const z0 = view.z, z1 = clampTo({...view, z: z0 + dz}).z; let last = z0;
+  if (calm.matches) return zoomAt(px, py, z1 - z0);
+  cam = {t0: performance.now(), ms: 260, step(k) { const z = z0 + (z1 - z0) * (1 - (1 - k) ** 3); zoomAt(px, py, z - last); last = z; }};
+  frame();
+}
+function glide(vx, vy) {                                 // keep moving after a flick
+  if (calm.matches || Math.hypot(vx, vy) < .12) return frame();
+  let last = 0; const T = 1100, tau = 300;
+  cam = {t0: performance.now(), ms: T, step(k) { const d = tau * (1 - Math.exp(-k * T / tau)), m = d - last; last = d; view.x -= vx * m / scale(); view.y -= vy * m / scale(); clampView(); }};
+  frame();
+}
+function goTo(lat, lon, z, ms) { const [x, y] = project(lat, lon); flyTo({x, y, z}, ms); }
+function fit(pts, bottom = 120, top = 130) {
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys), h = Math.max(140, H - top - bottom - 30);
+  const z = Math.min(16.5, 16 + Math.log2(Math.min((W - 70) / (b - a || 1), h / (d - c || 1))));
+  flyTo({x: (a + b) / 2, y: (c + d) / 2 + (bottom - top) / 2 / 2 ** (z - 16), z});
+}
+
+// ---------- Data ----------
+const ROWS_P = parseRows(ROWS), guide = buildGuide(ROWS_P), graph = buildGraph(ROWS_P);
+const lines = ROWS_P.map(r => {
+  const pts = r.pts.map(toWorldXY), path = new Path2D(); let len = 0;
+  pts.forEach((p, i) => i ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1]));
+  return {r, pts, path, kind: r.kind, key: r.key, label: r.label, name: r.name || '', cum: pts.map((p, i) => i ? len += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), len};
+});
+const pois = [], peaks = [];
+PLACES_DATA.split('\n').forEach((row, id) => {
+  const [type, name, p] = row.split('|'), [gx, gy] = p.split(',').map(Number), [x, y] = toWorldXY({x: gx * GX, y: gy * GY});
+  if (type === 'P') { const m = name.match(/^(.*?) ?(\d*)$/); peaks.push({x, y, name: m[1], ele: m[2]}); }
+  else pois.push({key: 'P' + id, poi: true, x, y, kind: type === 'W' ? 'wc' : 'poi', name: name || 'Toilets', hut: type === 'H', tags: []});
+});
+const item = k => guide.get(k) || pois.find(p => p.key === k);
+
+// ---------- Closed today ----------
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+let closed = new Set();
+{ const c = store.get('closed'); if (c && c.day === today()) closed = new Set(c.keys.filter(k => guide.has(k))); }
+
+// ---------- Filters ----------
+const flt = {what: 'all', tags: new Set()};
+const filtering = () => flt.what !== 'all' || flt.tags.size > 0;
+let tab = 'runs';
+const inTab = o => tab === 'runs' ? !o.poi && !o.lift : tab === 'lifts' ? !!o.lift : !!o.poi;
+const passes = o => o.poi ? !flt.tags.size && (flt.what === 'all' || flt.what === 'poi') : o.lift ? !flt.tags.size && (flt.what === 'all' || flt.what === 'L') : (flt.what === 'all' || flt.what === o.kind) && [...flt.tags].every(t => o.tags.includes(t));
+
+// ---------- Terrain ----------
+const relief = RELIEF.map(([w, s, e, n], i) => {
+  const wx = m => (m / 40075016.686 + .5 - OX) * S16, wy = m => (.5 - m / 40075016.686 - OY) * S16;
+  const img = new Image(); img.onload = redraw; img.src = `terrain-${i}.jpg`;
+  return {img, x0: wx(w), y0: wy(n), x1: wx(e), y1: wy(s)};
+});
+
+// ---------- Drawing ----------
+function at(ln, d) {
+  let i = 1; while (i < ln.cum.length - 1 && ln.cum[i] < d) i++;
+  const a = ln.pts[i - 1], b = ln.pts[i], f = (d - ln.cum[i - 1]) / (ln.cum[i] - ln.cum[i - 1] || 1);
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, Math.atan2(b[1] - a[1], b[0] - a[0])];
+}
+function haloText(s, x, y, color, font) { ctx.font = font; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; ctx.strokeText(s, x, y); ctx.fillStyle = color; ctx.fillText(s, x, y); }
+let boxes = [];
+function free(x, y, w, h) {
+  if (x < -w || y < -h || x > W + w || y > H + h) return false;
+  const b = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+  if (boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) return false;
+  boxes.push(b); return true;
+}
+function pill(s, x, y, color, square) {
+  ctx.font = `700 12px ${FONT}`;
+  const w = Math.max(22, ctx.measureText(s).width + 11);
+  if (!free(x, y, w + 3, 25)) return 0;
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y - 11, w, 22, square ? 5 : 11);
+  ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillText(s, x, y + .5);
+  return w;
+}
+function cross(x, y) { ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 4, y - 4); ctx.lineTo(x + 4, y + 4); ctx.moveTo(x + 4, y - 4); ctx.lineTo(x - 4, y + 4); ctx.lineWidth = 3; ctx.strokeStyle = '#d5202a'; ctx.stroke(); }
+function pin(p, letter) {
+  const [x, y] = toScreen(...toWorldXY(p));
+  ctx.beginPath(); ctx.arc(x, y - 22, 13, Math.PI * .8, Math.PI * .2); ctx.lineTo(x, y); ctx.closePath();
+  ctx.fillStyle = '#10202b'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = `700 14px ${FONT}`; ctx.fillText(letter, x, y - 21.5);
+}
+// The map is drawn once onto a larger hidden canvas. While moving, that picture is shifted and scaled.
+const EDGE = 150, shot = {x: 0, y: 0, z: 0, w: 0, h: 0};
+const moving = () => cam || ptr.size > 0;
+function paint(now) {
+  queued = false;
+  if (cam) { const c = cam, k = Math.min(1, Math.max(0, (now - c.t0) / c.ms)); c.step(k); if (cam === c && k >= 1) cam = null; }
+  const k = 2 ** (view.z - shot.z), ox = (shot.x - view.x) * scale(), oy = (shot.y - view.y) * scale();
+  const covers = (shot.w / 2) * k + Math.min(ox, -ox) >= W / 2 && (shot.h / 2) * k + Math.min(oy, -oy) >= H / 2;
+  if (sceneDirty || !covers || Math.abs(view.z - shot.z) > .45 || (!moving() && (view.x !== shot.x || view.y !== shot.y || view.z !== shot.z))) {
+    const w = W, h = H; W += EDGE * 2; H += EDGE * 2;
+    draw(); Object.assign(shot, {x: view.x, y: view.y, z: view.z, w: W, h: H}); W = w; H = h; sceneDirty = false;
+  }
+  const q = 2 ** (view.z - shot.z), sw = shot.w * q, sh = shot.h * q;
+  screen2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+  screen2d.drawImage(sceneCanvas, W / 2 + (shot.x - view.x) * scale() - sw / 2, H / 2 + (shot.y - view.y) * scale() - sh / 2, sw, sh);
+  const c = ctx; ctx = screen2d; overlay(now); ctx = c;
+  if (cam || reveal < 1) frame();
+}
+let reveal = 1, revealAt = 0;
+function overlay(now) {
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (reveal < 1) reveal = Math.min(1, (now - revealAt) / 900);
+  if (plan.route && reveal < 1) {                       // a light runs along a new route
+    const total = plan.draw.reduce((a, d) => a + d.len, 0); let d = total * reveal;
+    for (const st of plan.draw) { if (d <= st.len) { const [wx, wy] = at(st, d), [x, y] = toScreen(wx, wy); ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.fillStyle = '#ffd400'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#10202b'; ctx.stroke(); break; } d -= st.len; }
+  }
+  if (plan.from && !plan.from.gps) pin(plan.from, 'A');
+  if (plan.to) pin(plan.route ? plan.route.steps.at(-1).pts.at(-1) : plan.to, 'B');
+  if (me) {
+    const [x, y] = toScreen(me.x, me.y);
+    ctx.beginPath(); ctx.arc(x, y, Math.max(10, me.acc / M_PER_UNIT * scale()), 0, 7); ctx.fillStyle = '#0067c52e'; ctx.fill();
+    if (me.heading != null) { ctx.save(); ctx.translate(x, y); ctx.rotate(me.heading * Math.PI / 180); ctx.beginPath(); ctx.moveTo(0, -25); ctx.lineTo(9, -9); ctx.lineTo(-9, -9); ctx.closePath(); ctx.fillStyle = '#0067c5'; ctx.fill(); ctx.restore(); }
+    ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fillStyle = '#0067c5'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+  }
+}
+function draw() {
+  const s = scale(), z = view.z, route = plan.route, dim = !!route;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1;
+  ctx.fillStyle = '#e2e9ee'; ctx.fillRect(0, 0, W, H); ctx.imageSmoothingQuality = 'high';
+  for (const r of relief) if (r.img.complete && r.img.naturalWidth) {
+    const [ax, ay] = toScreen(r.x0, r.y0), [bx, by] = toScreen(r.x1, r.y1), x = Math.round(ax), y = Math.round(ay);
+    ctx.drawImage(r.img, x, y, Math.round(bx) - x, Math.round(by) - y);
+  }
+  const on = l => passes(guide.get(l.key)), alpha = l => on(l) || l.key === selected ? (dim ? .45 : 1) : .16;
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(s, s); ctx.translate(-view.x, -view.y); ctx.lineJoin = ctx.lineCap = 'round';
+  const rw = z < 13 ? 2.4 : z < 14 ? 3 : z < 15 ? 3.8 : 5, sel = lines.filter(l => l.key === selected);
+  for (const l of sel) { ctx.strokeStyle = '#ffcf33'; ctx.lineWidth = (rw + 13) / s; ctx.stroke(l.path); }
+  for (const l of lines) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = '#fff'; ctx.lineWidth = (l.r.lift ? 4.5 : rw + 3) / s; ctx.stroke(l.path); }
+  for (const l of lines) if (!l.r.lift) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = COLOR[l.kind]; ctx.lineWidth = rw / s; ctx.setLineDash(l.kind === 's' || closed.has(l.key) ? [9 / s, 8 / s] : []); ctx.stroke(l.path); }
+  for (const l of lines) if (l.r.lift) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = COLOR.L; ctx.lineWidth = (z < 13.5 ? 1.5 : 2.2) / s; ctx.setLineDash(closed.has(l.key) ? [7 / s, 6 / s] : []); ctx.stroke(l.path); }
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+  if (route) {
+    for (const st of plan.draw) { ctx.strokeStyle = '#10202b'; ctx.lineWidth = 12 / s; ctx.stroke(st.path); }
+    for (const st of plan.draw) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 9 / s; ctx.stroke(st.path); }
+    for (const st of plan.draw) { ctx.strokeStyle = st.color; ctx.lineWidth = 5.5 / s; ctx.setLineDash(st.walk ? [2 / s, 8 / s] : []); ctx.stroke(st.path); }
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; boxes = [];
+  if (route) for (const st of plan.draw) if (!st.walk) arrows(st, st.color, 70 / s, 6);
+  for (const l of lines) if (l.r.lift && z >= 13.4 && l.len * s > 14) { ctx.globalAlpha = alpha(l); for (const p of [l.pts[0], l.pts[l.pts.length - 1]]) { const [x, y] = toScreen(p[0], p[1]); ctx.beginPath(); ctx.arc(x, y, z < 13 ? 3 : 4.5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = COLOR.L; ctx.stroke(); } }
+  ctx.globalAlpha = 1;
+  if (z >= 14 && !route) for (const l of lines) if (on(l)) arrows(l, COLOR[l.kind], 90 / s, 5);
+  if (route) for (const st of plan.draw) if (st.label) { const [wx, wy] = at(st, st.len / 2), [x, y] = toScreen(wx, wy); pill(st.label, x, y, st.color, st.lift); }
+  // Labels. The selected item goes first so it always wins the space.
+  const order = [...sel, ...lines.filter(l => l.r.lift), ...lines.filter(l => !l.r.lift)].filter(l => (l.label || closed.has(l.key)) && (on(l) || l.key === selected));
+  if (!dim) for (const l of order) {
+    const px = l.len * s;
+    if (px < (l.r.lift && z < 13.4 ? 60 : 34) && l.key !== selected) continue;
+    for (let i = 0, n = Math.min(4, Math.max(1, Math.floor(px / 420))); i < n; i++) {
+      const [wx, wy] = at(l, l.len * (i + .5) / n), [x, y] = toScreen(wx, wy);
+      const w = l.label ? pill(l.label.length > 14 ? l.label.slice(0, 13) + '…' : l.label, x, y, COLOR[l.kind], l.r.lift) : 1;
+      if (w && closed.has(l.key)) cross(x + w / 2 + 6, y - 8);
+      if (w && l.r.lift && z >= 14.2 && l.name && !i) { ctx.font = `600 13px ${FONT}`; const tw = ctx.measureText(l.name).width; if (free(x, y + 21, tw, 15)) haloText(l.name, x, y + 21, COLOR.L, `600 13px ${FONT}`); }
+    }
+  }
+  if (z >= 14 || flt.what === 'poi') for (const p of pois) if (passes(p) || p.key === selected) {
+    const [x, y] = toScreen(p.x, p.y);
+    if (!free(x, y, z >= 14.8 ? 25 : 15, z >= 14.8 ? 25 : 15)) continue;
+    const big = z >= 14.8 || p.key === selected;
+    ctx.beginPath(); ctx.arc(x, y, p.key === selected ? 14 : big ? 11 : 6, 0, 7); ctx.fillStyle = COLOR[p.kind]; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+    if (big) { ctx.save(); ctx.translate(x - 7, y - 7); ctx.scale(14 / 24, 14 / 24); ctx.lineWidth = 2.6; ctx.lineCap = ctx.lineJoin = 'round'; ctx.stroke(ICON2D[p.kind === 'wc' ? 'wc' : p.hut ? 'hut' : 'food']); ctx.restore(); }
+    if (z >= 15.2) { ctx.font = `600 13px ${FONT}`; const tw = ctx.measureText(p.name).width; if (free(x, y + 21, tw, 15)) haloText(p.name, x, y + 21, COLOR[p.kind], `600 13px ${FONT}`); }
+  }
+  if (z >= 13.4) for (const p of peaks) {
+    const [x, y] = toScreen(p.x, p.y), txt = p.name + (p.ele ? ` ${p.ele} m` : '');
+    ctx.font = `600 12px ${FONT}`; const tw = ctx.measureText(txt).width;
+    if (!free(x, y + 7, tw, 28)) continue;
+    ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x + 5, y + 4); ctx.lineTo(x - 5, y + 4); ctx.closePath(); ctx.fillStyle = '#5b7282'; ctx.fill();
+    haloText(txt, x, y + 14, '#5b7282', `600 12px ${FONT}`);
+  }
+}
+function arrows(l, color, step, k) {
+  for (let d = step / 2; d < l.len; d += step) {
+    const [wx, wy, a] = at(l, d), [x, y] = toScreen(wx, wy);
+    if (x < 0 || y < 0 || x > W || y > H) continue;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(-k + 1, -k); ctx.lineTo(k - 2, 0); ctx.lineTo(-k + 1, k);
+    ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; ctx.lineWidth = k + .5; ctx.stroke(); ctx.strokeStyle = color; ctx.lineWidth = 2.6; ctx.stroke(); ctx.restore();
+  }
+}
+
+// ---------- Touch, mouse, wheel ----------
+const ptr = new Map(); let moved = 0, pinched = false, tapTimer = 0, lastXY = [0, 0], picking = null, trail = [];
+function zoomAt(px, py, dz) {
+  const [wx, wy] = toWorld(px, py);
+  view.z = Math.min(18.5, Math.max(11.5, view.z + dz));
+  view.x = wx - (px - W / 2) / scale(); view.y = wy - (py - H / 2) / scale(); clampView(); frame();
+}
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId); stopCam();
+  if (!ptr.size) { moved = 0; pinched = false; trail = []; }
+  ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size > 1) pinched = true;
+});
+canvas.addEventListener('pointermove', e => {
+  const p = ptr.get(e.pointerId); if (!p) return;
+  const n = [e.clientX, e.clientY];
+  if (ptr.size === 1) {
+    moved += Math.hypot(n[0] - p[0], n[1] - p[1]);
+    if (moved > 6 || pinched) { view.x -= (n[0] - p[0]) / scale(); view.y -= (n[1] - p[1]) / scale(); setFollow(false); }
+    trail.push([e.timeStamp, ...n]); while (trail.length > 2 && e.timeStamp - trail[0][0] > 90) trail.shift();
+  } else {
+    const o = [...ptr].find(([id]) => id !== e.pointerId)[1], d0 = Math.hypot(p[0] - o[0], p[1] - o[1]), d1 = Math.hypot(n[0] - o[0], n[1] - o[1]);
+    view.x -= (n[0] - p[0]) / 2 / scale(); view.y -= (n[1] - p[1]) / 2 / scale(); trail = [];
+    if (d0 > 10 && d1 > 10) zoomAt((n[0] + o[0]) / 2, (n[1] + o[1]) / 2, Math.log2(d1 / d0));
+    setFollow(false);
+  }
+  ptr.set(e.pointerId, n); clampView(); frame();
+});
+function up(e) {
+  if (!ptr.delete(e.pointerId) || ptr.size) return;
+  if (e.type === 'pointercancel') return frame();
+  if (moved > 6 || pinched) {
+    const a = trail[0], b = trail[trail.length - 1];
+    if (a && b && b[0] - a[0] > 10 && e.timeStamp - b[0] < 60) glide((b[1] - a[1]) / (b[0] - a[0]), (b[2] - a[2]) / (b[0] - a[0])); else frame();
+    return;
+  }
+  const [px, py] = [e.clientX, e.clientY];
+  if (picking) return tap(px, py);
+  if (tapTimer && Math.hypot(px - lastXY[0], py - lastXY[1]) < 40) { clearTimeout(tapTimer); tapTimer = 0; zoomBy(px, py, 1); return; }
+  clearTimeout(tapTimer); lastXY = [px, py]; tapTimer = setTimeout(() => { tapTimer = 0; tap(px, py); }, 210);
+}
+canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+canvas.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, {passive: false});
+let wheelEnd;
+canvas.addEventListener('wheel', e => { e.preventDefault(); stopCam(); zoomAt(e.clientX, e.clientY, -e.deltaY * (e.ctrlKey ? .01 : .002)); clearTimeout(wheelEnd); wheelEnd = setTimeout(frame, 120); }, {passive: false});
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault());
+
+function distToLine(l, x, y) {
+  let best = Infinity;
+  for (let i = 1; i < l.pts.length; i++) {
+    const a = l.pts[i - 1], b = l.pts[i], dx = b[0] - a[0], dy = b[1] - a[1], f = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+    best = Math.min(best, Math.hypot(x - a[0] - f * dx, y - a[1] - f * dy));
+  }
+  return best;
+}
+function nearest(x, y, max, pick = () => true) { let hit = null, best = max; for (const l of lines) if (pick(l)) { const d = distToLine(l, x, y); if (d < best) { best = d; hit = l; } } return hit; }
+function tap(px, py) {
+  const [x, y] = toWorld(px, py), s = scale(); tapAt = [px, py];
+  if (picking) {
+    const which = picking; picking = null; toast('');
+    const p = pois.find(q => Math.hypot(q.x - x, q.y - y) * s < 18), l = nearest(x, y, 26 / s);
+    plan[which] = p ? endpoint(p.key, which) : {...toMetres(x, y), name: l ? 'Point near ' + title(guide.get(l.key)).replace(/^Run/, 'run') : 'Point on the map'};
+    openRoute(); return;
+  }
+  if (view.z >= 14 || flt.what === 'poi') for (const p of pois) if (passes(p) && Math.hypot(p.x - x, p.y - y) * s < 18) return select(p.key);
+  const l = nearest(x, y, 20 / s, l => passes(guide.get(l.key)));
+  select(l ? l.key : null);
+}
+
+// ---------- Draggable panels ----------
+const sheets = [];
+function sheet(el, {snaps, onClose, onDrag, onBack}) {
+  // snaps(): visible heights, smallest first
+  let shown = 0, open = false, drag = null;
+  const full = () => el.offsetHeight, list = () => { const f = full(); return [...new Set(snaps(f).map(v => Math.min(f, Math.round(v))))]; };
+  const move = (v, ease) => { el.style.transition = ease ? '' : 'none'; el.style.transform = `translate3d(0,${full() - v}px,0)`; };
+  const settle = v => { shown = v; move(v, true); el.classList.toggle('low', v < full() - 4); syncFabs(); };
+  const body = el.querySelector('.body');
+  let watcher = null;
+  const guard = () => { try { watcher?.destroy(); watcher = null; if (open && window.CloseWatcher) { watcher = new CloseWatcher(); watcher.onclose = () => { watcher = null; (onBack || onClose)(); }; } } catch { /* back gesture not supported */ } };
+  const near = v => list().reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
+  const api = {
+    show(i = -1) {
+      const was = open, seen = shown; el.hidden = false; open = true; body.scrollTop = 0;
+      move(was ? seen : 0, false); el.offsetHeight;          // start from what is visible now
+      const l = list(); settle(l.at(Math.max(-l.length, Math.min(l.length - 1, i)))); if (!was) guard();
+    },
+    // Content changed in place: hold the scroll position and glide to the closest size
+    refresh() { if (open) { const seen = shown; move(seen, false); el.offsetHeight; settle(near(seen)); } },
+    hide() { if (!open) return; open = false; shown = 0; move(0, true); syncFabs(); guard(); setTimeout(() => { if (!open) el.hidden = true; }, 420); },
+    get height() { return open ? shown : 0; }, get low() { return open && shown < full() - 4; }
+  };
+  const atTop = t => !t.closest('.body') || body.scrollTop <= 0;
+  el.addEventListener('pointerdown', e => { if (e.button || drag) return; const grab = !!e.target.closest('.grab') || el.classList.contains('low'); if (!grab && !(e.pointerType === 'touch' && atTop(e.target))) return; drag = {id: e.pointerId, y: e.clientY, x: e.clientX, grab, on: false, v: 0, last: e.clientY, lt: e.timeStamp}; });
+  // Pulling the content down when it is already at its top moves the panel instead
+  let ty = 0, tx = 0;
+  el.addEventListener('touchstart', e => { ty = e.touches[0].clientY; tx = e.touches[0].clientX; }, {passive: true});
+  // Handling the touch here also stops the browser from swallowing a quick tap after a flick
+  el.addEventListener('touchmove', e => { const dy = e.touches[0].clientY - ty; if (drag && (drag.on || drag.grab || (dy > 0 && dy > Math.abs(e.touches[0].clientX - tx) && body.scrollTop <= 0)) && e.cancelable) e.preventDefault(); }, {passive: false});
+  addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag.y - e.clientY;
+    if (!drag.on) { if (Math.abs(d) < 7) return; if (!drag.grab && d > 0) { drag = null; return; } drag.on = true; el.setPointerCapture(e.pointerId); }
+    if (e.timeStamp > drag.lt) { drag.v = .6 * drag.v + .4 * (drag.last - e.clientY) / (e.timeStamp - drag.lt); drag.last = e.clientY; drag.lt = e.timeStamp; }
+    const v = shown + d, f = full(); move(v > f ? f + (v - f) * .15 : Math.max(0, v), false);
+  });
+  const end = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const g = drag; drag = null;
+    if (!g.on) { if (e.target.closest?.('.grab') && !e.target.closest('button') && e.type === 'pointerup') { const l = list(), i = l.indexOf(shown); settle(l[(i + 1) % l.length]); onDrag?.(shown); } return; }
+    const eat = c => { c.stopPropagation(); c.preventDefault(); }; el.addEventListener('click', eat, true); setTimeout(() => el.removeEventListener('click', eat, true), 50);
+    if (e.type === 'pointercancel') return settle(shown);
+    const at = shown + g.y - e.clientY + (e.timeStamp - g.lt < 40 ? g.v * 180 : 0), l = list();   // held still before letting go: no flick
+    if (onClose && at < l[0] * .55) return onClose();
+    settle(near(at)); onDrag?.(shown);
+  };
+  addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  sheets.push(api); return api;
+}
+function syncFabs() {
+  const h = Math.max(0, ...sheets.map(s => s.height));
+  $('fabs').style.transform = `translate3d(0,${-Math.max(0, h - 12)}px,0)`; $('fabs').classList.toggle('away', h > H * .62);
+}
+const cardSheet = sheet($('card'), {snaps: f => [Math.min(f, 150), f], onClose: () => select(null)});
+const routeSheet = sheet($('route'), {onBack: () => closeRoute(), snaps: f => plan.route ? [104, Math.round(H * .5), f] : [f], onDrag: v => { if (plan.route && !follow && v < H * .6) fit(plan.draw.flatMap(s => s.pts), v, 80); }});
+
+// ---------- Descriptions ----------
+const fmt = m => m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km';
+const mins = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? m + ' min' : `${Math.floor(m / 60)} h ${m % 60} min`; };
+const title = o => o.poi ? o.name : o.lift ? o.name || o.label : /^\d/.test(o.label) ? 'Run ' + o.label : o.label === 'Gaislachalm' ? 'Gaislachalm ski routes' : o.label === 'Mini' ? 'Mini practice slope' : o.label || 'Unnumbered link';
+const badge = o => { const t = o.poi ? '' : o.lift ? o.label : /^\d/.test(o.label) ? o.label : ''; return `<span class="badge${o.lift ? ' sq' : ''}" style="--c:${COLOR[o.poi ? o.kind : o.lift ? 'L' : o.kind]}">${o.poi ? icon(o.kind === 'wc' ? 'wc' : o.hut ? 'hut' : 'food') : esc(t)}</span>`; };
+const liftMin = r => Math.max(1, Math.round(liftSeconds(r) / 60));
+function sub(o) {
+  if (o.poi) return o.kind === 'wc' ? 'Toilets' : o.hut ? 'Mountain hut' : 'Food and drinks';
+  if (o.lift) { const r = o.row; return `${LIFT[r.type]}, ${r.pts[1].z - r.pts[0].z >= 0 ? 'up' : 'down'} ${Math.abs(r.pts[1].z - r.pts[0].z)} m, about ${liftMin(r)} min`; }
+  return `${COLOURS[o.kind]}, ${fmt(o.len)}` + (o.tags.some(t => t !== 'route' && t !== 'long') ? ' · ' + o.tags.filter(t => t !== 'route' && t !== 'long').map(t => TAGS[t][0]).slice(0, 2).join(', ') : '');
+}
+let selected = null, tapAt = null;
+function select(key, fly) {
+  selected = key;
+  const o = key && item(key);
+  if (o) {
+    const low = cardSheet.low && !fly;
+    renderCard(o); routeSheet.hide(); cardSheet.show(low ? 0 : -1);   // one panel at a time
+    document.body.classList.add('carded');
+    const pts = o.poi ? [[o.x, o.y]] : lines.filter(l => l.key === key).flatMap(l => l.pts), b = cardSheet.height;
+    if (fly) { setFollow(false); if (o.poi) flyTo({x: o.x, y: o.y + b / 2, z: 16}); else fit(pts, b); }
+    else { // keep what was tapped clear of the panel
+      if (tapAt && tapAt[1] > H - b - 40) flyTo({y: view.y + (tapAt[1] - (H - b) * .55) / scale()}, 350);
+    }
+  } else { const had = cardSheet.height; cardSheet.hide(); document.body.classList.remove('carded'); if (had && document.body.classList.contains('routing')) routeSheet.show(plan.route ? 1 : -1); }
+  tapAt = null;
+  redraw();
+}
+function renderCard(o) {
+  $('cardHead').innerHTML = `${badge(o)}<h2>${esc(title(o))}<span>${o.poi ? sub(o) : o.lift ? LIFT[o.row.type] : COLOURS[o.kind] + (o.kind === 's' ? '' : ' run')}</span></h2>`;
+  let h = '';
+  if (o.lift) {
+    const r = o.row, [a, b] = r.pts;
+    h += (r.seats || /Innerwald/.test(o.name) ? `<p>${[r.seats && `${r.seats} per ${r.type === 'chair_lift' ? 'chair' : 'cabin'}.`, /Innerwald/.test(o.name) && 'Serves the village beginner area.'].filter(Boolean).join(' ')}</p>` : '') + `<dl class="facts"><div><dt>Ride</dt><dd>${liftMin(r)} min</dd></div><div><dt>Length</dt><dd>${fmt(r.len)}</dd></div><div><dt>From</dt><dd>${a.z} m</dd></div><div><dt>To</dt><dd>${b.z} m</dd></div></dl>${r.min ? '' : '<p class="small">Ride time is estimated from its length.</p>'}`;
+  } else if (!o.poi) {
+    const n = NOTES[o.key], tot = sum(o.h);
+    h += `<p>${esc(o.text)}</p>` + (o.tags.length ? `<p class="tags">${o.tags.map(t => `<span>${TAGS[t][0]}</span>`).join('')}</p>` : '') +
+      `<dl class="facts"><div><dt>All sections</dt><dd>${fmt(o.len)}</dd></div><div><dt>Top</dt><dd>${o.top} m</dd></div><div><dt>Bottom</dt><dd>${o.low} m</dd></div><div><dt>Steepest</dt><dd>${o.max}%</dd></div></dl>` +
+      `<div class="bands" role="img" aria-label="${o.h.map((v, i) => Math.round(v / tot * 100) + '% of the run is ' + BANDS[i]).join(', ')}">${o.h.map((v, i) => v / tot > .02 ? `<i style="flex:${v};background:${BAND_COLOR[i]}"></i>` : '').join('')}</div><p class="small key">${o.h.map((v, i) => v / tot > .02 ? `<span><i style="background:${BAND_COLOR[i]}"></i>${BANDS[i]}</span>` : '').join('')}</p>` +
+      (n ? `<p class="small">${esc(n[0])}${n[1] ? ` (${esc(n[1])})` : ''}</p>` : '') + (o.check ? `<p class="small warn">${esc(o.check)}</p>` : '');
+  }
+  h = `<div class="acts"><button class="primary" data-act="to">Route here</button><button data-act="from">Start here</button>${o.poi ? '' : `<button data-act="closed" aria-pressed="${closed.has(o.key)}">${closed.has(o.key) ? 'Closed today' : 'Mark closed'}</button>`}</div>` + h;
+  $('cardBody').innerHTML = h;
+}
+$('cardBody').onclick = e => {
+  const act = e.target.closest('[data-act]')?.dataset.act, o = selected && item(selected);
+  if (!act || !o) return;
+  if (act === 'closed') { closed.has(o.key) ? closed.delete(o.key) : closed.add(o.key); store.set('closed', {day: today(), keys: [...closed]}); const b = e.target.closest('button'), c = closed.has(o.key); b.setAttribute('aria-pressed', c); b.textContent = c ? 'Closed today' : 'Mark closed'; if (plan.from && plan.to) updateRoute(); redraw(); return; }
+  plan[act] = endpoint(o.key, act);
+  if (act === 'to' && !plan.from) plan.from = gpsPoint() || null;
+  select(null); openRoute();
+};
+document.querySelector('#card .close').onclick = () => select(null);
+
+// ---------- Find and filter ----------
+const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss').toLowerCase();
+let choosing = null;                                     // 'from' or 'to' while picking a route point
+const strip = o => { const n = sum(o.h) || 1; return `<span class="strip" aria-hidden="true">${o.h.map((v, i) => v / n > .02 ? `<i style="flex:${v};background:${BAND_COLOR[i]}"></i>` : '').join('')}</span>`; };
+function results() {
+  const q = plain($('q').value.trim());
+  const all = [...guide.values()].filter(g => (g.label || g.name) && !(choosing && g.lift && small(g.row))).concat(pois).filter(o => q ? plain(`${o.label || ''} ${o.name || ''} ${title(o)}`).includes(q) : inTab(o) && (choosing || tab !== 'runs' || passes(o)));
+  const rank = o => o.poi ? 2 : o.lift ? 1 : 0, exact = o => q && plain(o.label || '') === q ? 0 : 1;
+  all.sort((a, b) => exact(a) - exact(b) || rank(a) - rank(b) || (a.label || a.name).localeCompare(b.label || b.name, 'de', {numeric: true}));
+  const quick = choosing && !q ? [...(choosing === 'from' && !HOSTED ? [`<li><button data-quick="gps">${`<span class="badge" style="--c:${COLOR.b}">${icon('loc')}</span>`}<span>My position</span></button></li>`] : []), `<li><button data-quick="tap"><span class="badge" style="--c:#10202b">${icon('tap')}</span><span>Tap a point on the map</span></button></li>`, ...START_POINTS.map(([n, l]) => `<li><button data-lift="${l}"><span class="badge sq" style="--c:${COLOR.L}">${l}</span><span>${n}</span></button></li>`)] : [];
+  $('results').innerHTML = quick.join('') + (all.map(o => `<li><button data-key="${esc(o.key)}">${badge(o)}<span>${esc(title(o))}<span>${esc(sub(o))}${closed.has(o.key) ? ' · Closed today' : ''}</span></span>${o.h ? strip(o) : ''}</button></li>`).join('') || '<li><p>Nothing matches. Try a run number like 13, or a lift name.</p></li>');
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed', !q && b.dataset.tab === tab);
+  $('filterNote').hidden = !!choosing || !!q || tab !== 'runs' || !filtering();
+}
+const QUICK = [['t', 'easy'], ['t', 'carve'], ['k', 'b'], ['k', 'r'], ['k', 'k'], ['k', 'poi']];
+const KIND_NAME = {b: 'Blue', r: 'Red', k: 'Black', s: 'Ski routes', poi: 'Food & WC'};
+const dot = k => COLOR[k] ? `<i style="background:${COLOR[k]}"></i>` : '';
+function runCount() { return [...guide.values()].filter(o => !o.lift && passes(o)).length; }
+const chip = (g, v) => `<button data-${g}="${v}" aria-pressed="${g === 'k' ? flt.what === v : flt.tags.has(v)}">${g === 'k' ? dot(v) + KIND_NAME[v] : TAGS[v][0]}</button>`;
+// The pills are built once and only change state, so the row never moves under the finger
+$('pills').innerHTML = QUICK.map(q => chip(...q)).join('');
+$('fKinds').innerHTML = ['b', 'r', 'k', 's'].map(k => chip('k', k)).join('');
+$('fTags').innerHTML = Object.keys(TAGS).filter(t => t !== 'route').map(t => chip('t', t)).join('');
+function renderQuick() {
+  const on = flt.tags.size + (flt.what !== 'all'), n = runCount();
+  for (const b of document.querySelectorAll('#pills button, #fKinds button, #fTags button')) b.setAttribute('aria-pressed', b.dataset.k ? flt.what === b.dataset.k : flt.tags.has(b.dataset.t));
+  $('openFilter').classList.toggle('on', on > 0); $('openFilter').setAttribute('aria-label', on ? `Filters, ${on} on` : 'Filters'); $('filterCount').textContent = on || '';
+  $('fHelp').textContent = flt.tags.size ? TAGS[[...flt.tags].at(-1)][1] : 'Pick one or more. Gradients are measured, not guessed.';
+  $('fShow').textContent = filtering() ? n ? `Show ${n} run${n === 1 ? '' : 's'}` : 'No runs match' : 'Show all runs'; $('fShow').disabled = !n; $('fClear').disabled = !filtering();
+}
+const clearAll = () => { flt.what = 'all'; flt.tags.clear(); applied(); };
+function setWhat(k) { flt.what = flt.what === k ? 'all' : k; if (flt.what === 'L' || flt.what === 'poi') flt.tags.clear(); applied(); }
+function toggleTag(t) { flt.tags.has(t) ? flt.tags.delete(t) : flt.tags.add(t); if (flt.what === 'L' || flt.what === 'poi') flt.what = 'all'; applied(); }
+$('openFilter').onclick = () => $('filter').showModal();
+$('pills').onclick = $('fKinds').onclick = $('fTags').onclick = e => { const b = e.target.closest('button'); if (b) b.dataset.k ? setWhat(b.dataset.k) : toggleTag(b.dataset.t); };
+$('fClear').onclick = clearAll;
+$('fShow').onclick = () => { $('filter').close(); select(null); const L = lines.filter(l => !l.r.lift && passes(guide.get(l.key))); if (L.length && filtering()) fit(L.flatMap(l => l.pts), 100); };
+function openSearch(which = null) { choosing = which; tab = which ? 'lifts' : 'runs'; $('q').value = ''; $('searchTitle').textContent = which === 'from' ? 'Start from' : which === 'to' ? 'Go to' : 'Explore'; results(); $('jump').hidden = !!which; $('search').showModal(); $('results').scrollTop = 0; if (!which) $('search').focus(); }
+$('openSearch').onclick = () => openSearch();
+$('q').oninput = () => { results(); $('results').scrollTop = 0; };
+$('q').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('q').blur(); } };
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.tab; $('q').value = ''; results(); $('results').scrollTop = 0; } };
+$('filterNote').onclick = clearAll;
+function applied() { results(); renderQuick(); redraw(); }
+$('results').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('search').close();
+  if (!choosing) return select(b.dataset.key, true);
+  const w = choosing; choosing = null;
+  if (b.dataset.quick === 'tap') { picking = w; routeSheet.hide(); toast(w === 'from' ? 'Tap your starting point' : 'Tap where you want to go', 0); return; }
+  if (b.dataset.quick === 'gps') { plan.from = gpsPoint() || {gps: true, waiting: true, name: 'My position'}; if (watch == null || watch === -1) startGps(); return openRoute(); }
+  plan[w] = endpoint(b.dataset.key || lines.find(l => l.r.lift && l.label === b.dataset.lift).key, w); openRoute();
+};
+for (const b of document.querySelectorAll('dialog .close')) b.onclick = () => b.closest('dialog').close();
+$('search').addEventListener('close', () => { if (choosing) { choosing = null; } });
+
+// ---------- Route planner ----------
+const plan = {from: null, to: null, level: store.get('level') ?? 1, route: null, draw: [], need: null};
+const gpsPoint = () => me && me.inside ? {...toMetres(me.x, me.y), gps: true, name: 'My position'} : null;
+// A run is reached at its top. A lift is reached at its lower station, and left at its upper one.
+function endpoint(key, which) {
+  const o = item(key);
+  if (o.poi) return {...toMetres(o.x, o.y), name: o.name, key};
+  if (o.lift) { const [a, b] = o.row.pts, low = a.z <= b.z ? a : b; return {x: low.x, y: low.y, name: `${title(o)}, lower station`, key}; }
+  const main = o.rows.filter(r => r.len >= 150), r = (main.length ? main : o.rows).reduce((a, b) => b.pts[0].z > a.pts[0].z ? b : a);
+  // As a destination, the first 200 m of any upper start will do, since lifts often join just below it
+  const alts = (main.length ? main : o.rows).filter(q => r.pts[0].z - q.pts[0].z <= 60).flatMap(q => q.pts.filter((p, i) => !i || (p.d <= 200 && q.pts[0].z - p.z <= 25)).map(p => ({x: p.x, y: p.y})));
+  return {alts: which === 'to' ? alts : null, x: r.pts[0].x, y: r.pts[0].y, name: `${title(o)}, near the top`, key};
+}
+function compute(quiet) {
+  plan.route = null; plan.need = null; plan.draw = [];
+  if (plan.from?.gps) plan.from = gpsPoint() || plan.from;
+  if (plan.from && plan.to && !plan.from.waiting) {
+    for (let lv = plan.level; lv <= 3; lv++) {
+      const r = (plan.to.alts || [plan.to]).map(t => ({t, r: findRoute(graph, plan.from, t, {level: lv, closed})})).filter(c => c.r).reduce((a, b) => !a || b.r.sec < a.r.sec ? b : a, null)?.r;
+      if (r) { if (lv === plan.level) plan.route = r; else plan.need = lv; break; }
+    }
+    if (plan.route) for (const s of plan.route.steps) {
+      const pts = s.pts.map(toWorldXY), path = new Path2D(); let len = 0;
+      pts.forEach((p, i) => i ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1]));
+      plan.draw.push({s, pts, path, len: pts.reduce((a, p, i) => i ? a + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0, 0), cum: pts.map((p, i) => i ? len += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), walk: s.walk, lift: s.row?.lift, color: s.walk ? '#10202b' : s.row.lift ? COLOR.L : COLOR[s.row.kind], label: s.walk ? '' : s.row.label});
+    }
+  }
+  renderRoute(); if (!quiet) redraw();
+}
+const NEED = ['', 'red runs', 'black runs', 'ungroomed ski routes'];
+function profile(r) {
+  let d = 0; const P = []; r.steps.forEach(s => s.pts.forEach((p, i) => { if (i) d += Math.hypot(p.x - s.pts[i - 1].x, p.y - s.pts[i - 1].y); P.push([d, p.z, s]); }));
+  const zs = P.map(p => p[1]), lo = Math.min(...zs), hi = Math.max(...zs), X = v => v / (d || 1) * 300, Y = v => 46 - (v - lo) / (hi - lo || 1) * 42;
+  const segs = r.steps.map(s => `<polyline points="${P.filter(p => p[2] === s).map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ')}" stroke="${s.walk ? '#10202b' : s.row.lift ? COLOR.L : COLOR[s.row.kind]}"/>`).join('');
+  return `<div class="prof"><svg viewBox="0 0 300 50" preserveAspectRatio="none" role="img" aria-label="Height along the route, from ${lo} to ${hi} metres">${segs}</svg><span>${Math.round(hi)} m</span><span>${Math.round(lo)} m</span></div>`;
+}
+let nowStep = -1;
+function renderRoute() {
+  $('fromBtn').textContent = plan.from ? plan.from.name : 'Choose a start'; $('toBtn').textContent = plan.to ? plan.to.name : 'Choose a destination';
+  for (const b of $('levels').children) b.setAttribute('aria-pressed', +b.dataset.l === plan.level);
+  const r = plan.route; let h = '';
+  $('routeTitle').innerHTML = r ? `${mins(r.sec)}<span>${[r.lifts && `${r.lifts} lift${r.lifts > 1 ? 's' : ''}`, r.ski > 30 && `${fmt(r.ski)} skiing`, r.walk > 30 && `${fmt(r.walk)} on foot`].filter(Boolean).join(' · ')}</span>` : 'Plan a route<span>Lifts and runs, by difficulty</span>';
+  if (r) {
+    const steep = r.steps.filter(s => s.row && !s.row.lift).reduce((a, s) => Math.max(a, steepest(withD(s.pts))), 0);
+    h = profile(r) + '<ol>' + r.steps.map((s, i) => {
+      const cls = i === nowStep ? ' class="now"' : '';
+      if (s.walk) return `<li${cls}><span class="badge" style="--c:#48606f">${icon('walk')}</span><span>Walk or push ${fmt(Math.max(10, s.len))}</span></li>`;
+      const o = guide.get(s.row.key);
+      if (s.row.lift) return `<li${cls}>${badge(o)}<span>${s.down ? 'Ride down' : 'Take'} ${esc(title(o))}<span>${LIFT[s.row.type]}, ${s.down ? 'down ' + Math.round(s.drop) : 'up ' + Math.round(s.up)} m, ${mins(s.sec)} with boarding</span></span></li>`;
+      return `<li${cls}>${badge(o)}<span>Ski ${esc(title(o).replace(/^Run/, 'run').replace(/^Unnumbered/, 'unnumbered'))} for ${fmt(s.len)}<span>${COLOURS[s.row.kind]}, down ${Math.round(s.drop)} m</span></span></li>`;
+    }).join('') + '</ol>' + (steep >= 1 ? `<p class="small">Steepest 100 m on the way drops ${Math.round(steep)} m.</p>` : '') + (Math.max(r.offStart, r.offEnd) > 80 ? '<p class="small warn">The start or destination is away from the mapped runs. Check how you get there.</p>' : '') + '<p class="small">Times are estimates without queues. The route does not know what is closed unless you mark it. Last lifts usually run until about 16:00.</p>';
+  } else if (plan.from?.waiting) h = '<p>Waiting for GPS. It works best with a clear view of the sky.</p>';
+  else if (plan.from && plan.to) h = plan.need ? `<p>There is no way there on ${plan.level ? 'the runs you allowed' : 'blue runs only'}. It needs ${NEED[plan.need]}.</p><button class="primary" id="allow">Allow ${NEED[plan.need]}</button>` : `<p>No route found${closed.size ? ' with the lifts and runs you marked closed' : ''}. ${/E64|Seiterj/.test(plan.to.name + plan.from.name) ? 'The last stretch of run to the Seiterjöchl lift (E64) is missing from the map data.' : 'One end may be too far from a mapped run or lift.'}</p>`;
+  $('routeBody').innerHTML = h;
+  const al = $('allow'); if (al) al.onclick = () => { plan.level = plan.need; store.set('level', plan.level); openRoute(); };
+}
+function markStep() {
+  const li = document.querySelectorAll('#routeBody li'); li.forEach((l, i) => l.classList.toggle('now', i === nowStep));
+  const b = $('route').querySelector('.body'), l = li[nowStep];
+  if (l && b.scrollTop > 0) { const y = l.offsetTop - b.offsetTop; if (y < b.scrollTop || y > b.scrollTop + b.clientHeight - 90) b.scrollTo({top: y - 80, behavior: calm.matches ? 'auto' : 'smooth'}); }
+}
+const withD = pts => { let d = 0; return pts.map((p, i) => ({z: p.z, d: i ? d += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y) : 0})); };
+function showRoute() { routeSheet.show(plan.route ? 1 : -1); if (plan.route) fit(plan.draw.flatMap(s => s.pts), routeSheet.height, 80); }
+// Difficulty or direction changed: keep the panel where it is
+function updateRoute() { nowStep = -1; compute(); routeSheet.refresh(); if (plan.route && routeSheet.height < H * .6) fit(plan.draw.flatMap(s => s.pts), routeSheet.height, 80); }
+function openRoute() { select(null); document.body.classList.add('routing'); nowStep = -1; compute(); if (plan.route) { reveal = 0; revealAt = performance.now(); } showRoute(); }
+function closeRoute() { routeSheet.hide(); document.body.classList.remove('routing'); plan.route = null; plan.draw = []; plan.from = plan.to = null; toast(''); redraw(); }
+$('openRoute').onclick = () => { if (!plan.from) plan.from = gpsPoint(); openRoute(); };
+$('closeRoute').onclick = () => closeRoute();
+$('fromBtn').onclick = () => openSearch('from'); $('toBtn').onclick = () => openSearch('to');
+$('swap').onclick = () => { [plan.from, plan.to] = [plan.to, plan.from]; if (plan.to?.gps) plan.to = {...plan.to, gps: false}; for (const w of ['from', 'to']) if (plan[w]?.key) plan[w] = endpoint(plan[w].key, w); updateRoute(); };
+$('levels').onclick = e => { const b = e.target.closest('button'); if (!b) return; plan.level = +b.dataset.l; store.set('level', plan.level); updateRoute(); };
+
+// ---------- Position ----------
+let me = null, watch = null, follow = false, offRoute = 0;
+function setFollow(v) { follow = v; $('gps').setAttribute('aria-pressed', v); }
+function onPos(p) {
+  const c = p.coords, [x, y] = project(c.latitude, c.longitude), inside = c.latitude > BBOX.s && c.latitude < BBOX.n && c.longitude > BBOX.w && c.longitude < BBOX.e;
+  me = {x, y, inside, acc: c.accuracy, heading: c.speed > 1 && Number.isFinite(c.heading) ? c.heading : null};
+  $('coords').textContent = `Your position: ${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)} (within ${Math.round(c.accuracy)} m)` + (c.altitude ? `, about ${Math.round(c.altitude)} m high` : '');
+  if (!inside) { toast('You are outside the Sölden map area.', 4000); setFollow(false); if (plan.from?.waiting) { plan.from = null; renderRoute(); } frame(); return; }
+  if (follow && !ptr.size) flyTo({x, y: y + sheetShift(), z: view.z < 14.5 ? 15.5 : view.z}, 600);
+  if (plan.from?.waiting) { plan.from = gpsPoint(); openRoute(); }
+  else if (plan.route && plan.from.gps) track(x, y, c.accuracy);
+  if (!plan.route) { const l = nearest(x, y, Math.max(25, Math.min(60, c.accuracy)) / M_PER_UNIT); toast(l ? `${l.r.lift ? 'At lift' : 'On or near'} ${title(guide.get(l.key)).replace(/^Run/, 'run')}` + (c.altitude ? `, ${Math.round(c.altitude)} m` : '') : '', 0); }
+  frame();
+}
+// Follow the route: highlight the current step, and plan again after two clear fixes away from it
+function track(x, y, acc) {
+  let best = Infinity, i = -1;
+  plan.draw.forEach((s, k) => { const d = distToLine(s, x, y) * M_PER_UNIT; if (d < best - 5) { best = d; i = k; } });
+  if (best < 60 + acc) { offRoute = 0; if (i !== nowStep) { nowStep = i; markStep(); const s = plan.route.steps[i], n = plan.route.steps[i + 1], nm = q => !q ? 'your destination' : q.walk ? 'a short walk' : title(guide.get(q.row.key)).replace(/^Run/, 'run'); toast(`Now: ${nm(s)}. Next: ${nm(n)}.`, 0); } return; }
+  if (acc < 40 && ++offRoute >= 2) { offRoute = 0; nowStep = -1; compute(true); toast(plan.route ? 'You left the route, so it was planned again from here.' : 'You left the route, and no new one was found.', 6000); }
+}
+const sheetShift = () => Math.max(0, ...sheets.map(s => s.height)) / 2 / 2 ** ((view.z < 14.5 ? 15.5 : view.z) - 16);
+function startGps() {
+  if (!navigator.geolocation) return toast('This browser has no location access.', 5000);
+  if (!me) toast('Finding your position…', 0);
+  watch = navigator.geolocation.watchPosition(onPos, e => {
+    if (e.code === 1) { navigator.geolocation.clearWatch(watch); watch = null; setFollow(false); if (plan.from?.waiting) { plan.from = null; renderRoute(); } toast('Location is blocked. Allow it for this app in your phone settings.', 7000); }
+    else toast('No GPS signal yet. It works best with a clear view of the sky.', 5000);
+  }, {enableHighAccuracy: true, maximumAge: 3000, timeout: 30000});
+}
+$('gps').onclick = () => { setFollow(true); if (me) flyTo({x: me.x, y: me.y + sheetShift(), z: Math.max(view.z, 15)}); if (watch == null) startGps(); };
+document.addEventListener('visibilitychange', () => {      // save battery in the pocket
+  if (document.hidden && watch != null && watch !== -1) { navigator.geolocation.clearWatch(watch); watch = -1; }
+  else if (!document.hidden && watch === -1) startGps();
+});
+
+// ---------- Info ----------
+$('openInfo').onclick = async () => {
+  $('info').showModal();
+  if (HOSTED) return;
+  let ok = false;
+  try { ok = !!navigator.serviceWorker?.controller && !!(await caches.match('terrain-3.jpg')); } catch { /* storage blocked */ }
+  $('offline').textContent = ok ? 'Saved on this phone. It works without signal.' : 'Not saved yet. Stay online for a minute, then reopen the app.';
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  $('iosHint').hidden = !ios || navigator.standalone === true;
+};
+$('tagInfo').innerHTML = Object.values(TAGS).map(t => `<li><b>${t[0]}:</b> ${t[1]}</li>`).join('');
+
+// ---------- Start ----------
+let toastTimer;
+function toast(msg, ms = 4000) { clearTimeout(toastTimer); const t = $('toast'); if (msg) t.textContent = msg; t.classList.toggle('on', !!msg); if (msg && ms) toastTimer = setTimeout(() => t.classList.remove('on'), ms); }
+function resize() { dpr = Math.min(3, devicePixelRatio || 1); W = innerWidth; H = innerHeight; canvas.width = W * dpr; canvas.height = H * dpr; sceneCanvas.width = (W + EDGE * 2) * dpr; sceneCanvas.height = (H + EDGE * 2) * dpr; for (const s of sheets) s.refresh(); redraw(); }
+addEventListener('resize', resize);
+$('in').onclick = () => zoomBy(W / 2, H / 2, 1); $('out').onclick = () => zoomBy(W / 2, H / 2, -1);
+$('jump').onclick = e => { const p = PLACES[e.target.dataset.go]; if (p) { $('search').close(); setFollow(false); goTo(...p); } };
+renderQuick(); resize(); goTo(...PLACES.soelden, 0);
+for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) d.close(); });
+if (HOSTED) $('gps').hidden = true;
+else if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(e => console.warn('No offline support:', e.message)); navigator.storage?.persist?.().catch(() => {}); }

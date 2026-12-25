@@ -1,0 +1,62 @@
+# Sölden ski map: project notes
+
+Offline PWA ski map of Sölden, Hochsölden and both glaciers, for the owner's own use on the mountain. Built in a claude.ai chat on 25 Dec 2026 and moved here with everything it produced.
+
+## What the owner asked for
+- **Precision comes first.** Never invent runs, connections, heights or colours. If the data has a gap, say so in the app.
+- Works offline on a phone, from GitHub Pages, with GPS.
+- Best-route finding over runs and lifts.
+- Run descriptions (good for carving, newbie friendly and so on) and filters on them.
+- Modern, simple, smooth UI. Controls must not jump, resize or reset scroll when tapped.
+
+## Status
+Working and tested in simulated phone Chrome. **Not yet done:** first deploy to GitHub Pages, and a test on a real phone (iPhone Safari has not been tested at all). The zoom buttons are hidden on touch screens; the owner may want them back if pinching with gloves is awkward.
+
+## Git and GitHub
+- Everything goes through the **`lieforse`** account: repo, commits and pushes. `gh` may have other accounts signed in, so check `gh api user -q .login` first. `gh` knows it as `Lieforse`, and `--user` is case sensitive.
+- First upload: `bash scripts/publish.sh` creates the public repo `lieforse/soelden-ski-map`, sets the commit author for this repo only, pushes, and turns on Pages from `/docs`. It stops if the account is wrong or the repo exists.
+- For later pushes with another account active: `GH_TOKEN=$(gh auth token --user Lieforse) git -c credential.helper= -c credential.helper='!gh auth git-credential' push`
+
+## Layout
+- `docs/`: the site, served by GitHub Pages from `/docs`. Static, no build, no dependencies, relative paths.
+  - `data.js` generated, do not edit by hand. `router.js` and `guide.js` have no DOM and run in Node. `app.js` is the canvas map, panels, search, filters, planner and GPS. `sw.js` is the offline cache.
+- `data-src/`: source of `data.js` and the terrain images.
+- `scripts/`: `build-data.mjs`, `fetch-data.mjs`, `style-terrain.py`, `build-artifact.py`, `print-guide.cjs`.
+- `tests/`
+
+## Rules when changing things
+- **Raise `VERSION` in `docs/sw.js` after any change in `docs/`**, or phones keep the old copy. New files also go in its `SHELL` list.
+- The scripts are plain globals loaded in order: data, router, guide, app. No modules or bundler.
+- UI buttons are dark and neutral. Blue, red, black, orange and purple are for runs and lifts only (the GPS dot is the one exception).
+- Build pill and button rows once and only change `aria-pressed`. Rebuilding them caused the scroll jumps.
+- One bottom panel at a time (`sheet()` in `app.js`).
+
+## Tests
+All of them side by side, under a minute: `PYTHON=python3 bash tests/run_all.sh` (logs in `build/logs/`). One at a time:
+
+    node tests/route.test.cjs            # about 3,700 routes: difficulty limit, gaps, uphill, long walks
+    pip install playwright               # uses installed Chrome
+    python3 tests/test_controls.py       # slow, about 2 min: taps every control at 3 sizes, fails if one moves
+    python3 tests/test_offline_gps.py    # server killed, offline reload, route following
+    python3 tests/test_gestures.py ; python3 tests/test_filter_pills.py ; python3 tests/test_closed_and_panels.py ; python3 tests/test_reach.py
+
+Look at the screenshots in `build/shots/` too. A passing run once missed a button pushed off screen.
+
+## Data
+- Runs, lifts, places: OpenStreetMap through Overpass, ODbL, 25 Dec 2026. Attribution must stay visible.
+- Heights and relief: Land Tirol, data.tirol.gv.at. 5 m terrain model through its WCS server, sampled every 10 m. Check the licence wording there before changing the credit.
+- Colours: compared with the status page on soelden.com. Official ski routes are coded `s` even where OSM shows them as red or black.
+- Format is explained at the top of `docs/data.js`. Runs are drawn downhill; checked against the terrain.
+- Two run notes come from reviews, with the source shown in `guide.js`. Run 13 is tagged newbie friendly on a review, not on the measured limits, and the app says so.
+- Refresh: `node scripts/fetch-data.mjs` writes `data-src/new/`. It is a Node port of code that ran in a browser and **has only been run on made-up data**, so diff its output against `data-src/` first. Then copy files over, run `build-data.mjs`, raise `VERSION`, test.
+
+## Known gaps
+- Official run 5a and ski routes 60 and 63 are not in the data under those numbers.
+- The run down to the Seiterjöchl lift (E64) is about 560 m short in OSM, so routes cannot use that lift. Do not guess the line. Mapping it in OSM is the real fix.
+- Pitztal glacier (west of 10.905 E) is left out on purpose: its run numbers clash with Sölden's.
+- Run width, queues, snow and avalanche danger are not known. Open or closed is only what the user marks, and marks reset daily.
+- Route times are estimates: speeds are at the top of `router.js`.
+- Two short links let routes start with a walk of about 300 m near Hochsölden.
+
+## Artifact copy
+A hosted copy without GPS or offline is at https://claude.ai/artifact/H1rDmCujJyQf1iyje7ZW2G (private to the owner). `python3 scripts/build-artifact.py` makes its files in `build/artifact/`.
