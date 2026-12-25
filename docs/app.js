@@ -241,7 +241,7 @@ function draw() {
     const [ax, ay] = toScreen(r.x0, r.y0), [bx, by] = toScreen(r.x1, r.y1), x = Math.round(ax), y = Math.round(ay);
     ctx.drawImage(r.img, x, y, Math.round(bx) - x, Math.round(by) - y);
   }
-  const on = l => passes(guide.get(l.key)), alpha = l => on(l) || l.key === selected ? (dim ? .45 : 1) : .16;
+  const on = l => passes(guide.get(l.key)), alpha = l => on(l) || l.key === selected ? (dim ? .3 : 1) : .16;
   ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(s, s); ctx.translate(-view.x, -view.y); ctx.lineJoin = ctx.lineCap = 'round';
   for (const a of AREAS) { ctx.fillStyle = a.ice ? '#a5d3e24d' : '#7a6f661f'; ctx.fill(a.path, 'evenodd'); ctx.strokeStyle = a.ice ? '#5b8ea599' : '#7a6f6644'; ctx.lineWidth = 1 / s; ctx.stroke(a.path); }
   const rw = z < 13 ? 2.4 : z < 14 ? 3 : z < 15 ? 3.8 : 5, sel = lines.filter(l => l.key === selected);
@@ -257,15 +257,22 @@ function draw() {
   for (const l of live1) if (l.r.lift && !l.cut) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = COLOR.L; ctx.lineWidth = (z < 13.5 ? 1.5 : 2.2) / s; ctx.stroke(l.path); }
   ctx.setLineDash([]); ctx.globalAlpha = 1;
   if (route) {
-    for (const st of plan.draw) { ctx.strokeStyle = '#10202b'; ctx.lineWidth = 12 / s; ctx.stroke(st.path); }
-    for (const st of plan.draw) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 9 / s; ctx.stroke(st.path); }
-    for (const st of plan.draw) { ctx.strokeStyle = st.color; ctx.lineWidth = 5.5 / s; ctx.setLineDash(st.walk ? [2 / s, 8 / s] : []); ctx.stroke(st.path); }
+    const down = plan.draw.filter(st => !st.lift), up = plan.draw.filter(st => st.lift);
+    for (const st of down) { ctx.strokeStyle = '#10202b'; ctx.lineWidth = 12 / s; ctx.stroke(st.path); }
+    for (const st of down) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 9 / s; ctx.stroke(st.path); }
+    for (const st of up) {                               // a lift looks like a cable with cabins, so it is never taken for a run
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 10 / s; ctx.stroke(st.path); ctx.strokeStyle = COLOR.L; ctx.lineWidth = 2 / s; ctx.stroke(st.path);
+      ctx.setLineDash([0, 13 / s]); ctx.lineWidth = 6.5 / s; ctx.stroke(st.path); ctx.setLineDash([]);
+    }
+    for (const st of down) { ctx.strokeStyle = st.color; ctx.lineWidth = 5.5 / s; ctx.setLineDash(st.walk ? [2 / s, 8 / s] : []); ctx.stroke(st.path); }
     ctx.setLineDash([]);
   }
   ctx.restore();
 
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; boxes = [];
-  if (route) for (const st of plan.draw) if (!st.walk) arrows(st, st.color, 70 / s, 6);
+  const house = home && toScreen(...toWorldXY(home)); if (house) free(...house, 32, 32);   // keeps its space free; drawn last
+  if (route) for (const st of plan.draw) if (st.lift) for (const p of [st.pts[0], st.pts.at(-1)]) { const [x, y] = toScreen(p[0], p[1]); ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = COLOR.L; ctx.stroke(); }
+  if (route) for (const st of plan.draw) if (!st.walk && !st.lift) arrows(st, st.color, 70 / s, 6);
   for (const l of live1) if (l.r.lift && !l.cut && z >= 13.4 && l.len * s > 14) { ctx.globalAlpha = alpha(l); for (const p of [l.pts[0], l.pts[l.pts.length - 1]]) { const [x, y] = toScreen(p[0], p[1]); ctx.beginPath(); ctx.arc(x, y, z < 13 ? 3 : 4.5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = COLOR.L; ctx.stroke(); } }
   ctx.globalAlpha = 1;
   if (z >= 14 && !route) for (const l of live1) if (on(l)) arrows(l, COLOR[l.kind], 90 / s, 5);
@@ -305,6 +312,11 @@ function draw() {
     ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x + 5, y + 4); ctx.lineTo(x - 5, y + 4); ctx.closePath(); ctx.fillStyle = '#5b7282'; ctx.fill();
     haloText(txt, x, y + 14, '#5b7282', `600 12px ${FONT}`);
   }
+  if (house) { homeMark(...house); if (z >= 14) haloText(T('Home'), house[0], house[1] + 25, '#10202b', `700 13px ${FONT}`); }
+}
+function homeMark(x, y) {                                // bigger and darker than a hut, and shown at every zoom
+  ctx.beginPath(); ctx.arc(x, y, 15, 0, 7); ctx.fillStyle = '#10202b'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+  ctx.save(); ctx.translate(x - 9, y - 9.5); ctx.scale(18 / 24, 18 / 24); ctx.lineWidth = 2.4; ctx.lineCap = ctx.lineJoin = 'round'; ctx.stroke(ICON2D.hut); ctx.restore();
 }
 function arrows(l, color, step, k) {
   for (let d = step / 2; d < l.len; d += step) {
@@ -379,6 +391,7 @@ function tap(px, py) {
     setPlace(which, p ? endpoint(p.key, which) : {...toMetres(x, y), name: which === 'home' ? T('your hotel') : l ? T`Point near ${low(title(guide.get(l.key)))}` : T('Point on the map')});
     picked(which); return;
   }
+  if (home) { const [hx, hy] = toWorldXY(home); if (Math.hypot(hx - x, hy - y) * s < 18) { plan.from ||= gpsPoint(); plan.to = homePoint(); return openRoute(); } }
   for (const p of pois) if ((p.see || view.z >= 14 || flt.what === 'poi') && passes(p) && Math.hypot(p.x - x, p.y - y) * s < 18) return select(p.key);
   const l = nearest(x, y, 20 / s, l => passes(guide.get(l.key)));
   select(l ? l.key : null);
@@ -456,7 +469,7 @@ const tourSheet = sheet($('tour'), {onBack: () => closeRoute(), snaps: f => [150
 const fmt = m => m < 950 ? T`${Math.round(m / 10) * 10} m` : T`${dec(m / 1000)} km`;
 const low = t => /^(Run|Unnumbered|Траса|Траси|Ненумерований)/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;   // a title inside a sentence
 const mins = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? T`${m} min` : T`${Math.floor(m / 60)} h ${m % 60} min`; };
-const title = o => o.poi ? o.name : o.lift ? o.name || o.label : /^\d/.test(o.label) ? T`Run ${o.label}` : o.label === 'Gaislachalm' ? T('Gaislachalm ski routes') : o.label === 'Mini' ? T('Mini practice slope') : o.label || T('Unnumbered link');
+const title = o => o.poi ? o.name : o.lift ? o.name || o.label : /^\d/.test(o.label) ? T`Run ${o.label}` : o.label === 'Gaislachalm' ? T('Gaislachalm ungroomed routes') : o.label === 'Mini' ? T('Mini practice slope') : o.label || T('Unnumbered link');
 const badge = o => { const t = o.poi ? '' : o.lift ? o.label : /^\d/.test(o.label) ? o.label : ''; return `<span class="badge${o.lift ? ' sq' : ''}${closed.has(o.key) ? ' off' : ''}" style="--c:${COLOR[o.poi ? o.kind : o.lift ? 'L' : o.kind]}">${o.see ? o.see.tag : o.poi ? icon(o.kind === 'wc' ? 'wc' : o.hut ? 'hut' : 'food') : esc(t)}</span>`; };
 const liftMin = r => Math.max(1, Math.round(liftSeconds(r) / 60));
 function sub(o) {
@@ -547,7 +560,7 @@ function results() {
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', !q && b.dataset.tab === tab);
   $('filterNote').hidden = !!choosing || !!q || tab !== 'runs' || !filtering();
 }
-const KIND_NAME = {b: 'Blue#many', r: 'Red#many', k: 'Black#many', s: 'Ski routes', poi: 'Food & WC'}; each(KIND_NAME);
+const KIND_NAME = {b: 'Blue#many', r: 'Red#many', k: 'Black#many', s: 'Ungroomed routes', poi: 'Food & WC'}; each(KIND_NAME);
 const dot = k => COLOR[k] ? `<i style="background:${COLOR[k]}"></i>` : '';
 function runCount() { return [...guide.values()].filter(o => !o.lift && passes(o)).length; }
 const chip = (g, v) => `<button data-${g}="${v}" aria-pressed="${g === 'k' ? flt.what === v : flt.tags.has(v)}">${g === 'k' ? dot(v) + KIND_NAME[v] : T(TAGS[v][0])}</button>`;
@@ -595,7 +608,7 @@ const picked = w => w === 'tour' || w === 'home' && plan.tour ? openTour() : ope
 function setPlace(w, p) {
   if (w === 'tour') { const s = reachable(p, false); store.set('tourStart', tourStart = {x: s.x, y: s.y, name: s.name}); return; }
   if (w !== 'home') { plan[w] = p; return; }
-  home = {x: p.x, y: p.y, name: p.name}; store.set('home', home); homeAt = 0; warned = {}; plan.to = homePoint(); watchHome();
+  home = {x: p.x, y: p.y, name: p.name}; store.set('home', home); homeAt = 0; warned = {}; plan.to = homePoint(); watchHome(); redraw();
 }
 $('search').addEventListener('close', () => { if (choosing) { choosing = null; } });
 
@@ -668,7 +681,7 @@ function compute(quiet) {
   }
   renderRoute(); if (!quiet) redraw();
 }
-const NEED = ['', ...['red runs', 'black runs', 'ungroomed ski routes'].map(n => T(n))];
+const NEED = ['', ...['red runs', 'black runs', 'ungroomed routes'].map(n => T(n))];
 function profile(r) {
   let d = 0; const P = []; r.steps.forEach(s => s.pts.forEach((p, i) => { if (i) d += Math.hypot(p.x - s.pts[i - 1].x, p.y - s.pts[i - 1].y); P.push([d, p.z, s]); }));
   const zs = P.map(p => p[1]), lo = Math.min(...zs), hi = Math.max(...zs), X = v => v / (d || 1) * 300, Y = v => 46 - (v - lo) / (hi - lo || 1) * 42;
@@ -679,7 +692,7 @@ let nowStep = -1;
 function routeWarnings(r) {
   const names = keys => [...new Set(keys)].map(k => low(title(guide.get(k)))).join(', ');
   const ends = [plan.from.key, plan.to.key].filter(k => closed.has(k)), unknown = live ? r.steps.filter(s => s.row && !live.states[s.row.key] && !(s.row.key in marks)).map(s => s.row.key) : [];
-  return (!HOSTED && r.steps.some(s => s.row?.kind === 's') ? `<p class="small warn">${T('This way uses a ski route.')} ${avalancheLine()}</p>` : '') + (ends.length ? `<p class="small warn">${T`Closed today: ${esc(names(ends))}.`}</p>` : '') + (unknown.length ? `<p class="small warn">${T`Not on the resort’s list, so check the signs: ${esc(names(unknown))}.`}</p>` : '');
+  return (!HOSTED && r.steps.some(s => s.row?.kind === 's') ? `<p class="small warn">${T('This way uses an ungroomed route.')} ${avalancheLine()}</p>` : '') + (ends.length ? `<p class="small warn">${T`Closed today: ${esc(names(ends))}.`}</p>` : '') + (unknown.length ? `<p class="small warn">${T`Not on the resort’s list, so check the signs: ${esc(names(unknown))}.`}</p>` : '');
 }
 function renderRoute() {
   const leg = plan.to?.leg; $('tourBar').hidden = !leg;
@@ -914,11 +927,14 @@ $('openInfo').onclick = async () => {
   $('legend').innerHTML = [
     [['b', 'r', 'k'].map((k, i) => `<path d="M8 ${8 + i * 9}h68" stroke="#fff" stroke-width="7"/><path d="M8 ${8 + i * 9}h68" stroke="${COLOR[k]}" stroke-width="4"/>`).join(''), 'Blue, red or black run', 'Bold line: open, and you can get there today'],
     [`<path d="M3 26 81 8" stroke="${COLOR.L}" stroke-width="2.2"/>` + label('A10', COLOR.L, '#fff', '#fff', true), 'Lift', 'Purple, with a square label'],
-    [white + line(COLOR.s, 4, '9 8'), 'Ski route', 'Orange dashes: marked, but not groomed'],
+    [white + line(COLOR.s, 4, '9 8'), 'Ungroomed route', 'Orange dashes: marked, but not groomed. The signs call it a ski route'],
     [line(OFF, 1.6, '3 5') + label('12', '#f1f4f6', OFF_TEXT, OFF) + `<path d="M33.500 17h17" stroke="${OFF_TEXT}" stroke-width="1.4"/>`, 'Closed today', 'Thin grey dashes, crossed-out label. Zoom in to see the label'],
     [line(COLOR.r, 1.5, '', .55) + label('11', '#fff', COLOR.r, COLOR.r), 'Open, but you can’t get there', 'Pale thin line, white label: no open lift or run leads to it'],
     [white + line(COLOR.b, 4) + label('35 ?', COLOR.b, '#fff', '#fff'), 'Status unknown', 'A question mark: the resort does not list it'],
     [`<path d="M3 26 81 8" stroke="#ffcf33" stroke-width="9"/><path d="M3 26 81 8" stroke="${COLOR.L}" stroke-width="2.2"/>`, 'Lifts to the top', 'Yellow, after you tap a run'],
+    [`<path d="M10 9h64" stroke="#fff" stroke-width="9"/><path d="M10 9h64" stroke="${COLOR.L}" stroke-width="2"/><path d="M10 9h64" stroke="${COLOR.L}" stroke-width="6" stroke-dasharray="0 12.8"/>` + [10, 74].map(x => `<circle cx="${x}" cy="9" r="4.5" fill="#fff" stroke="${COLOR.L}" stroke-width="2.5"/>`).join('') +
+      `<path d="M10 25h64" stroke="#10202b" stroke-width="12"/><path d="M10 25h64" stroke="#fff" stroke-width="9"/><path d="M10 25h64" stroke="${COLOR.b}" stroke-width="5.5"/>` + ['#fff', COLOR.b].map((c, i) => `<path d="m38 20 6 5-6 5" stroke="${c}" stroke-width="${i ? 2.6 : 6.5}"/>`).join(''), 'Your route or tour', 'Beads with rings: take a lift. Thick line with arrows: ski'],
+    [`<circle cx="42" cy="17" r="13" fill="#10202b" stroke="#fff" stroke-width="2.5"/><path transform="translate(34 8.7) scale(.67)" d="${ICONS.hut}" stroke="#fff" stroke-width="2.4"/>`, 'Your home', 'Set it in Route. Tap it for the way home'],
     [label('007', COLOR.see, '#fff', '#fff', true), 'Film place or viewpoint', 'Tap it to read more. Zoom in to see them'],
   ].map(([svg, a, b]) => `<li><svg viewBox="0 0 84 34" aria-hidden="true">${svg}</svg><span>${T(a)}<span>${T(b)}</span></span></li>`).join('');
 }

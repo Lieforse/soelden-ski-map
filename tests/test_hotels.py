@@ -16,6 +16,8 @@ with sync_playwright() as p:
     pg.click('#openRoute');W8(500);pg.click('#fromBtn');W8(400);pg.click('[data-lift=C30]');W8(500)
     assert 'Set your home' in pg.inner_text('#openHome');pg.click('#openHome');W8(400);assert 'Your hotel' in pg.inner_text('#searchTitle');pg.click('#search .close');W8(500);pg.click('#toBtn');W8(400);pg.click('[data-quick=sethome]');W8(200);assert 'hotel' in pg.get_attribute('#q','placeholder');find('central');pg.screenshot(path=str(SHOTS/f'hotel_search_{W}.png'));pg.click('#results button:has-text("Das Central")');W8(700)
     assert pg.evaluate('home.name')=='Das Central';print(W,pg.inner_text('#toBtn'));pg.reload();W8(600);assert pg.evaluate('home.name')=='Das Central'
+    # the home marker is on the map, and a tap on it plans the way home
+    pg.evaluate("(p=>flyTo({x:p[0],y:p[1]-60/2**(14.5-16),z:14.5},0))(toWorldXY(home))");W8(500);x,y=pg.evaluate("toScreen(...toWorldXY(home))");px=pg.evaluate("([x,y])=>[...screen2d.getImageData((x-11)*dpr,y*dpr,1,1).data].slice(0,3)",[x,y]);assert px==[16,32,43],px;pg.screenshot(path=str(SHOTS/f'home_{W}.png'));pg.mouse.click(x,y);W8(900);assert pg.is_visible('#route') and 'Das Central' in pg.inner_text('#toBtn');pg.click('#route .close');W8(500)
     if W==360:
       r=pg.evaluate("""(()=>{const S=pois.filter(p=>p.stay),from=graph.lifts.find(l=>l.label==='A11').pts[1];let near=0,bad=[];for(const s of S){const t=endpoint(s.key,'to');if(t.name===s.name)near++;if(!findRoute(graph,from,t,{level:1}))bad.push(s.name)}
         return {n:S.length,near,bad,ends:Object.entries(S.map(s=>endpoint(s.key,'to').name.split(',')[0]).reduce((a,n)=>(a[n]=(a[n]||0)+1,a),{})).filter(e=>e[1]>1)}})()""");print(r);assert r['n']>300 and not r['bad']

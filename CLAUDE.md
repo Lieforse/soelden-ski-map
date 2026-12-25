@@ -41,6 +41,9 @@ Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working a
 - The installed app and the browser have different spacing: `--full`, `--under`, `--low` and `--end` at the top of `style.css`, switched by `display-mode: standalone`. The installed app uses its real height (100%) and sits close to the home line. Check both when changing the layout.
 - Do not set `apple-mobile-web-app-status-bar-style` to `black-translucent`: WebKit calls it deprecated (bug 317153) and it leaves a dead strip at the bottom on some iOS 26 versions (bug 313800). It is also read only when the icon is added.
 - The first view zooms in just enough for the relief to fill the screen.
+- Home has a dark house marker on the map at every zoom (the owner asked for it). A tap on it plans the way home.
+- On a route or tour a lift is a thin cable with beads and station rings, a run is a thick outlined line with arrows. They looked alike before and the owner could not tell them apart.
+- The app calls ski routes “ungroomed routes” (“Ungroomed” on buttons), because the owner did not know the term. The explanations say that the signs call them ski routes; keep that.
 - Ski routes are always orange dashes, also when they cannot be reached (the owner was confused by solid ones). Grey dashes mean closed.
 - The legend at the top of About this map (`legend` in `app.js`) is drawn with the same colours and line styles as `draw()` and `pill()`. The owner asked for it. Change them together.
 

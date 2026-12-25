@@ -1,6 +1,6 @@
 'use strict';
 // Plain-language run descriptions, worked out from measured gradients. No DOM here.
-const COLOURS = {b: 'Blue', r: 'Red', k: 'Black', s: 'Ski route', u: 'Ungraded'}; each(COLOURS);
+const COLOURS = {b: 'Blue', r: 'Red', k: 'Black', s: 'Ungroomed route', u: 'Ungraded'}; each(COLOURS);
 const TAGS = {
   easy: ['Newbie friendly', 'Blue, steepest 100 m drops at most 35 m, and under 6% of its length is steeper than 30%.'],
   gentle: ['Gentlest', 'Blue, and the steepest 100 m drops 25 m or less.'],
@@ -8,7 +8,7 @@ const TAGS = {
   steep: ['Steep', 'Steepest 100 m drops 50 m or more, or at least 15% of its length is over 45%.'],
   long: ['Long', 'At least 2.5 km mapped.'],
   board: ['Snowboard', 'Groomed blue, red or black, 600 m or longer, with no flat stretch over 100 m (under 8% gradient) and less than 15% of its length under 10%.'],
-  route: ['Ungroomed', 'Official ski routes: marked but not groomed.']
+  route: ['Ungroomed', 'Marked, but not groomed. The signs call it a ski route.']
 };
 // Things that cannot be measured, with who says so
 const NOTES = {
