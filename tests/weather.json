@@ -1,0 +1,740 @@
+{
+"stations": {
+"features": [
+{
+"id": "5769e2d4-77f2-4a97-c521-f7929db270ae",
+"geometry": {
+"coordinates": [
+10.966994,
+46.972983,
+2532.0
+],
+"type": "Point"
+},
+"properties": {
+"Beobachtungsbeginn": "1999",
+"HS": 105.5,
+"HSD24": 10.2,
+"HSD48": 26.1,
+"HSD72": 25.773,
+"LT": -0.3,
+"LT_MAX": -0.3,
+"LT_MIN": -5.3,
+"LWD-Nummer": "SGIG2",
+"LWD-Region": "AT-07-20 Weißkugelgruppe",
+"OFT": 0.0,
+"RH": 100.4,
+"TD": -0.245,
+"date": "2026-12-25T18:30:00+01:00",
+"name": "Giggijoch",
+"operator": "LWD Tirol",
+"operatorLink": "https://lawine.tirol.gv.at/",
+"plot": "giggijoch"
+},
+"type": "Feature"
+},
+{
+"id": "80b5d623-5fb3-4abe-ed2e-ad5cfe789785",
+"geometry": {
+"coordinates": [
+11.0128949897827,
+46.961489010678,
+1382.0
+],
+"type": "Point"
+},
+"properties": {
+"Beobachtungsbeginn": "1911",
+"HS": 28.0,
+"HSD24": 5.0,
+"HSD48": 10.0,
+"HSD72": 8.0,
+"LT": 2.5,
+"LT_MAX": 2.5,
+"LT_MIN": 0.1,
+"LWD-Region": "AT-07-20 Weißkugelgruppe",
+"N24": 35.95,
+"N48": 44.68,
+"N6": 1.55,
+"N72": 44.68,
+"date": "2026-12-25T18:00:00+01:00",
+"name": "Sölden",
+"operator": "HD Tirol",
+"operatorLink": "https://www.tirol.gv.at/umwelt/wasserwirtschaft/wasserkreislauf/",
+"plot": "soelden_hd"
+},
+"type": "Feature"
+},
+{
+"id": "d23dbf74-1f6b-5c37-337e-0875ba456823",
+"geometry": {
+"coordinates": [
+10.9367555890495,
+46.9325583979892,
+2970.0
+],
+"type": "Point"
+},
+"properties": {
+"Beobachtungsbeginn": "1999",
+"HS": 172.4,
+"HSD24": 19.7,
+"HSD48": 32.55,
+"HSD72": 31.45,
+"LT": -2.5,
+"LT_MAX": -2.0,
+"LT_MIN": -7.9,
+"LWD-Nummer": "SRET2",
+"LWD-Region": "AT-07-20 Weißkugelgruppe",
+"RH": 100.2,
+"TD": -2.473,
+"date": "2026-12-25T18:20:00+01:00",
+"name": "Rettenbachferner",
+"operator": "LWD Tirol",
+"operatorLink": "https://lawine.tirol.gv.at/",
+"plot": "rettenbach"
+},
+"type": "Feature"
+}
+]
+},
+"forecast": [
+{
+"latitude": 46.95806,
+"longitude": 10.964616,
+"generationtime_ms": 0.11718273162841797,
+"utc_offset_seconds": 3600,
+"timezone": "Europe/Vienna",
+"timezone_abbreviation": "GMT+1",
+"elevation": 2532.0,
+"hourly_units": {
+"time": "unixtime",
+"temperature_2m": "°C",
+"weather_code": "wmo code",
+"wind_gusts_10m": "km/h",
+"snowfall": "cm"
+},
+"hourly": {
+"time": [
+1798221600,
+1798225200,
+1798228800,
+1798232400,
+1798236000,
+1798239600,
+1798243200,
+1798246800,
+1798250400,
+1798254000,
+1798257600,
+1798261200,
+1798264800,
+1798268400,
+1798272000,
+1798275600,
+1798279200,
+1798282800,
+1798286400,
+1798290000,
+1798293600,
+1798297200,
+1798300800,
+1798304400
+],
+"temperature_2m": [
+-0.7,
+-1.0,
+-1.1,
+-1.1,
+-1.1,
+-1.1,
+-1.1,
+-1.1,
+-1.0,
+-1.2,
+-1.5,
+-1.6,
+-1.7,
+-1.5,
+-1.1,
+-0.3,
+0.8,
+1.6,
+2.1,
+2.6,
+2.7,
+2.6,
+2.5,
+2.2
+],
+"weather_code": [
+85,
+85,
+85,
+3,
+3,
+3,
+3,
+3,
+2,
+2,
+1,
+1,
+1,
+1,
+1,
+1,
+1,
+1,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"wind_gusts_10m": [
+60.8,
+75.6,
+66.2,
+58.0,
+54.7,
+54.4,
+45.4,
+35.6,
+28.4,
+24.8,
+28.8,
+29.2,
+29.2,
+29.5,
+29.2,
+29.5,
+28.1,
+24.5,
+22.3,
+24.5,
+22.0,
+20.5,
+18.7,
+17.3
+],
+"snowfall": [
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+]
+}
+},
+{
+"latitude": 46.911583,
+"longitude": 10.910796,
+"generationtime_ms": 0.08249282836914062,
+"utc_offset_seconds": 3600,
+"timezone": "Europe/Vienna",
+"timezone_abbreviation": "GMT+1",
+"elevation": 3250.0,
+"location_id": 1,
+"hourly_units": {
+"time": "unixtime",
+"temperature_2m": "°C",
+"weather_code": "wmo code",
+"wind_gusts_10m": "km/h",
+"snowfall": "cm"
+},
+"hourly": {
+"time": [
+1798221600,
+1798225200,
+1798228800,
+1798232400,
+1798236000,
+1798239600,
+1798243200,
+1798246800,
+1798250400,
+1798254000,
+1798257600,
+1798261200,
+1798264800,
+1798268400,
+1798272000,
+1798275600,
+1798279200,
+1798282800,
+1798286400,
+1798290000,
+1798293600,
+1798297200,
+1798300800,
+1798304400
+],
+"temperature_2m": [
+-5.5,
+-5.7,
+-5.8,
+-6.0,
+-5.9,
+-6.0,
+-6.1,
+-6.2,
+-6.3,
+-6.3,
+-6.1,
+-5.6,
+-5.1,
+-4.7,
+-4.3,
+-3.6,
+-3.1,
+-2.5,
+-2.0,
+-1.6,
+-1.4,
+-1.3,
+-1.3,
+-1.2
+],
+"weather_code": [
+85,
+85,
+85,
+77,
+48,
+85,
+48,
+48,
+48,
+2,
+1,
+1,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0,
+0
+],
+"wind_gusts_10m": [
+91.4,
+93.2,
+94.0,
+88.2,
+79.6,
+65.5,
+62.6,
+56.9,
+51.8,
+50.8,
+51.5,
+50.8,
+46.4,
+45.4,
+41.0,
+37.8,
+33.1,
+29.9,
+28.4,
+27.7,
+26.3,
+24.8,
+23.8,
+22.7
+],
+"snowfall": [
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+]
+}
+}
+],
+"bulletin": {
+"bulletins": [
+{
+"regions": [
+{
+"name": "Zillertal Alps Northwest",
+"regionID": "AT-07-23-02"
+},
+{
+"name": "Zillertal Alps Northeast",
+"regionID": "AT-07-23-01"
+},
+{
+"name": "Glockner Group South",
+"regionID": "AT-07-26-01"
+},
+{
+"name": "Venediger Group South",
+"regionID": "AT-07-24"
+},
+{
+"name": "Lasörling Group",
+"regionID": "AT-07-25"
+},
+{
+"name": "Durreck Range",
+"regionID": "IT-32-BZ-11"
+},
+{
+"name": "Upper Ahr Valley",
+"regionID": "IT-32-BZ-05-03"
+},
+{
+"name": "Rieserferner Mountains",
+"regionID": "IT-32-BZ-12"
+},
+{
+"name": "Zillertal Alps South",
+"regionID": "IT-32-BZ-05-02"
+},
+{
+"name": "Pfitsch",
+"regionID": "IT-32-BZ-05-01"
+}
+],
+"validTime": {
+"startTime": "2026-12-25T16:00:00Z",
+"endTime": "2026-12-26T16:00:00Z"
+},
+"dangerRatings": [
+{
+"mainValue": "considerable",
+"elevation": {
+"upperBound": "2000"
+},
+"validTimePeriod": "all_day"
+},
+{
+"mainValue": "high",
+"elevation": {
+"lowerBound": "2000"
+},
+"validTimePeriod": "all_day"
+}
+]
+},
+{
+"regions": [
+{
+"name": "Kauner Ridge",
+"regionID": "AT-07-14-01"
+},
+{
+"name": "Verwall Mountains Central",
+"regionID": "AT-07-10"
+},
+{
+"name": "Verwall Mountains East",
+"regionID": "AT-07-11"
+},
+{
+"name": "Silvretta East",
+"regionID": "AT-07-12"
+},
+{
+"name": "Samnaun Mountains",
+"regionID": "AT-07-13"
+},
+{
+"name": "Tuxer Alps West",
+"regionID": "AT-07-15"
+},
+{
+"name": "Tuxer Alps East",
+"regionID": "AT-07-16"
+},
+{
+"name": "Kitzbühel Alps Wildseeloder",
+"regionID": "AT-07-18"
+},
+{
+"name": "Glockturm Group",
+"regionID": "AT-07-19"
+},
+{
+"name": "Karwendel Mountains East",
+"regionID": "AT-07-04-02"
+},
+{
+"name": "Karwendel Mountains West",
+"regionID": "AT-07-04-01"
+},
+{
+"name": "Lechtal Alps East",
+"regionID": "AT-07-02-02"
+},
+{
+"name": "Ammergau Alps South",
+"regionID": "AT-07-02-01"
+},
+{
+"name": "Weißkugel Group",
+"regionID": "AT-07-20"
+},
+{
+"name": "Kitzbühel Alps Brixental",
+"regionID": "AT-07-17-02"
+},
+{
+"name": "Gurgler Group",
+"regionID": "AT-07-21"
+},
+{
+"name": "Kitzbühel Alps Wildschönau",
+"regionID": "AT-07-17-01"
+},
+{
+"name": "Stubai Alps Central",
+"regionID": "AT-07-22"
+},
+{
+"name": "Allgäu Alps East",
+"regionID": "AT-07-01"
+},
+{
+"name": "Mieming Mountains",
+"regionID": "AT-07-03"
+},
+{
+"name": "Deferegger Alps East",
+"regionID": "AT-07-27"
+},
+{
+"name": "Brandenberg Alps",
+"regionID": "AT-07-05"
+},
+{
+"name": "Schober Group West",
+"regionID": "AT-07-28"
+},
+{
+"name": "Kaiser Mountains - Waidring Alps",
+"regionID": "AT-07-06"
+},
+{
+"name": "Lechtal Alps West",
+"regionID": "AT-07-07"
+},
+{
+"name": "Kalkkögel",
+"regionID": "AT-07-14-04"
+},
+{
+"name": "Lechtal Alps Central",
+"regionID": "AT-07-08"
+},
+{
+"name": "Serles Ridge",
+"regionID": "AT-07-14-05"
+},
+{
+"name": "Grieskogel Mountains",
+"regionID": "AT-07-09"
+},
+{
+"name": "Kühtai - Geigen Ridge",
+"regionID": "AT-07-14-02"
+},
+{
+"name": "Sellrain - Alpein Mountains",
+"regionID": "AT-07-14-03"
+},
+{
+"name": "Goldried",
+"regionID": "AT-07-26-02"
+},
+{
+"name": "Schnals Ridge",
+"regionID": "IT-32-BZ-03"
+},
+{
+"name": "Pfunderer Mountains West",
+"regionID": "IT-32-BZ-09"
+},
+{
+"name": "Pfunderer Mountains East",
+"regionID": "IT-32-BZ-10"
+},
+{
+"name": "Langtaufers",
+"regionID": "IT-32-BZ-02-01"
+},
+{
+"name": "Ratschings",
+"regionID": "IT-32-BZ-04-02"
+},
+{
+"name": "Stubai Alps South",
+"regionID": "IT-32-BZ-04-01"
+},
+{
+"name": "Deferegger Alps West",
+"regionID": "IT-32-BZ-13"
+},
+{
+"name": "Upper Passeier Valley",
+"regionID": "IT-32-BZ-07-01"
+}
+],
+"validTime": {
+"startTime": "2026-12-25T16:00:00Z",
+"endTime": "2026-12-26T16:00:00Z"
+},
+"dangerRatings": [
+{
+"mainValue": "considerable",
+"elevation": {
+"upperBound": "2000"
+},
+"validTimePeriod": "all_day"
+},
+{
+"mainValue": "high",
+"elevation": {
+"lowerBound": "2000"
+},
+"validTimePeriod": "all_day"
+}
+]
+},
+{
+"regions": [
+{
+"name": "Lienz Dolomites",
+"regionID": "AT-07-29-02"
+},
+{
+"name": "Kreuzeck Group East Tirol",
+"regionID": "AT-07-29-03"
+},
+{
+"name": "Carnic Alps East Tirol",
+"regionID": "AT-07-29-01"
+},
+{
+"name": "Gröden Dolomites",
+"regionID": "IT-32-BZ-18-02"
+},
+{
+"name": "Lüsner Mountains",
+"regionID": "IT-32-BZ-18-01"
+},
+{
+"name": "Sexten Dolomites",
+"regionID": "IT-32-BZ-20"
+},
+{
+"name": "Sesvenna Group South",
+"regionID": "IT-32-BZ-01-02"
+},
+{
+"name": "Ortler Range",
+"regionID": "IT-32-BZ-14"
+},
+{
+"name": "Ulten Valley",
+"regionID": "IT-32-BZ-15"
+},
+{
+"name": "Sesvenna Group North",
+"regionID": "IT-32-BZ-01-01"
+},
+{
+"name": "Planeil Mountains",
+"regionID": "IT-32-BZ-02-02"
+},
+{
+"name": "Saldurn-Mastaun Ridge",
+"regionID": "IT-32-BZ-06"
+},
+{
+"name": "Prags Dolomites",
+"regionID": "IT-32-BZ-19"
+},
+{
+"name": "Hirzer Range",
+"regionID": "IT-32-BZ-08-01"
+},
+{
+"name": "Mount Saint Jakob Range",
+"regionID": "IT-32-BZ-08-02"
+},
+{
+"name": "Texel Mountains",
+"regionID": "IT-32-BZ-07-02"
+}
+],
+"validTime": {
+"startTime": "2026-12-25T16:00:00Z",
+"endTime": "2026-12-26T16:00:00Z"
+},
+"dangerRatings": [
+{
+"mainValue": "moderate",
+"elevation": {
+"upperBound": "2000"
+},
+"validTimePeriod": "all_day"
+},
+{
+"mainValue": "considerable",
+"elevation": {
+"lowerBound": "2000"
+},
+"validTimePeriod": "all_day"
+}
+]
+}
+]
+}
+}

@@ -19,14 +19,14 @@ Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working a
 
 ## Layout
 - `docs/`: the site, served by GitHub Pages from `/docs`. Static, no build, no dependencies, relative paths.
-  - `data.js` generated, do not edit by hand. `router.js`, `guide.js` and `status.js` have no DOM and run in Node. `app.js` is the canvas map, panels, search, filters, planner and GPS. `sw.js` is the offline cache.
+  - `data.js` generated, do not edit by hand. `router.js`, `guide.js`, `status.js` and `weather.js` have no DOM and run in Node. `app.js` is the canvas map, panels, search, filters, planner and GPS. `sw.js` is the offline cache.
 - `data-src/`: source of `data.js` and the terrain images.
 - `scripts/`: `build-data.mjs`, `fetch-data.mjs`, `style-terrain.py`, `build-artifact.py`, `print-guide.cjs`.
 - `tests/`
 
 ## Rules when changing things
 - **Raise `VERSION` in `docs/sw.js` after any change in `docs/`**, or phones keep the old copy. New files also go in its `SHELL` list.
-- The scripts are plain globals loaded in order: data, router, guide, status, app. No modules or bundler.
+- The scripts are plain globals loaded in order: data, router, guide, status, weather, app. No modules or bundler.
 - UI buttons are dark and neutral. Blue, red, black, orange and purple are for runs and lifts only (the GPS dot is the one exception).
 - Build pill and button rows once and only change `aria-pressed`. Rebuilding them caused the scroll jumps.
 - One bottom panel at a time (`sheet()` in `app.js`).
@@ -58,11 +58,23 @@ Look at the screenshots in `build/shots/` too. A passing run once missed a butto
 - What `lastUpdate` in the feed means is not known, so the app shows it next to the time of its own check.
 - Tests use `tests/feed.json`, a saved copy, and block the real feed.
 
+## Weather and avalanche level
+- `weather.js` reads three open sources from the phone, at most every 10 minutes: Tirol's stations and the avalanche bulletin (static.avalanche.report), and the Open-Meteo forecast (free for non-commercial use only, CC BY 4.0, credit must stay visible). Each may fail alone; readings over 3 hours old and expired bulletins are not shown.
+- Every run and lift lies in bulletin region AT-07-20, checked against the official borders.
+- Station field `HSD24` is the change in snow depth, not new snow. Do not call it new snow. Station wind is not used: its unit is not documented there, and Schwarze Schneid read exactly 0 in a storm.
+- The licence of the live station file is not stated. The same site's station archive is CC BY 4.0.
+
+## Snowboard filter
+- Tag `board` in `guide.js`: groomed blue, red or black, 600 m or longer, no flat over 100 m (under 8%), under 15% of its length below 10%. The 8% comes from a ski area slope guide (Summit Daily: 0 to 8% is too flat for skiing); the 100 m is our own choice. Map points are about 50 m apart, so flats are good to about 50 m.
+
+## Desktop
+- From 900 px wide and 600 px high, panels are a column on the left. The query is in both `style.css` and `app.js` (`WIDE`): change them together.
+
 ## Known gaps
 - Official run 5a and ski routes 60 and 63 are not in the data under those numbers.
 - The run down to the Seiterjöchl lift (E64) is about 560 m short in OSM, so routes cannot use that lift. Do not guess the line. Mapping it in OSM is the real fix.
 - Pitztal glacier (west of 10.905 E) is left out on purpose: its run numbers clash with Sölden's.
-- Run width, queues, snow and avalanche danger are not known. Runs 35 and 7b, the Mini slope, the Funslope and unnumbered links are not in the status feed, so their status is unknown.
+- Run width, queues and ice are not known. Runs 35 and 7b, the Mini slope, the Funslope and unnumbered links are not in the status feed, so their status is unknown.
 - Route times are estimates: speeds are at the top of `router.js`.
 - Two short links let routes start with a walk of about 300 m near Hochsölden.
 

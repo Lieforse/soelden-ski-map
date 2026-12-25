@@ -7,7 +7,7 @@ const TAGS = {
   carve: ['Carving', 'Groomed blue or red, 600 m or longer, with at least half its length at a steady 20–45% and little that is flat or extreme.'],
   steep: ['Steep', 'Steepest 100 m drops 50 m or more, or at least 15% of its length is over 45%.'],
   long: ['Long', 'At least 2.5 km mapped.'],
-  noflat: ['Few flats', 'Less than 15% of its length is under 10% gradient. Good for snowboards.'],
+  board: ['Snowboard', 'Groomed blue, red or black, 600 m or longer, with no flat stretch over 100 m (under 8% gradient) and less than 15% of its length under 10%.'],
   route: ['Ungroomed', 'Official ski routes: marked but not groomed.']
 };
 // Things that cannot be measured, with who says so
@@ -24,6 +24,15 @@ const official = {};
 for (const [c, list] of Object.entries(OFFICIAL)) for (const n of list.split(' ')) official[n] = c;
 const sum = a => a.reduce((x, y) => x + y, 0);
 
+// A run is mapped in pieces. Join each piece to the ones that carry on from its end, so a flat across the join counts as one.
+const chains = (r, rows, seen = [r]) => { const e = r.pts.at(-1), next = rows.filter(q => !seen.includes(q) && q.pts[0].x === e.x && q.pts[0].y === e.y); return next.length ? next.flatMap(q => chains(q, rows, [...seen, q]).map(c => [...r.pts, ...c.slice(1)])) : [r.pts]; };
+function longestFlat(pts) {                              // metres in a row where every 50 m falls less than 4 m (8%)
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+  const z = d => { let i = 1; while (i < cum.length - 1 && cum[i] < d) i++; return pts[i - 1].z + (pts[i].z - pts[i - 1].z) * (d - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); };
+  let best = 0, from = null;
+  for (let x = 0; x + 50 <= cum.at(-1); x += 10) if (z(x) - z(x + 50) < 4) { from ??= x; best = Math.max(best, x + 50 - from); } else from = null;
+  return best;
+}
 function measure(rows) {                                // for links without a number
   const h = [0, 0, 0, 0, 0]; let len = 0, top = 0, low = 9999, max = 0;
   for (const r of rows) {
@@ -50,7 +59,8 @@ function buildGuide(rows) {
     if (known && 'br'.includes(k) && g.len >= 600 && f[2] + f[3] >= .5 && f[0] <= .15 && f[4] <= .08 && g.max < 50) g.tags.push('carve');
     if (known && (g.max >= 50 || f[4] >= .15)) g.tags.push('steep');
     if (known && g.len >= 2500) g.tags.push('long');
-    if (known && g.len >= 600 && f[0] < .15) g.tags.push('noflat');
+    g.flat = Math.max(...g.rows.map(r => Math.max(...chains(r, g.rows).map(longestFlat))));
+    if (known && 'brk'.includes(k) && g.len >= 600 && f[0] < .15 && g.flat <= 100) g.tags.push('board');
     if (k === 's') g.tags.push('route');
     for (const t of NOTES[g.key]?.[2] || []) if (!g.tags.includes(t)) g.tags.push(t);
     // Which way it faces, weighted by drop
@@ -72,7 +82,7 @@ function text(g, f) {
   else if (f[4] >= .08) out.push('Mixed pitch with some very steep parts.');
   else out.push('Mixed: easy stretches with steeper pitches between.');
   if (g.kind === 'b' && g.max > 30) out.push(`Not flat everywhere: its steepest 100 m drops ${g.max} m.`);
-  if (f[0] >= .33 && g.len >= 700) out.push('Long flat stretches, so keep your speed, especially on a snowboard.');
+  if (g.flat > 100) out.push(`Longest flat stretch: about ${g.flat} m, so keep your speed, especially on a snowboard.`);
   if (g.facing === 'northeast') out.push('Faces northeast: some early sun, then shade.');
   else if (/east/.test(g.facing)) out.push(`Faces ${g.facing}: morning sun.`);
   else if (/north/.test(g.facing)) out.push(`Faces ${g.facing}: little sun in midwinter.`);

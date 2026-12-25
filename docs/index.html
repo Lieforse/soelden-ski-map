@@ -15,7 +15,7 @@
 <body>
 <canvas id="map" aria-label="Ski map of Sölden and Hochsölden"></canvas>
 
-<div id="live"></div>
+<button id="live" aria-label="Open lifts and runs, weather and avalanche danger"></button>
 <div id="credit">© OpenStreetMap contributors · Land Tirol</div>
 
 <header>
@@ -65,6 +65,12 @@
   <div class="foot"><button id="fClear" disabled>Clear</button><button id="fShow" class="primary"></button></div>
 </dialog>
 
+<dialog id="weather">
+  <div class="bar"><h2>Weather and avalanches</h2><button class="close round" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div id="wxBody"></div>
+  <p class="small">Measurements: <a href="https://avalanche.report/weather/measurements">Avalanche.report</a>, LWD Tirol and HD Tirol. Bulletin: <a href="https://avalanche.report">Avalanche.report</a>. Forecast: <a href="https://open-meteo.com/">Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, rounded.</p>
+</dialog>
+
 <dialog id="info">
   <div class="bar"><h2>About this map</h2><button class="close round" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <h2>Offline</h2>
@@ -78,7 +84,7 @@
   <div id="liveAbout"><p>With signal, the app reads the status behind the resort’s own <a href="https://winter.intermaps.com/soelden">interactive map</a> when you open it and every 5 minutes while it is on screen. Without signal it keeps the last one from today. Closed lifts and runs are dashed with a red cross, and routes avoid them.</p>
   <p>The status is for the day: a lift can still be listed as open after its last ride. If you see something different on the mountain, change it on its card. Your mark wins, and resets the next day. Links and a few runs are not on the resort’s list, so their status is unknown.</p></div>
   <h2>What it can’t know</h2>
-  <p>How icy the runs are, and avalanche danger. Signs on the mountain always come first. The resort also has a <a href="https://www.soelden.com/en/live-information/status?card=slopes">status page</a>.</p>
+  <p>How icy the runs are, or whether a slope is safe. The avalanche level is for the whole region, not for one slope. Signs on the mountain always come first. The resort also has a <a href="https://www.soelden.com/en/live-information/status?card=slopes">status page</a>.</p>
   <h2>How runs are described</h2>
   <p>Gradients are measured every 10 m along each run on Tirol’s 5 m terrain model. “Steepest” is the average over the steepest 100 m. The model shows bare ground, so snow depth, grooming and glacier melt change the real slope a little. Run width is not in the data.</p>
   <ul class="small" id="tagInfo"></ul>
@@ -91,6 +97,7 @@
 <script src="router.js"></script>
 <script src="guide.js"></script>
 <script src="status.js"></script>
+<script src="weather.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -35,7 +35,7 @@ header>*{pointer-events:auto}
 #gps{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;padding:0}#fabs #gps[aria-pressed=true]{background:var(--blue);color:#fff}
 #fabs #openRoute{background:var(--ink);color:#fff;border-radius:29px;min-height:58px;padding:0 24px 0 20px;display:flex;align-items:center;gap:10px;font-size:18px}
 #openRoute,.zoom,#gps{transition:transform .42s var(--spring),opacity .2s,background-color .18s}.routing #openRoute,.carded #openRoute,.routing .zoom,.carded .zoom{opacity:0;pointer-events:none!important;visibility:hidden;transform:scale(.9)}.routing #gps,.carded #gps{transform:translateY(68px)}
-#live{position:fixed;left:8px;bottom:calc(30px + var(--sab));font-size:13px;line-height:1.35;font-weight:600;white-space:pre-line;background:var(--glass);box-shadow:var(--shadow);padding:7px 11px;border-radius:12px;pointer-events:none;font-variant-numeric:tabular-nums}
+#live{position:fixed;text-align:left;min-height:0;left:8px;bottom:calc(30px + var(--sab));font-size:13px;line-height:1.35;font-weight:600;white-space:pre-line;background:var(--glass);box-shadow:var(--shadow);padding:7px 11px;border-radius:12px;font-variant-numeric:tabular-nums}
 #credit{position:fixed;left:8px;bottom:calc(6px + var(--sab));font-size:11px;background:#ffffffc9;padding:1px 7px;border-radius:6px;pointer-events:none}
 
 .sheet{position:fixed;left:0;right:0;bottom:0;max-width:600px;max-height:calc(88% - var(--sat));display:flex;flex-direction:column;background:var(--paper);border-radius:26px 26px 0 0;box-shadow:0 -8px 30px #0f1f2b33;transition:transform .42s var(--spring);will-change:transform;transform:translate3d(0,100%,0)}
@@ -80,7 +80,17 @@ input{width:100%;height:52px;border:0;border-radius:16px;padding:0 16px;backgrou
 .strip{display:flex!important;width:54px;height:7px;border-radius:4px;overflow:hidden;gap:1px;flex:none}
 #results{list-style:none;margin:6px -18px 0;padding:0 18px;overflow:auto;flex:1;overscroll-behavior:contain}
 #results li{content-visibility:auto;contain-intrinsic-size:auto 64px}#results .badge+span{flex:1;min-width:0}#results button{width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:10px 0;border-radius:12px;background:none;min-height:62px}#results button:active{background:var(--fill);transform:none}#results .badge{min-width:46px}#results span span{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+#weather{overflow:auto;overscroll-behavior:contain}#weather table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}#weather th{font-size:13px;font-weight:500;color:var(--soft)}#weather th,#weather td{text-align:right;padding:7px 0 7px 8px;border-bottom:1px solid var(--line)}#weather td{font-weight:600}#weather :is(th,td):first-child{text-align:left;padding-left:0}#weather td span{display:block;font-size:13px;font-weight:400;color:var(--soft)}
 #info ul{padding-left:18px}#info li{margin:4px 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after,dialog::backdrop{animation:none!important;transition:none!important}}
 @media (pointer:coarse){.zoom{display:none}}
 input,#info p,#info li{-webkit-user-select:text;user-select:text}
+/* Desktop: a column of panels on the left, the map beside it. app.js has the same query (WIDE). */
+@media (min-width:900px) and (min-height:600px){
+header{max-width:none;justify-items:start}.top,#toast{width:420px;box-sizing:border-box}#toast{width:auto;max-width:420px}#quick{max-width:100%}
+.sheet{left:12px;right:auto;width:420px;bottom:12px;max-height:calc(100% - 90px);border-radius:26px}.sheet::after{display:none}#route{height:calc(100% - 90px)}
+dialog{width:420px;margin:auto auto 12px 12px;height:calc(100% - 24px);border-radius:26px}.short{height:fit-content}
+#live{left:auto;right:176px;bottom:32px}#credit{left:auto;right:176px;bottom:8px}
+.carded #quick{display:none}
+.carded .zoom,.routing .zoom,.carded #openRoute{opacity:1;visibility:visible;pointer-events:auto!important;transform:none}.carded #gps{transform:none}.routing .zoom{transform:translateY(68px)}
+}

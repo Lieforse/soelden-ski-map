@@ -74,10 +74,14 @@ function glide(vx, vy) {                                 // keep moving after a 
   frame();
 }
 function goTo(lat, lon, z, ms) { const [x, y] = project(lat, lon); flyTo({x, y, z}, ms); }
+// Desktop: panels are a column on the left (style.css has the same query), so the map is framed beside them, not above
+const WIDE = matchMedia('(min-width:900px) and (min-height:600px)'), COLUMN = 444;
 function fit(pts, bottom = 120, top = 130) {
+  const side = WIDE.matches && sheets.some(s => s.height) ? COLUMN : 0;
+  if (WIDE.matches) { bottom = 20; top = side ? 20 : 120; }
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys), h = Math.max(140, H - top - bottom - 30);
-  const z = Math.min(16.5, 16 + Math.log2(Math.min((W - 70) / (b - a || 1), h / (d - c || 1))));
-  flyTo({x: (a + b) / 2, y: (c + d) / 2 + (bottom - top) / 2 / 2 ** (z - 16), z});
+  const z = Math.min(16.5, 16 + Math.log2(Math.min((W - side - 70) / (b - a || 1), h / (d - c || 1))));
+  flyTo({x: (a + b) / 2 - side / 2 / 2 ** (z - 16), y: (c + d) / 2 + (bottom - top) / 2 / 2 ** (z - 16), z});
 }
 
 // ---------- Data ----------
@@ -376,7 +380,7 @@ function sheet(el, {snaps, onClose, onDrag, onBack}) {
   sheets.push(api); return api;
 }
 function syncFabs() {
-  const h = Math.max(0, ...sheets.map(s => s.height));
+  const h = WIDE.matches ? 0 : Math.max(0, ...sheets.map(s => s.height));
   $('fabs').style.transform = `translate3d(0,${-Math.max(0, h - 12)}px,0)`; $('fabs').classList.toggle('away', h > H * .62);
 }
 const cardSheet = sheet($('card'), {snaps: f => [Math.min(f, 150), f], onClose: () => select(null)});
@@ -402,7 +406,7 @@ function select(key, fly) {
     renderCard(o); routeSheet.hide(); cardSheet.show(low ? 0 : -1);   // one panel at a time
     document.body.classList.add('carded');
     const pts = o.poi ? [[o.x, o.y]] : lines.filter(l => l.key === key).flatMap(l => l.pts), b = cardSheet.height;
-    if (fly) { setFollow(false); if (o.poi) flyTo({x: o.x, y: o.y + b / 2, z: 16}); else fit(pts, b); }
+    if (fly) { setFollow(false); if (o.poi) flyTo(WIDE.matches ? {x: o.x - COLUMN / 2, y: o.y, z: 16} : {x: o.x, y: o.y + b / 2, z: 16}); else fit(pts, b); }
     else { // keep what was tapped clear of the panel
       if (tapAt && tapAt[1] > H - b - 40) flyTo({y: view.y + (tapAt[1] - (H - b) * .55) / scale()}, 350);
     }
@@ -460,7 +464,7 @@ function results() {
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', !q && b.dataset.tab === tab);
   $('filterNote').hidden = !!choosing || !!q || tab !== 'runs' || !filtering();
 }
-const QUICK = [['t', 'easy'], ['t', 'carve'], ['k', 'b'], ['k', 'r'], ['k', 'k'], ['k', 'poi']];
+const QUICK = [['t', 'easy'], ['t', 'carve'], ['t', 'board'], ['k', 'b'], ['k', 'r'], ['k', 'k'], ['k', 'poi']];
 const KIND_NAME = {b: 'Blue', r: 'Red', k: 'Black', s: 'Ski routes', poi: 'Food & WC'};
 const dot = k => COLOR[k] ? `<i style="background:${COLOR[k]}"></i>` : '';
 function runCount() { return [...guide.values()].filter(o => !o.lift && passes(o)).length; }
@@ -569,9 +573,9 @@ function markStep() {
   if (l && b.scrollTop > 0) { const y = l.offsetTop - b.offsetTop; if (y < b.scrollTop || y > b.scrollTop + b.clientHeight - 90) b.scrollTo({top: y - 80, behavior: calm.matches ? 'auto' : 'smooth'}); }
 }
 const withD = pts => { let d = 0; return pts.map((p, i) => ({z: p.z, d: i ? d += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y) : 0})); };
-function showRoute() { routeSheet.show(plan.route ? 1 : -1); if (plan.route) fit(plan.draw.flatMap(s => s.pts), routeSheet.height, 80); }
+function showRoute() { routeSheet.show(plan.route && !WIDE.matches ? 1 : -1); if (plan.route) fit(plan.draw.flatMap(s => s.pts), routeSheet.height, 80); }
 // Difficulty or direction changed: keep the panel where it is
-function updateRoute() { nowStep = -1; compute(); routeSheet.refresh(); if (plan.route && routeSheet.height < H * .6) fit(plan.draw.flatMap(s => s.pts), routeSheet.height, 80); }
+function updateRoute() { nowStep = -1; compute(); routeSheet.refresh(); if (plan.route && (WIDE.matches || routeSheet.height < H * .6)) fit(plan.draw.flatMap(s => s.pts), routeSheet.height, 80); }
 function openRoute() { select(null); document.body.classList.add('routing'); nowStep = -1; compute(); if (plan.route) { reveal = 0; revealAt = performance.now(); } showRoute(); }
 function closeRoute() { routeSheet.hide(); document.body.classList.remove('routing'); plan.route = null; plan.draw = []; plan.from = plan.to = null; toast(''); redraw(); }
 $('openRoute').onclick = () => { if (!plan.from) plan.from = gpsPoint(); openRoute(); };
@@ -601,7 +605,7 @@ function track(x, y, acc) {
   if (best < 60 + acc) { offRoute = 0; if (i !== nowStep) { nowStep = i; markStep(); const s = plan.route.steps[i], n = plan.route.steps[i + 1], nm = q => !q ? 'your destination' : q.walk ? 'a short walk' : title(guide.get(q.row.key)).replace(/^Run/, 'run'); toast(`Now: ${nm(s)}. Next: ${nm(n)}.`, 0); } return; }
   if (acc < 40 && ++offRoute >= 2) { offRoute = 0; nowStep = -1; compute(true); toast(plan.route ? 'You left the route, so it was planned again from here.' : 'You left the route, and no new one was found.', 6000); }
 }
-const sheetShift = () => Math.max(0, ...sheets.map(s => s.height)) / 2 / 2 ** ((view.z < 14.5 ? 15.5 : view.z) - 16);
+const sheetShift = () => WIDE.matches ? 0 : Math.max(0, ...sheets.map(s => s.height)) / 2 / 2 ** ((view.z < 14.5 ? 15.5 : view.z) - 16);
 function startGps() {
   if (!navigator.geolocation) return toast('This browser has no location access.', 5000);
   if (!me) toast('Finding your position…', 0);
@@ -616,10 +620,35 @@ document.addEventListener('visibilitychange', () => {      // save battery in th
   else if (!document.hidden && watch === -1) startGps();
 });
 
+// ---------- Weather ----------
+let wx = store.get('wx') || {}, wxTried = 0;             // stations, forecast, bulletin: the last good answer of each
+const deg = t => `${Math.round(t) || 0}°`.replace('-', '−'), metres = z => /^\d+$/.test(z) ? (+z).toLocaleString('en-GB') + ' m' : z;
+async function checkWeather() {
+  if (document.hidden || Date.now() - wxTried < 10 * 60000) return;
+  wxTried = Date.now();
+  await Promise.all(Object.keys(WX).map(async k => {
+    try { wx[k] = readers[k](await (await fetch(WX[k], {cache: 'no-store', signal: AbortSignal.timeout(15000)})).json()); }
+    catch (e) { console.warn(`No ${k}:`, e.message); wxTried = 0; }   // keep what we had, try again next time
+  }));
+  store.set('wx', wx); showStatus(); renderWeather();
+}
+function renderWeather() {
+  const now = Date.now(), st = freshStations(wx.stations, now), b = validBulletin(wx.bulletin, now), [g, e] = (wx.forecast || []).map(f => steps(f.hours, now)), gone = '<p>Not loaded, or too old to show. It needs signal.</p>';
+  const day = t => new Date(t).toLocaleDateString('en-GB', {weekday: 'short'}), where = r => r.above ? `above ${metres(r.above)}` : r.below ? `below ${metres(r.below)}` : 'at all heights', part = {earlier: ', earlier in the day', later: ', later in the day'};
+  $('wxBody').innerHTML = '<h2>Avalanche danger</h2>' + (b ? `<p><b>${b.ratings.slice().sort((x, y) => y.level - x.level).map(r => `Level ${r.level} of 5 (${r.word}) ${where(r)}${part[r.part] || ''}`).join('.<br>')}.</b></p><p class="small">Valid until ${day(b.to)} ${clock(b.to)}. It is for ground outside open, marked runs.</p>` : gone) +
+    '<p><a href="https://avalanche.report/bulletin/latest?region=AT-07-20&amp;language=en" target="_blank" rel="noopener">Read the full bulletin</a></p>' +
+    '<h2>Measured</h2>' + (st.length ? `<table><tr><th>Where</th><th>Air</th><th>Snow depth</th><th>In 24 h</th></tr>${st.map(s => `<tr><td>${s.name}<span>${metres(s.z)}, ${clock(s.at)}</span></td><td>${deg(s.temp)}</td><td>${s.depth === null ? '–' : Math.round(s.depth) + ' cm'}</td><td>${s.change === null ? '–' : (s.change >= .5 ? '+' : '') + (Math.round(s.change) || 0) + ' cm'}</td></tr>`).join('').replace(/>-/g, '>−')}</table><p class="small">“In 24 h” is the change in depth. Snow settles, so more may have fallen.</p>` : gone) +
+    `<h2>Forecast for Giggijoch</h2>` + (g?.length ? `<table><tr><th>When</th><th>Sky</th><th>Air</th><th>Snow</th><th>Gusts</th></tr>${g.map(h => `<tr><td>${day(h.t)} ${clock(h.t)}</td><td>${h.sky}</td><td>${deg(h.temp)}</td><td>${h.snow >= .1 ? h.snow.toFixed(1) + ' cm' : '–'}</td><td>${Math.round(h.gust)} km/h</td></tr>`).join('')}</table><p class="small">On the glacier at ${metres(wx.forecast[1].z)}: ${e.slice(0, 4).map(h => `${clock(h.t)} ${deg(h.temp)}, gusts ${Math.round(h.gust)} km/h`).join('; ')}. Strong wind can stop lifts.</p>` : gone);
+}
+$('live').onclick = () => { renderWeather(); $('weather').showModal(); };
+
 // ---------- Resort status ----------
 let asking = false;
 function showStatus() {
-  $('live').textContent = live ? `${live.lifts[0]} of ${live.lifts[1]} lifts open\n${live.runs[0]} of ${live.runs[1]} runs open\nChecked ${clock(live.checked)}` : 'Open or closed:\nnot loaded today';
+  $('live').textContent = live ? `${live.lifts[0]} of ${live.lifts[1]} lifts open\n${live.runs[0]} of ${live.runs[1]} runs open\n` : 'Open or closed: not loaded\n';
+  const g = freshStations(wx.stations, Date.now()).find(s => s.id === 'g'), b = validBulletin(wx.bulletin, Date.now());
+  $('live').textContent += [g && deg(g.temp), b && `avalanche level ${topLevel(b)}`].filter(Boolean).join(', ').replace(/^a/, 'A') || 'Weather: not loaded';
+  if (live) $('live').textContent += `\nChecked ${clock(live.checked)}`;
   $('liveInfo').textContent = live ? `Last checked at ${clock(live.checked)}. The resort’s own time stamp is ${resortTime()}.` : 'Not loaded today. It needs signal.';
 }
 async function checkStatus() {
@@ -656,7 +685,12 @@ addEventListener('resize', resize);
 $('in').onclick = () => zoomBy(W / 2, H / 2, 1); $('out').onclick = () => zoomBy(W / 2, H / 2, -1);
 $('jump').onclick = e => { const p = PLACES[e.target.dataset.go]; if (p) { $('search').close(); setFollow(false); goTo(...p); } };
 renderQuick(); resize(); goTo(...PLACES.soelden, 0);
+if (WIDE.matches) {                                      // all runs in view, with the relief in the middle as far as they allow
+  const pts = lines.flatMap(l => l.pts), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys);
+  const z = 16 + Math.log2(Math.min((W - 70) / (b - a), (H - 170) / (d - c))), s = 2 ** (z - 16), half = (W / 2 - 35) / s, mid = (Math.min(...relief.map(r => r.x0)) + Math.max(...relief.map(r => r.x1))) / 2;
+  flyTo({x: Math.min(a + half, Math.max(b - half, mid)), y: (c + d) / 2 - 50 / s, z}, 0);
+}
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) d.close(); });
 if (HOSTED) { $('gps').hidden = $('live').hidden = $('liveAbout').hidden = true; $('liveInfo').textContent = 'This hosted copy can’t read the resort’s status. Mark closed lifts and runs on their cards, and routes avoid them for the day.'; }
-else { showStatus(); checkStatus(); setInterval(checkStatus, 5 * 60000); addEventListener('online', checkStatus); document.addEventListener('visibilitychange', checkStatus); }
+else { const check = () => { checkStatus(); checkWeather(); }; showStatus(); check(); setInterval(check, 5 * 60000); addEventListener('online', check); document.addEventListener('visibilitychange', check); }
 if (!HOSTED && 'serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(e => console.warn('No offline support:', e.message)); navigator.storage?.persist?.().catch(() => {}); }
