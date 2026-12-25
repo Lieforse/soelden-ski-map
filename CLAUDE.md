@@ -37,7 +37,7 @@ Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working a
 - The owner found it cluttered and chose this layout: one search bar on top (search, filters, about) and one bar at the bottom (status and weather, Route). Only the position button floats. The tour is opened from the Route panel, filters only from their button. Do not add more on top of the map.
 - The status shows two lines. The second is the most pressing: time to go home, then a status older than 15 minutes, then the weather.
 - Below zoom 13.4 closed runs and lifts have no label, and the 007 and BIG3 markers are hidden.
-- Safari on iPhone keeps a bar over the lower edge. The map and the menus reach behind it (`--under` in `style.css`), buttons and the last lines stay above it. Checked in the iPhone simulator (iOS 26.2), in Safari and from the home screen.
+- Safari on iPhone keeps a bar over the lower edge. The map and the menus reach behind it (`--under` and `--more` in `style.css`), so they are `absolute`: Safari cuts `fixed` parts off at the bar. The page is then taller than the screen and is held at the top in `app.js`. Buttons and the last lines stay above it. Checked in the iPhone simulator (iOS 26.2), in Safari and from the home screen.
 
 ## Languages
 - English and Ukrainian, in `i18n.js`. The first visit follows the phone's language, then the choice (About this map) is kept in `localStorage`. Changing it reloads the page.

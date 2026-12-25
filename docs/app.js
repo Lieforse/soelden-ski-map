@@ -905,6 +905,7 @@ let toastTimer;
 function toast(msg, ms = 4000) { if (Date.now() < quietUntil) return; clearTimeout(toastTimer); const t = $('toast'); if (msg) t.textContent = msg; t.classList.toggle('on', !!msg); if (msg && ms) toastTimer = setTimeout(() => t.classList.remove('on'), ms); }
 function resize() { dpr = Math.min(3, devicePixelRatio || 1); W = innerWidth; H = document.body.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.height = H + 'px'; sceneCanvas.width = (W + EDGE * 2) * dpr; sceneCanvas.height = (H + EDGE * 2) * dpr; for (const s of sheets) s.refresh(); redraw(); }
 addEventListener('resize', resize);
+addEventListener('scroll', () => scrollTo(0, 0));        // the page is taller than the screen on iPhone (see --more): only the contents of a menu may scroll
 $('in').onclick = () => zoomBy(W / 2, H / 2, 1); $('out').onclick = () => zoomBy(W / 2, H / 2, -1);
 $('jump').onclick = e => { const p = PLACES[e.target.dataset.go]; if (p) { $('search').close(); setFollow(false); goTo(...p); } };
 // The map credit: five seconds on the first visit, then only in About. This is what OpenStreetMap's attribution guidelines ask for.
