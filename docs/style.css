@@ -35,6 +35,7 @@ header>*{pointer-events:auto}
 #gps{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;padding:0}#fabs #gps[aria-pressed=true]{background:var(--blue);color:#fff}
 #fabs #openRoute{background:var(--ink);color:#fff;border-radius:29px;min-height:58px;padding:0 24px 0 20px;display:flex;align-items:center;gap:10px;font-size:18px}
 #openRoute,.zoom,#gps{transition:transform .42s var(--spring),opacity .2s,background-color .18s}.routing #openRoute,.carded #openRoute,.routing .zoom,.carded .zoom{opacity:0;pointer-events:none!important;visibility:hidden;transform:scale(.9)}.routing #gps,.carded #gps{transform:translateY(68px)}
+#live{position:fixed;left:8px;bottom:calc(30px + var(--sab));font-size:13px;line-height:1.35;font-weight:600;white-space:pre-line;background:var(--glass);box-shadow:var(--shadow);padding:7px 11px;border-radius:12px;pointer-events:none;font-variant-numeric:tabular-nums}
 #credit{position:fixed;left:8px;bottom:calc(6px + var(--sab));font-size:11px;background:#ffffffc9;padding:1px 7px;border-radius:6px;pointer-events:none}
 
 .sheet{position:fixed;left:0;right:0;bottom:0;max-width:600px;max-height:calc(88% - var(--sat));display:flex;flex-direction:column;background:var(--paper);border-radius:26px 26px 0 0;box-shadow:0 -8px 30px #0f1f2b33;transition:transform .42s var(--spring);will-change:transform;transform:translate3d(0,100%,0)}

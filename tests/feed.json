@@ -1,0 +1,630 @@
+{
+"lastUpdate": "2026-12-25T18:31:40",
+"lifts": [
+{
+"number": "C30",
+"status": "open",
+"popup": {
+"title": "10EUB Giggijoch"
+}
+},
+{
+"number": "C38",
+"status": "open",
+"popup": {
+"title": "10EUB Hochsölden-Rotkogl"
+}
+},
+{
+"number": "A16",
+"status": "closed",
+"popup": {
+"title": "6SK Gratl"
+}
+},
+{
+"number": "A11",
+"status": "closed",
+"popup": {
+"title": "3SK Gaislachkogl II"
+}
+},
+{
+"number": "D50",
+"status": "closed",
+"popup": {
+"title": "4SB Seekogl"
+}
+},
+{
+"number": "C34",
+"status": "closed",
+"popup": {
+"title": "4SK Hainbachkar"
+}
+},
+{
+"number": "A13",
+"status": "closed",
+"popup": {
+"title": "4SK Heidebahn"
+}
+},
+{
+"number": "C37",
+"status": "closed",
+"popup": {
+"title": "4SK Rosskirpl"
+}
+},
+{
+"number": "D52",
+"status": "closed",
+"popup": {
+"title": "4SK Schwarzkogl"
+}
+},
+{
+"number": "C31",
+"status": "closed",
+"popup": {
+"title": "6SK Langegg"
+}
+},
+{
+"number": "E65",
+"status": "closed",
+"popup": {
+"title": "6SK Seiterkar"
+}
+},
+{
+"number": "A17",
+"status": "closed",
+"popup": {
+"title": "6SK Stabele"
+}
+},
+{
+"number": "A14",
+"status": "closed",
+"popup": {
+"title": "6SK Wasserkar"
+}
+},
+{
+"number": "A10",
+"status": "open",
+"popup": {
+"title": "8EUB Gaislachkogl I"
+}
+},
+{
+"number": "D53",
+"status": "closed",
+"popup": {
+"title": "8EUB Gletscherexpress"
+}
+},
+{
+"number": "E61",
+"status": "closed",
+"popup": {
+"title": "8EUB Schwarze Schneid I"
+}
+},
+{
+"number": "E62",
+"status": "closed",
+"popup": {
+"title": "8EUB Schwarze Schneid II"
+}
+},
+{
+"number": "E66",
+"status": "closed",
+"popup": {
+"title": "8EUB Tiefenbach"
+}
+},
+{
+"number": "D51",
+"status": "closed",
+"popup": {
+"title": "8SK Einzeiger"
+}
+},
+{
+"number": "C36",
+"status": "closed",
+"popup": {
+"title": "8SK Giggijoch"
+}
+},
+{
+"number": "C35",
+"status": "closed",
+"popup": {
+"title": "8SK Silberbrünnl"
+}
+},
+{
+"number": "E60",
+"status": "closed",
+"popup": {
+"title": "Gletscherband"
+}
+},
+{
+"number": "C33",
+"status": "open",
+"popup": {
+"title": "Minilift Giggijoch"
+}
+},
+{
+"number": "E69",
+"status": "closed",
+"popup": {
+"title": "Minilift Tiefenbach"
+}
+},
+{
+"number": "A12",
+"status": "open",
+"popup": {
+"title": "SL Gaislachalm"
+}
+},
+{
+"number": "B21",
+"status": "open",
+"popup": {
+"title": "SL Innerwald I"
+}
+},
+{
+"number": "B22",
+"status": "open",
+"popup": {
+"title": "SL Innerwald II"
+}
+},
+{
+"number": "E63",
+"status": "closed",
+"popup": {
+"title": "SL Karleskogl"
+}
+},
+{
+"number": "E67",
+"status": "closed",
+"popup": {
+"title": "SL Mutkogl"
+}
+},
+{
+"number": "E64",
+"status": "closed",
+"popup": {
+"title": "SL Seiterjoechl"
+}
+},
+{
+"number": "B20",
+"status": "open",
+"popup": {
+"title": "Zentrum Shuttle"
+}
+}
+],
+"slopes": [
+{
+"number": "80",
+"status": "closed",
+"popup": {
+"title": "Skiroute Nr. 80"
+}
+},
+{
+"number": "81",
+"status": "closed",
+"popup": {
+"title": "Skiroute Nr. 81"
+}
+},
+{
+"number": "Private Skirouten zu Skihütten Gaislachalm",
+"status": "open",
+"popup": {
+"title": "Skirouten Gaislachalm"
+}
+},
+{
+"number": "50",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 50"
+}
+},
+{
+"number": "5a",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 5a"
+}
+},
+{
+"number": "6",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 6"
+}
+},
+{
+"number": "7",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 7"
+}
+},
+{
+"number": "7a",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 7a"
+}
+},
+{
+"number": "8",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 8"
+}
+},
+{
+"number": "9",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 9"
+}
+},
+{
+"number": "60",
+"status": "closed",
+"popup": {
+"title": "Skiroute Nr. 60"
+}
+},
+{
+"number": "61",
+"status": "closed",
+"popup": {
+"title": "Skiroute Nr. 61"
+}
+},
+{
+"number": "62",
+"status": "closed",
+"popup": {
+"title": "Skiroute Nr. 62"
+}
+},
+{
+"number": "63",
+"status": "closed",
+"popup": {
+"title": "Skiroute Nr. 63"
+}
+},
+{
+"number": "64",
+"status": "closed",
+"popup": {
+"title": "Skiroute Nr. 64"
+}
+},
+{
+"number": "65",
+"status": "closed",
+"popup": {
+"title": "Skiroute Nr. 65"
+}
+},
+{
+"number": "70",
+"status": "closed",
+"popup": {
+"title": "Skiroute Nr. 70"
+}
+},
+{
+"number": "71",
+"status": "closed",
+"popup": {
+"title": "Skiroute Nr. 71"
+}
+},
+{
+"number": "72",
+"status": "closed",
+"popup": {
+"title": "Skiroute Nr. 72"
+}
+},
+{
+"number": "73",
+"status": "closed",
+"popup": {
+"title": "Skiroute Nr. 73"
+}
+},
+{
+"number": "36",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 36"
+}
+},
+{
+"number": "18",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 18"
+}
+},
+{
+"number": "19",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 19"
+}
+},
+{
+"number": "1a",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 1a"
+}
+},
+{
+"number": "1b",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 1b"
+}
+},
+{
+"number": "2",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 2"
+}
+},
+{
+"number": "34",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 34"
+}
+},
+{
+"number": "1",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 1"
+}
+},
+{
+"number": "10",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 10"
+}
+},
+{
+"number": "11",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 11"
+}
+},
+{
+"number": "12",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 12"
+}
+},
+{
+"number": "13",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 13"
+}
+},
+{
+"number": "14",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 14"
+}
+},
+{
+"number": "15",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 15"
+}
+},
+{
+"number": "16",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 16"
+}
+},
+{
+"number": "20",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 20"
+}
+},
+{
+"number": "21",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 21"
+}
+},
+{
+"number": "21a",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 21a"
+}
+},
+{
+"number": "22",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 22"
+}
+},
+{
+"number": "22",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 22a"
+}
+},
+{
+"number": "23",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 23"
+}
+},
+{
+"number": "24",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 24"
+}
+},
+{
+"number": "25",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 25"
+}
+},
+{
+"number": "2a",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 2a"
+}
+},
+{
+"number": "3",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 3"
+}
+},
+{
+"number": "30",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 30"
+}
+},
+{
+"number": "31",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 31"
+}
+},
+{
+"number": "32",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 32"
+}
+},
+{
+"number": "33",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 33"
+}
+},
+{
+"number": "38",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 38"
+}
+},
+{
+"number": "39",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 39"
+}
+},
+{
+"number": "3a",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 3a"
+}
+},
+{
+"number": "3b",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 3b"
+}
+},
+{
+"number": "4",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 4"
+}
+},
+{
+"number": "40",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 40"
+}
+},
+{
+"number": "41",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 41"
+}
+},
+{
+"number": "5",
+"status": "closed",
+"popup": {
+"title": "Piste Nr. 5"
+}
+},
+{
+"number": "19a",
+"status": "open",
+"popup": {
+"title": "Piste Nr. 19"
+}
+}
+]
+}

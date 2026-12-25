@@ -10,7 +10,7 @@ Offline PWA ski map of Sölden, Hochsölden and both glaciers, for the owner's o
 - Modern, simple, smooth UI. Controls must not jump, resize or reset scroll when tapped.
 
 ## Status
-Working and tested in simulated phone Chrome. **Not yet done:** first deploy to GitHub Pages, and a test on a real phone (iPhone Safari has not been tested at all). The zoom buttons are hidden on touch screens; the owner may want them back if pinching with gloves is awkward.
+Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working and tested in simulated phone Chrome. **Not yet done:** a test on a real phone (iPhone Safari has not been tested at all). The zoom buttons are hidden on touch screens; the owner may want them back if pinching with gloves is awkward.
 
 ## Git and GitHub
 - Everything goes through the **`lieforse`** account: repo, commits and pushes. `gh` may have other accounts signed in, so check `gh api user -q .login` first. `gh` knows it as `Lieforse`, and `--user` is case sensitive.
@@ -19,14 +19,14 @@ Working and tested in simulated phone Chrome. **Not yet done:** first deploy to 
 
 ## Layout
 - `docs/`: the site, served by GitHub Pages from `/docs`. Static, no build, no dependencies, relative paths.
-  - `data.js` generated, do not edit by hand. `router.js` and `guide.js` have no DOM and run in Node. `app.js` is the canvas map, panels, search, filters, planner and GPS. `sw.js` is the offline cache.
+  - `data.js` generated, do not edit by hand. `router.js`, `guide.js` and `status.js` have no DOM and run in Node. `app.js` is the canvas map, panels, search, filters, planner and GPS. `sw.js` is the offline cache.
 - `data-src/`: source of `data.js` and the terrain images.
 - `scripts/`: `build-data.mjs`, `fetch-data.mjs`, `style-terrain.py`, `build-artifact.py`, `print-guide.cjs`.
 - `tests/`
 
 ## Rules when changing things
 - **Raise `VERSION` in `docs/sw.js` after any change in `docs/`**, or phones keep the old copy. New files also go in its `SHELL` list.
-- The scripts are plain globals loaded in order: data, router, guide, app. No modules or bundler.
+- The scripts are plain globals loaded in order: data, router, guide, status, app. No modules or bundler.
 - UI buttons are dark and neutral. Blue, red, black, orange and purple are for runs and lifts only (the GPS dot is the one exception).
 - Build pill and button rows once and only change `aria-pressed`. Rebuilding them caused the scroll jumps.
 - One bottom panel at a time (`sheet()` in `app.js`).
@@ -50,11 +50,19 @@ Look at the screenshots in `build/shots/` too. A passing run once missed a butto
 - Two run notes come from reviews, with the source shown in `guide.js`. Run 13 is tagged newbie friendly on a review, not on the measured limits, and the app says so.
 - Refresh: `node scripts/fetch-data.mjs` writes `data-src/new/`. It is a Node port of code that ran in a browser and **has only been run on made-up data**, so diff its output against `data-src/` first. Then copy files over, run `build-data.mjs`, raise `VERSION`, test.
 
+## Open and closed
+- `status.js` reads `https://winter.intermaps.com/soelden/data?lang=en`, the feed behind the resort's interactive map. The phone calls it directly (it allows any site), on opening and every 5 minutes while on screen. On 25 Dec 2026 all 89 lifts and runs in it matched soelden.com.
+- It is undocumented and sometimes answers with nothing. A failed read keeps the last status from today.
+- Do not move this to a GitHub job: the feed's `robots.txt` asks automated clients to stay out of that path, and soelden.com itself sends no cross-site permission, so phones cannot read that page.
+- The owner chose: routes avoid closed lifts and runs by themselves, and the user's own mark wins for the day. Never show a guessed status; unlisted means unknown.
+- What `lastUpdate` in the feed means is not known, so the app shows it next to the time of its own check.
+- Tests use `tests/feed.json`, a saved copy, and block the real feed.
+
 ## Known gaps
 - Official run 5a and ski routes 60 and 63 are not in the data under those numbers.
 - The run down to the Seiterjöchl lift (E64) is about 560 m short in OSM, so routes cannot use that lift. Do not guess the line. Mapping it in OSM is the real fix.
 - Pitztal glacier (west of 10.905 E) is left out on purpose: its run numbers clash with Sölden's.
-- Run width, queues, snow and avalanche danger are not known. Open or closed is only what the user marks, and marks reset daily.
+- Run width, queues, snow and avalanche danger are not known. Runs 35 and 7b, the Mini slope, the Funslope and unnumbered links are not in the status feed, so their status is unknown.
 - Route times are estimates: speeds are at the top of `router.js`.
 - Two short links let routes start with a walk of about 300 m near Hochsölden.
 

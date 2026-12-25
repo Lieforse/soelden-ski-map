@@ -9,4 +9,4 @@ def serve(folder, port):
     s = http.server.ThreadingHTTPServer(('127.0.0.1', port), functools.partial(Quiet, directory=str(ROOT / folder)))
     threading.Thread(target=s.serve_forever, daemon=True).start(); return s
 def launch(p):
-    return p.chromium.launch(channel='chrome') if shutil.which('google-chrome') or sys.platform == 'darwin' else p.chromium.launch()
+    return p.chromium.launch(channel='chrome' if shutil.which('google-chrome') or sys.platform == 'darwin' else None, args=['--host-resolver-rules=MAP winter.intermaps.com 127.0.0.1:1'])   # never the real feed

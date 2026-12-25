@@ -6,7 +6,8 @@ export SKIP_BUILD=1
 names=(); pids=()
 go() { local n=$1; shift; "$@" >"$L/$n.log" 2>&1 & pids+=($!); names+=("$n"); }
 go route node tests/route.test.cjs
-for t in offline_gps gestures filter_pills closed_and_panels reach; do go $t "$PY" tests/test_$t.py; done
+go status_match node tests/status.test.cjs
+for t in offline_gps gestures filter_pills closed_and_panels reach status; do go $t "$PY" tests/test_$t.py; done
 for w in 360 390 430; do go controls_$w "$PY" tests/test_controls.py $w; done
 bad=0
 for i in "${!pids[@]}"; do if wait "${pids[$i]}"; then echo "ok    ${names[$i]}"; else echo "FAIL  ${names[$i]}"; tail -15 "$L/${names[$i]}.log"; bad=1; fi; done

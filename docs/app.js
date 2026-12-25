@@ -97,8 +97,20 @@ const item = k => guide.get(k) || pois.find(p => p.key === k);
 
 // ---------- Closed today ----------
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
-let closed = new Set();
-{ const c = store.get('closed'); if (c && c.day === today()) closed = new Set(c.keys.filter(k => guide.has(k))); }
+// Your own marks win over the resort's status. Both count for one day only.
+const closed = new Set();
+let marks = {}, live = null;                             // marks: key -> closed or not. live: what readStatus() gave, plus when.
+function applyStatus() {
+  const m = store.get('marks'), l = store.get('live'), before = [...closed].join();
+  marks = m?.day === today() ? m.keys : {}; live = l?.day === today() ? l : null;
+  closed.clear();
+  for (const g of guide.values()) if (marks[g.key] ?? live?.states[g.key] === 'closed') closed.add(g.key);
+  return [...closed].join() !== before;
+}
+applyStatus();
+const clock = t => new Date(t).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
+const resortTime = () => (live.at.slice(0, 10) === new Date().toLocaleDateString('sv') ? '' : `${+live.at.slice(8, 10)}.${+live.at.slice(5, 7)}. `) + live.at.slice(11, 16);
+const statusLine = k => (!live ? 'No resort status today' : live.states[k] ? `Resort, ${resortTime()}: ${live.states[k]}` : 'Not on the resort’s list') + (k in marks ? `. Your mark: ${marks[k] ? 'closed' : 'open'}` : '');
 
 // ---------- Filters ----------
 const flt = {what: 'all', tags: new Set()};
@@ -411,13 +423,23 @@ function renderCard(o) {
       `<div class="bands" role="img" aria-label="${o.h.map((v, i) => Math.round(v / tot * 100) + '% of the run is ' + BANDS[i]).join(', ')}">${o.h.map((v, i) => v / tot > .02 ? `<i style="flex:${v};background:${BAND_COLOR[i]}"></i>` : '').join('')}</div><p class="small key">${o.h.map((v, i) => v / tot > .02 ? `<span><i style="background:${BAND_COLOR[i]}"></i>${BANDS[i]}</span>` : '').join('')}</p>` +
       (n ? `<p class="small">${esc(n[0])}${n[1] ? ` (${esc(n[1])})` : ''}</p>` : '') + (o.check ? `<p class="small warn">${esc(o.check)}</p>` : '');
   }
-  h = `<div class="acts"><button class="primary" data-act="to">Route here</button><button data-act="from">Start here</button>${o.poi ? '' : `<button data-act="closed" aria-pressed="${closed.has(o.key)}">${closed.has(o.key) ? 'Closed today' : 'Mark closed'}</button>`}</div>` + h;
+  h = `<div class="acts"><button class="primary" data-act="to">Route here</button><button data-act="from">Start here</button>${o.poi ? '' : `<button data-act="closed" aria-pressed="${closed.has(o.key)}">${closed.has(o.key) ? 'Closed today' : 'Mark closed'}</button>`}</div>${o.poi || HOSTED ? '' : `<p id="cardStatus" class="small">${statusLine(o.key)}</p>`}` + h;
   $('cardBody').innerHTML = h;
+}
+// Status changed while a card is open: change the words, keep the buttons where they are
+function cardStatus() {
+  const b = document.querySelector('#card [data-act=closed]'); if (!b || !selected) return;
+  const c = closed.has(selected); b.setAttribute('aria-pressed', c); b.textContent = c ? 'Closed today' : 'Mark closed';
+  if ($('cardStatus')) $('cardStatus').textContent = statusLine(selected);
 }
 $('cardBody').onclick = e => {
   const act = e.target.closest('[data-act]')?.dataset.act, o = selected && item(selected);
   if (!act || !o) return;
-  if (act === 'closed') { closed.has(o.key) ? closed.delete(o.key) : closed.add(o.key); store.set('closed', {day: today(), keys: [...closed]}); const b = e.target.closest('button'), c = closed.has(o.key); b.setAttribute('aria-pressed', c); b.textContent = c ? 'Closed today' : 'Mark closed'; if (plan.from && plan.to) updateRoute(); redraw(); return; }
+  if (act === 'closed') {
+    const c = !closed.has(o.key);
+    if (c === (live?.states[o.key] === 'closed')) delete marks[o.key]; else marks[o.key] = c;
+    store.set('marks', {day: today(), keys: marks}); applyStatus(); cardStatus(); if (plan.from && plan.to) updateRoute(); redraw(); return;
+  }
   plan[act] = endpoint(o.key, act);
   if (act === 'to' && !plan.from) plan.from = gpsPoint() || null;
   select(null); openRoute();
@@ -517,6 +539,11 @@ function profile(r) {
   return `<div class="prof"><svg viewBox="0 0 300 50" preserveAspectRatio="none" role="img" aria-label="Height along the route, from ${lo} to ${hi} metres">${segs}</svg><span>${Math.round(hi)} m</span><span>${Math.round(lo)} m</span></div>`;
 }
 let nowStep = -1;
+function routeWarnings(r) {
+  const names = keys => [...new Set(keys)].map(k => title(guide.get(k)).replace(/^(Run|Unnumbered)/, m => m.toLowerCase())).join(', ');
+  const ends = [plan.from.key, plan.to.key].filter(k => closed.has(k)), unknown = live ? r.steps.filter(s => s.row && !live.states[s.row.key] && !(s.row.key in marks)).map(s => s.row.key) : [];
+  return (ends.length ? `<p class="small warn">Closed today: ${esc(names(ends))}.</p>` : '') + (unknown.length ? `<p class="small warn">Not on the resort’s list, so check the signs: ${esc(names(unknown))}.</p>` : '');
+}
 function renderRoute() {
   $('fromBtn').textContent = plan.from ? plan.from.name : 'Choose a start'; $('toBtn').textContent = plan.to ? plan.to.name : 'Choose a destination';
   for (const b of $('levels').children) b.setAttribute('aria-pressed', +b.dataset.l === plan.level);
@@ -530,9 +557,9 @@ function renderRoute() {
       const o = guide.get(s.row.key);
       if (s.row.lift) return `<li${cls}>${badge(o)}<span>${s.down ? 'Ride down' : 'Take'} ${esc(title(o))}<span>${LIFT[s.row.type]}, ${s.down ? 'down ' + Math.round(s.drop) : 'up ' + Math.round(s.up)} m, ${mins(s.sec)} with boarding</span></span></li>`;
       return `<li${cls}>${badge(o)}<span>Ski ${esc(title(o).replace(/^Run/, 'run').replace(/^Unnumbered/, 'unnumbered'))} for ${fmt(s.len)}<span>${COLOURS[s.row.kind]}, down ${Math.round(s.drop)} m</span></span></li>`;
-    }).join('') + '</ol>' + (steep >= 1 ? `<p class="small">Steepest 100 m on the way drops ${Math.round(steep)} m.</p>` : '') + (Math.max(r.offStart, r.offEnd) > 80 ? '<p class="small warn">The start or destination is away from the mapped runs. Check how you get there.</p>' : '') + '<p class="small">Times are estimates without queues. The route does not know what is closed unless you mark it. Last lifts usually run until about 16:00.</p>';
+    }).join('') + '</ol>' + (steep >= 1 ? `<p class="small">Steepest 100 m on the way drops ${Math.round(steep)} m.</p>` : '') + (Math.max(r.offStart, r.offEnd) > 80 ? '<p class="small warn">The start or destination is away from the mapped runs. Check how you get there.</p>' : '') + '<p class="small">Times are estimates without queues. ' + (live ? `It avoids what the resort listed as closed at ${resortTime()} and what you marked.` : 'The route does not know what is closed unless you mark it.') + ' Last lifts usually run until about 16:00.</p>' + routeWarnings(r);
   } else if (plan.from?.waiting) h = '<p>Waiting for GPS. It works best with a clear view of the sky.</p>';
-  else if (plan.from && plan.to) h = plan.need ? `<p>There is no way there on ${plan.level ? 'the runs you allowed' : 'blue runs only'}. It needs ${NEED[plan.need]}.</p><button class="primary" id="allow">Allow ${NEED[plan.need]}</button>` : `<p>No route found${closed.size ? ' with the lifts and runs you marked closed' : ''}. ${/E64|Seiterj/.test(plan.to.name + plan.from.name) ? 'The last stretch of run to the Seiterjöchl lift (E64) is missing from the map data.' : 'One end may be too far from a mapped run or lift.'}</p>`;
+  else if (plan.from && plan.to) h = plan.need ? `<p>There is no way there on ${plan.level ? 'the runs you allowed' : 'blue runs only'}. It needs ${NEED[plan.need]}.</p><button class="primary" id="allow">Allow ${NEED[plan.need]}</button>` : `<p>No route found${closed.size ? ' that avoids the closed lifts and runs' : ''}. ${/E64|Seiterj/.test(plan.to.name + plan.from.name) ? 'The last stretch of run to the Seiterjöchl lift (E64) is missing from the map data.' : 'One end may be too far from a mapped run or lift.'}</p>`;
   $('routeBody').innerHTML = h;
   const al = $('allow'); if (al) al.onclick = () => { plan.level = plan.need; store.set('level', plan.level); openRoute(); };
 }
@@ -589,6 +616,26 @@ document.addEventListener('visibilitychange', () => {      // save battery in th
   else if (!document.hidden && watch === -1) startGps();
 });
 
+// ---------- Resort status ----------
+let asking = false;
+function showStatus() {
+  $('live').textContent = live ? `${live.lifts[0]} of ${live.lifts[1]} lifts open\n${live.runs[0]} of ${live.runs[1]} runs open\nChecked ${clock(live.checked)}` : 'Open or closed:\nnot loaded today';
+  $('liveInfo').textContent = live ? `Last checked at ${clock(live.checked)}. The resort’s own time stamp is ${resortTime()}.` : 'Not loaded today. It needs signal.';
+}
+async function checkStatus() {
+  if (document.hidden || asking) return;
+  asking = true;
+  try {
+    const r = await fetch(FEED, {cache: 'no-store', signal: AbortSignal.timeout(15000)});
+    store.set('live', {...readStatus(await r.json(), guide), day: today(), checked: Date.now()});
+  } catch (e) { console.warn('No resort status:', e.message); }   // keep what we had
+  asking = false;
+  const changed = applyStatus(); showStatus(); cardStatus();
+  if (!changed) return;
+  if (plan.route || plan.need || (plan.from && plan.to && !plan.from.waiting)) { nowStep = -1; compute(true); routeSheet.refresh(); toast(plan.route ? 'Open lifts or runs changed, so the route was planned again.' : 'Open lifts or runs changed, and no route avoids the closed ones.', 6000); }
+  redraw();
+}
+
 // ---------- Info ----------
 $('openInfo').onclick = async () => {
   $('info').showModal();
@@ -610,5 +657,6 @@ $('in').onclick = () => zoomBy(W / 2, H / 2, 1); $('out').onclick = () => zoomBy
 $('jump').onclick = e => { const p = PLACES[e.target.dataset.go]; if (p) { $('search').close(); setFollow(false); goTo(...p); } };
 renderQuick(); resize(); goTo(...PLACES.soelden, 0);
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) d.close(); });
-if (HOSTED) $('gps').hidden = true;
-else if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(e => console.warn('No offline support:', e.message)); navigator.storage?.persist?.().catch(() => {}); }
+if (HOSTED) { $('gps').hidden = $('live').hidden = $('liveAbout').hidden = true; $('liveInfo').textContent = 'This hosted copy can’t read the resort’s status. Mark closed lifts and runs on their cards, and routes avoid them for the day.'; }
+else { showStatus(); checkStatus(); setInterval(checkStatus, 5 * 60000); addEventListener('online', checkStatus); document.addEventListener('visibilitychange', checkStatus); }
+if (!HOSTED && 'serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(e => console.warn('No offline support:', e.message)); navigator.storage?.persist?.().catch(() => {}); }

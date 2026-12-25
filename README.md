@@ -9,4 +9,4 @@ The site is in `docs/`. For GitHub Pages choose Settings > Pages > Deploy from a
 ## Sources
 Runs, lifts and places © OpenStreetMap contributors, ODbL. Heights and relief: Land Tirol, data.tirol.gv.at. Run colours compared with soelden.com on 25 December 2026.
 
-This map does not know what is open, or about snow or avalanche danger. Signs on the mountain always come first.
+With signal, the app shows which lifts and runs are open, read from the feed behind the resort's interactive map (winter.intermaps.com/soelden). That feed is undocumented and may stop working. The map does not know about snow or avalanche danger. Signs on the mountain always come first.
