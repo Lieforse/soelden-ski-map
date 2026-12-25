@@ -35,7 +35,8 @@ with sync_playwright() as p:
     while pg.evaluate('!!trip') and n<40:
       assert pg.evaluate('!!plan.route'),txt('#tourNow');assert pg.is_visible('#tourNext');k=pg.evaluate("({run:!!plan.to.leg.run,lifts:plan.route.lifts,end:plan.route.offEnd})");assert not(k['run'] and k['lifts']),k;seen=pg.evaluate('trip.done')
       if n==3: pg.reload();pg.wait_for_function('live');W8(600);(pg.click('#openRoute'),W8(500),pg.click('#openTour'));W8(600);assert 'Continue' in txt('#tourGo') and set(seen)==set(pg.evaluate('trip.done'));pg.click('#tourGo');W8(500);assert pg.is_enabled('#tourPrev')
-      last=txt('#tourNow').split('\n')[0]
+      last=txt('#tourNow').split('\n')[0];note=txt('#tourNow').split('\n')[1]
+      if note.startswith('First'): assert 'top of lift' in note or 'start of run 31' in note,note;print('   ',last,'|',note,'|',txt('#toBtn'))
       if n==4: 
         if W<900: print('   ',last)
       S="JSON.stringify([trip.i,trip.done,trip.legs,trip.at,trip.past.length])";was=pg.evaluate(S);box=pg.locator('#tourNext').bounding_box();pg.click('#tourNext');W8(120);n+=1

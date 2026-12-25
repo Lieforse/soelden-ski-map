@@ -778,8 +778,9 @@ function tourLegs(p) {
   const legs = [], inside = new Set(STOPS.filter(s => p.done.includes(s.id)).flatMap(s => s.covers || [])), done = p.done.filter(id => !inside.has(id)).length, total = done + p.items.length; let at = p.start;
   for (const g of p.groups) {
     const i = g.items[0], a = done + g.n + 1, b = a + g.items.length - 1, names = g.items.map(q => T(q.stop.name)).join(', '), title = T`Stop ${b > a ? `${a}–${b}` : a} of ${total}: ${names}`, ids = g.items.flatMap(q => [q.stop.id, ...(q.stop.covers || [])]);
-    if (i.way.steps.length) legs.push({from: at, to: {...i.a, name: i.run ? T`Start of ${T(i.stop.name)}` : names}, title, note: i.run ? T('First, get to the top.') : T(i.stop.text), button: T(i.run ? 'I am at the top' : 'Done, next stop'), ids: i.run ? [] : ids});
-    if (i.run) legs.push({from: {...i.a, name: T`Start of ${T(i.stop.name)}`}, to: {...i.b, name: T`End of ${T(i.stop.name)}`}, title, note: T(i.stop.text), button: T('Done, next stop'), ids, run: true, level: i.stop.level ?? 0});
+    const lift = i.run && i.stop.at && ROWS_P.find(r => r.lift && r.label === i.stop.at[0]), top = lift ? T`Top of ${lift.label} ${lift.name}` : i.run && T`Start of ${T(i.stop.name)}`;
+    if (i.way.steps.length) legs.push({from: at, to: {...i.a, name: i.run ? top : names}, title, note: i.run ? lift ? T`First, get to the top of lift ${lift.label} ${lift.name}. The run starts there.` : T`First, get to the start of run ${i.stop.run}: point B on the map.` : T(i.stop.text), button: T(i.run ? 'I am at the start' : 'Done, next stop'), ids: i.run ? [] : ids});
+    if (i.run) legs.push({from: {...i.a, name: top}, to: {...i.b, name: T`End of ${T(i.stop.name)}`}, title, note: T(i.stop.text), button: T('Done, next stop'), ids, run: true, level: i.stop.level ?? 0});
     else if (!i.way.steps.length) legs.at(-1)?.ids.push(...ids);
     at = {...g.items.at(-1).b, name: T(g.items.at(-1).stop.name)};
   }

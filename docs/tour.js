@@ -9,7 +9,7 @@ const STOPS = [
   {id: 'rover', tag: '007', name: 'Spectre Land Rover', at: ['A11', 1], pos: [46.94179, 10.96859], visit: 5, text: 'A Land Rover Defender from the film’s chase, on show near the top station.', src: 'OpenStreetMap'},
   {id: 'middle', tag: '007', name: 'Gaislachkogl middle station', at: ['A10', 1], visit: 5, text: 'The station and its cable car appear in Spectre. You change lifts here on the way up.', src: SITE},
   {id: 'tunnel', tag: '007', name: 'Glacier road tunnel', at: ['E66', 0], pos: [46.9244, 10.94453], visit: 5, text: 'The road tunnel between the two glaciers, used for the Spectre chase. This is its Tiefenbach end. See it from outside: it is a road, not a run.', src: 'iceq.at, James Bond'},
-  {id: 'chase', tag: '007', name: 'Run 30, the car chase', run: '30', level: 0, text: 'The Spectre chase was filmed on the glacier road. The resort says you see it up close from run 30.', src: SITE},
+  {id: 'chase', tag: '007', name: 'Run 30, the car chase', at: ['D53', 1], run: '30', level: 0, text: 'The Spectre chase was filmed on the glacier road. The resort says you see it up close from run 30.', src: SITE},
   {id: 'gaislachkogl', tag: 'BIG3', name: 'BIG3 Gaislachkogl', at: ['A11', 1], pos: [46.94228, 10.96765], visit: 15, text: 'Platform at 3,048 m, reached by a suspension bridge from the ice Q roof.', src: HI},
   {id: 'tiefenbachkogl', tag: 'BIG3', name: 'BIG3 Tiefenbachkogl', at: ['E66', 1], pos: [46.92097, 10.91818], visit: 15, text: 'Platform at 3,250 m: a footbridge that ends in the air above the glacier.', src: HI},
   {id: 'schneid', tag: 'BIG3', name: 'BIG3 Schwarze Schneid', at: ['E62', 1], pos: [46.92399, 10.92865], visit: 45, text: 'Platform at 3,340 m. Leave your skis or board at the top station and walk up: the resort says 15 to 20 minutes.', src: HI},
@@ -21,6 +21,10 @@ const STOPS = [
 const DAY_END = '16:30';                                   // our own choice: down in the village by then, before dark
 function stopEnds(s, rows) {
   const lift = ([n, k]) => { const p = rows.find(r => r.lift && r.label === n).pts[k]; return {x: p.x, y: p.y}; };
+  if (s.at && s.run) {                                     // a run in many pieces: from the lift to its far end
+    const a = lift(s.at), far = p => Math.hypot(p.x - a.x, p.y - a.y), b = rows.filter(r => r.label === s.run).map(r => r.pts.at(-1)).reduce((m, p) => far(p) > far(m) ? p : m);
+    return [a, {x: b.x, y: b.y}];
+  }
   if (s.at) return [lift(s.at), lift(s.end || s.at)];
   const r = rows.filter(r => r.label === s.run).reduce((a, b) => b.len > a.len ? b : a);
   return [r.pts[0], r.pts.at(-1)].map(p => ({x: p.x, y: p.y}));
