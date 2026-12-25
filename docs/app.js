@@ -686,7 +686,7 @@ function renderRoute() {
   if (leg) { $('tourNow').innerHTML = `${esc(leg.title)}<span>${esc(leg.note)}</span>`; $('tourNext').textContent = leg.button; }
   $('fromBtn').textContent = plan.from ? plan.from.name : T('Choose a start'); $('toBtn').textContent = plan.to ? plan.to.name : T('Choose a destination');
   for (const b of $('levels').children) b.setAttribute('aria-pressed', +b.dataset.l === plan.level);
-  const r = plan.route; let h = ''; $('openTour').hidden = !!r || !!leg;
+  const r = plan.route; let h = ''; $('openTour').hidden = $('openHome').hidden = !!r || !!leg; $('homeText').innerHTML = `${T(home ? 'Change home' : 'Set your home')}<span>${home ? esc(home.name) : T('Your hotel, or the lift near it')}</span>`;
   $('routeTitle').innerHTML = r ? `${mins(r.sec)}<span>${[r.lifts && T`${r.lifts} lift${r.lifts > 1 ? 's' : ''}`, r.ski > 30 && T`${fmt(r.ski)} skiing`, r.walk > 30 && T`${fmt(r.walk)} on foot`].filter(Boolean).join(' · ')}</span>` : `${T('Plan a route')}<span>${T('Lifts and runs, by difficulty')}</span>`;
   if (r) {
     const steep = r.steps.filter(s => s.row && !s.row.lift).reduce((a, s) => Math.max(a, steepest(withD(s.pts))), 0);
@@ -778,7 +778,7 @@ function showLeg() {
   if (!leg) { trip = null; saveTrip(); closeRoute(); return toast(T('Tour finished.'), 5000); }
   tourSheet.hide(); plan.tour = null; plan.from = trip.isToday && gpsPoint() || leg.from; plan.to = {...leg.to, leg}; openRoute();
 }
-$('openTour').onclick = openTour;
+$('openTour').onclick = openTour; $('openHome').onclick = () => openSearch('home');
 $('tourGo').onclick = () => { const p = plan.tour; trip = {day: today(), done: p.done, at: p.start, isToday: p.isToday, legs: tourLegs(p), i: 0}; if (p.isToday && (watch == null || watch === -1) && !HOSTED) startGps(); showLeg(); };
 $('tourNext').onclick = () => {
   const leg = trip.legs[trip.i++]; trip.done = [...new Set([...trip.done, ...leg.ids])]; trip.at = leg.to;

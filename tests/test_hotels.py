@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg.click('#q');pg.fill('#q','');pg.click('[data-tab=places]');W8(200);assert 'Das Central' not in pg.inner_text('#results');assert 'Das Central' in find('central');pg.click('#results button:has-text("Das Central")');W8(900);assert 'Auweg 3' in pg.inner_text('#card');assert 'Opening hours' not in pg.inner_text('#card');pg.screenshot(path=str(SHOTS/f'hotel_card_{W}.png'));pg.click('#card .close');W8(500)
     # as home, the way the owner tried it
     pg.click('#openRoute');W8(500);pg.click('#fromBtn');W8(400);pg.click('[data-lift=C30]');W8(500)
-    pg.click('#toBtn');W8(400);pg.click('[data-quick=sethome]');W8(200);assert 'hotel' in pg.get_attribute('#q','placeholder');find('central');pg.screenshot(path=str(SHOTS/f'hotel_search_{W}.png'));pg.click('#results button:has-text("Das Central")');W8(700)
+    assert 'Set your home' in pg.inner_text('#openHome');pg.click('#openHome');W8(400);assert 'Your hotel' in pg.inner_text('#searchTitle');pg.click('#search .close');W8(500);pg.click('#toBtn');W8(400);pg.click('[data-quick=sethome]');W8(200);assert 'hotel' in pg.get_attribute('#q','placeholder');find('central');pg.screenshot(path=str(SHOTS/f'hotel_search_{W}.png'));pg.click('#results button:has-text("Das Central")');W8(700)
     assert pg.evaluate('home.name')=='Das Central';print(W,pg.inner_text('#toBtn'));pg.reload();W8(600);assert pg.evaluate('home.name')=='Das Central'
     if W==360:
       r=pg.evaluate("""(()=>{const S=pois.filter(p=>p.stay),from=graph.lifts.find(l=>l.label==='A11').pts[1];let near=0,bad=[];for(const s of S){const t=endpoint(s.key,'to');if(t.name===s.name)near++;if(!findRoute(graph,from,t,{level:1}))bad.push(s.name)}

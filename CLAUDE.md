@@ -88,7 +88,7 @@ Look at the screenshots in `build/shots/` too. A passing run once missed a butto
 
 ## Way home
 - `times.js` holds lift times read by hand from soelden.com on 25 Dec 2026, since phones cannot read that page. **They change during the season: read them again and update `TIMES_READ` too.** A lift without a time counts as not running.
-- Home is a point the owner picks (hotel or lift), kept only in `localStorage`. The app takes off 10 minutes because route times are estimates.
+- Home is set with its own button in the Route panel (the owner could not find it when it was only in the destination list), or from the tour. It is a point the owner picks (hotel or lift), kept only in `localStorage`. The app takes off 10 minutes because route times are estimates.
 - Only lifts have closing times here. When runs close is not known.
 
 ## Must-see tour
