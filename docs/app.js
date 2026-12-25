@@ -251,7 +251,7 @@ function draw() {
   ctx.strokeStyle = OFF; ctx.setLineDash([3 / s, 5 / s]); ctx.lineWidth = 1.6 / s;            // closed: thin grey dots under everything that is open
   for (const l of lines) if (off(l)) { ctx.globalAlpha = alpha(l); ctx.stroke(l.path); }
   ctx.setLineDash([]);
-  for (const l of live1) if (l.far) { ctx.globalAlpha = alpha(l) * .55; ctx.strokeStyle = l.r.lift ? COLOR.L : COLOR[l.kind]; ctx.lineWidth = 1.5 / s; ctx.stroke(l.far); }   // open, but not reachable: thin and pale
+  for (const l of live1) if (l.far) { ctx.globalAlpha = alpha(l) * .55; ctx.strokeStyle = l.r.lift ? COLOR.L : COLOR[l.kind]; ctx.lineWidth = 1.5 / s; ctx.setLineDash(l.kind === 's' ? [9 / s, 8 / s] : []); ctx.stroke(l.far); }   // open, but not reachable: thin and pale
   for (const l of live1) if (l.cut < Infinity) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = '#fff'; ctx.lineWidth = (l.r.lift ? 4.5 : rw + 3) / s; ctx.stroke(l.near || l.path); }
   for (const l of live1) if (!l.r.lift && l.cut < Infinity) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = COLOR[l.kind]; ctx.lineWidth = rw / s; ctx.setLineDash(l.kind === 's' ? [9 / s, 8 / s] : []); ctx.stroke(l.near || l.path); }
   for (const l of live1) if (l.r.lift && !l.cut) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = COLOR.L; ctx.lineWidth = (z < 13.5 ? 1.5 : 2.2) / s; ctx.stroke(l.path); }
