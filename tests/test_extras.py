@@ -27,7 +27,7 @@ with sync_playwright() as p:
       assert f'Leave for home by {by}' in txt('#live'),txt('#live');hm=lambda s:f'{int(s//3600):02d}:{int(s//60)%60:02d}'
       at(hm(leave-600-1200));c.set_geolocation(dict(latitude=46.91971,longitude=10.9186,accuracy=8));W8(700);print('  ',txt('#toast'));assert f'Head home by {by}' in txt('#toast')
       at(hm(leave+900));pg.evaluate('updateRoute()');W8(300);assert 'Too late today' in txt('#routeBody')
-    at('13:00');pg.click('#closeRoute');W8(500);pg.reload();W8(700);assert pg.evaluate("home.name").startswith('Gaislachkoglbahn I')
+    at('13:00');pg.click('#route .close');W8(500);pg.reload();W8(700);assert pg.evaluate("home.name").startswith('Gaislachkoglbahn I')
     # a hotel far from every run ends at the nearest lift, and says so
     n=pg.evaluate("home={...toMetres(...project(46.99,11.02)),name:'your hotel'},homePoint().name");print('  ',n);assert 'from your hotel' in n
     # share, then open the link

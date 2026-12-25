@@ -1,6 +1,6 @@
 'use strict';
 // Plain-language run descriptions, worked out from measured gradients. No DOM here.
-const COLOURS = {b: 'Blue', r: 'Red', k: 'Black', s: 'Ski route', u: 'Ungraded'};
+const COLOURS = {b: 'Blue', r: 'Red', k: 'Black', s: 'Ski route', u: 'Ungraded'}; each(COLOURS);
 const TAGS = {
   easy: ['Newbie friendly', 'Blue, steepest 100 m drops at most 35 m, and under 6% of its length is steeper than 30%.'],
   gentle: ['Gentlest', 'Blue, and the steepest 100 m drops 25 m or less.'],
@@ -38,7 +38,7 @@ function buildGuide(rows) {
   const stats = new Map(RUN_STATS.split('\n').map(l => { const f = l.split('|'); return ['R' + f[1] + f[0], {len: +f[2], top: +f[3], low: +f[4], max: +f[5], h: f[6].split(',').map(Number)}]; }));
   const guide = new Map();
   for (const r of rows) {
-    if (r.lift) { guide.set(r.key, {key: r.key, lift: true, label: r.label, name: r.name || {magic_carpet: 'Moving carpet', rope_tow: 'Rope tow'}[r.type], row: r, rows: [r], tags: []}); continue; }
+    if (r.lift) { guide.set(r.key, {key: r.key, lift: true, label: r.label, name: r.name || {magic_carpet: T('Moving carpet'), rope_tow: T('Rope tow')}[r.type], row: r, rows: [r], tags: []}); continue; }
     const g = guide.get(r.key) || {key: r.key, kind: r.kind, label: r.label, rows: [], tags: []};
     g.rows.push(r); guide.set(r.key, g);
   }
@@ -62,24 +62,24 @@ function buildGuide(rows) {
     g.facing = d > 40 && Math.hypot(x, y) / d > .6 ? ['east', 'northeast', 'north', 'northwest', 'west', 'southwest', 'south', 'southeast'][Math.round(Math.atan2(y, x) / (Math.PI / 4) + 8) % 8] : '';
     g.text = text(g, f);
     const parts = g.label.split('/'), o = parts.every(p => official[p] === official[parts[0]]) ? official[parts[0]] : '';
-    g.check = NOTES[g.key] && !o ? '' : !g.label || g.kind === 'u' ? 'This link has no official number.' : !o ? 'Not on the resort’s status list, so check the signs.' : o !== g.kind ? `The resort lists ${g.label} as ${COLOURS[o].toLowerCase()}. This short section is mapped as ${COLOURS[g.kind].toLowerCase()}.` : '';
+    g.check = NOTES[g.key] && !o ? '' : !g.label || g.kind === 'u' ? T('This link has no official number.') : !o ? T('Not on the resort’s status list, so check the signs.') : o !== g.kind ? T`The resort lists ${g.label} as ${COLOURS[o].toLowerCase()}. This short section is mapped as ${COLOURS[g.kind].toLowerCase()}.` : '';
   }
   return guide;
 }
 function text(g, f) {
   const out = [], steep = f[3] + f[4];
-  if (f[4] >= .3) out.push('Very steep for much of the way.');
-  else if (steep >= .5) out.push('Steep for more than half its length.');
-  else if (f[0] + f[1] >= .7) out.push('Gentle most of the way.');
-  else if (f[2] + f[3] >= .5 && f[4] < .08) out.push('Steady, moderate pitch.');
-  else if (f[4] >= .08) out.push('Mixed pitch with some very steep parts.');
-  else out.push('Mixed: easy stretches with steeper pitches between.');
-  if (g.kind === 'b' && g.max > 30) out.push(`Not flat everywhere: its steepest 100 m drops ${g.max} m.`);
-  if (g.flat > 100) out.push(`Longest flat stretch: about ${g.flat} m, so keep your speed, especially on a snowboard.`);
-  if (g.facing === 'northeast') out.push('Faces northeast: some early sun, then shade.');
-  else if (/east/.test(g.facing)) out.push(`Faces ${g.facing}: morning sun.`);
-  else if (/north/.test(g.facing)) out.push(`Faces ${g.facing}: little sun in midwinter.`);
-  else if (g.facing) out.push(`Faces ${g.facing}: afternoon sun, softer snow late in the day.`);
+  if (f[4] >= .3) out.push(T('Very steep for much of the way.'));
+  else if (steep >= .5) out.push(T('Steep for more than half its length.'));
+  else if (f[0] + f[1] >= .7) out.push(T('Gentle most of the way.'));
+  else if (f[2] + f[3] >= .5 && f[4] < .08) out.push(T('Steady, moderate pitch.'));
+  else if (f[4] >= .08) out.push(T('Mixed pitch with some very steep parts.'));
+  else out.push(T('Mixed: easy stretches with steeper pitches between.'));
+  if (g.kind === 'b' && g.max > 30) out.push(T`Not flat everywhere: its steepest 100 m drops ${g.max} m.`);
+  if (g.flat > 100) out.push(T`Longest flat stretch: about ${g.flat} m, so keep your speed, especially on a snowboard.`);
+  if (g.facing === 'northeast') out.push(T('Faces northeast: some early sun, then shade.'));
+  else if (/east/.test(g.facing)) out.push(T`Faces ${T(g.facing)}: morning sun.`);
+  else if (/north/.test(g.facing)) out.push(T`Faces ${T(g.facing)}: little sun in midwinter.`);
+  else if (g.facing) out.push(T`Faces ${T(g.facing)}: afternoon sun, softer snow late in the day.`);
   return out.join(' ');
 }
 if (typeof module !== 'undefined') module.exports = {buildGuide};

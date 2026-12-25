@@ -8,7 +8,7 @@ const WX = {
 };
 const STATIONS = [['e', 'd23dbf74-1f6b-5c37-337e-0875ba456823', 'Rettenbach glacier'], ['g', '5769e2d4-77f2-4a97-c521-f7929db270ae', 'Giggijoch'], ['v', '80b5d623-5fb3-4abe-ed2e-ad5cfe789785', 'Sölden village']];
 const REGION = 'AT-07-20', LEVEL = {low: 1, moderate: 2, considerable: 3, high: 4, very_high: 5};
-const SKY = [[0, 'Clear'], [2, 'Some clouds'], [3, 'Overcast'], [48, 'Fog'], [57, 'Drizzle'], [67, 'Rain'], [77, 'Snow'], [82, 'Rain showers'], [86, 'Snow showers'], [99, 'Thunderstorm']];   // WMO codes, up to and including
+const SKY = [[0, 'Clear#sky'], [2, 'Some clouds'], [3, 'Overcast'], [48, 'Fog'], [57, 'Drizzle'], [67, 'Rain'], [77, 'Snow'], [82, 'Rain showers'], [86, 'Snow showers'], [99, 'Thunderstorm']];   // WMO codes, up to and including
 const num = v => typeof v === 'number' && Number.isFinite(v) ? v : null;
 const readers = {
   stations: j => STATIONS.map(([id, uuid, name]) => {

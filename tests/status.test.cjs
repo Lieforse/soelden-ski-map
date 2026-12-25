@@ -1,6 +1,6 @@
 // The resort feed, matched to the map. feed.json is the real feed of 25 Dec 2026, 18:31, cut down to the fields used.
 const assert = require('assert'), fs = require('fs'), d = __dirname + '/../docs/';
-const src = ['data', 'router', 'guide', 'status'].map(f => fs.readFileSync(d + f + '.js', 'utf8').replace("'use strict';", '').replace(/if \(typeof module.*\n?/, '')).join('\n');
+const src = ['i18n', 'data', 'router', 'guide', 'status'].map(f => fs.readFileSync(d + f + '.js', 'utf8').replace("'use strict';", '').replace(/if \(typeof module.*\n?/, '')).join('\n');
 const {guide, readStatus} = new Function(src + ';return {guide: buildGuide(parseRows(ROWS)), readStatus}')();
 const feed = () => JSON.parse(fs.readFileSync(__dirname + '/feed.json', 'utf8'));
 const run = f => { const r = readStatus(f, guide), by = n => [...new Set([...guide.values()].filter(g => (g.label || g.name) === n).map(g => r.states[g.key]))].join(); return {r, by}; };

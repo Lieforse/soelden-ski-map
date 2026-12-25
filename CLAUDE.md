@@ -10,7 +10,7 @@ Offline PWA ski map of Sölden, Hochsölden and both glaciers, for the owner's o
 - Modern, simple, smooth UI. Controls must not jump, resize or reset scroll when tapped.
 
 ## Status
-Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working and tested in simulated phone Chrome. **Not yet done:** a test on a real phone (iPhone Safari has not been tested at all). The zoom buttons are hidden on touch screens; the owner may want them back if pinching with gloves is awkward.
+Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working and tested in simulated phone Chrome. **Not yet done:** a test on a real phone (iPhone Safari only in the simulator). The zoom buttons are hidden on touch screens; the owner may want them back if pinching with gloves is awkward.
 
 ## Git and GitHub
 - Everything goes through the **`lieforse`** account: repo, commits and pushes. `gh` may have other accounts signed in, so check `gh api user -q .login` first. `gh` knows it as `Lieforse`, and `--user` is case sensitive.
@@ -26,10 +26,22 @@ Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working a
 
 ## Rules when changing things
 - **Run `node scripts/stamp-sw.mjs` after any change in `docs/`**, or phones keep the old copy. It writes the version and each file's fingerprint into `docs/sw.js`; the tests fail if it was forgotten. New files need a line in `FILES` there first. The fingerprints exist because GitHub Pages can serve old files for 10 minutes after a push (it ignores `?version` in the address), and a phone once saved a new page with an old script.
-- The scripts are plain globals loaded in order: data, router, guide, status, times, tour, weather, app. No modules or bundler.
+- The scripts are plain globals loaded in order: i18n, data, router, guide, status, times, tour, weather, app. No modules or bundler.
 - UI buttons are dark and neutral. Blue, red, black, orange and purple are for runs and lifts only (the GPS dot is the one exception).
-- Build pill and button rows once and only change `aria-pressed`. Rebuilding them caused the scroll jumps.
+- Build button rows once and only change `aria-pressed`. Rebuilding them caused the scroll jumps.
 - One bottom panel at a time (`sheet()` in `app.js`).
+- The page holds only the content of a panel or menu. The loop above `sheet()` gives each one the same frame: a fixed title and close button (`data-title`) and a `.body` that scrolls. Do not write a header by hand. The owner asked for this. `tests/test_scroll.py` checks it with real touches.
+- A panel moves with a drag anywhere only at its smallest size. At any other size its content scrolls, also when half open.
+
+## Main screen
+- The owner found it cluttered and chose this layout: one search bar on top (search, filters, about) and one bar at the bottom (status and weather, Route). Only the position button floats. The tour is opened from the Route panel, filters only from their button. Do not add more on top of the map.
+- The status shows two lines. The second is the most pressing: time to go home, then a status older than 15 minutes, then the weather.
+- Below zoom 13.4 closed runs and lifts have no label, and the 007 and BIG3 markers are hidden.
+- Safari on iPhone keeps a bar over the lower edge. The map and the menus reach behind it (`--under` in `style.css`), buttons and the last lines stay above it. Checked in the iPhone simulator (iOS 26.2), in Safari and from the home screen.
+
+## Languages
+- English and Ukrainian, in `i18n.js`. The first visit follows the phone's language, then the choice (About this map) is kept in `localStorage`. Changing it reloads the page.
+- Every text goes through T: `` T`${n} m` `` or `T('text')`, with the English text as the key in `UK`. Long texts in `index.html` use `data-t`. Run and lift names stay as on the signs. `tests/test_ukrainian.py` fails if a text has no translation or does not fit its button.
 
 ## Tests
 All of them side by side, under a minute: `PYTHON=python3 bash tests/run_all.sh` (logs in `build/logs/`). One at a time:
@@ -38,12 +50,12 @@ All of them side by side, under a minute: `PYTHON=python3 bash tests/run_all.sh`
     pip install playwright               # uses installed Chrome
     python3 tests/test_controls.py       # slow, about 2 min: taps every control at 3 sizes, fails if one moves
     python3 tests/test_offline_gps.py    # server killed, offline reload, route following
-    python3 tests/test_gestures.py ; python3 tests/test_filter_pills.py ; python3 tests/test_closed_and_panels.py ; python3 tests/test_reach.py
+    python3 tests/test_gestures.py ; python3 tests/test_closed_and_panels.py ; python3 tests/test_reach.py ; python3 tests/test_scroll.py ; python3 tests/test_ukrainian.py
 
 Look at the screenshots in `build/shots/` too. A passing run once missed a button pushed off screen.
 
 ## Data
-- Runs, lifts, places: OpenStreetMap through Overpass, ODbL, 25 Dec 2026. Attribution must stay visible.
+- Runs, lifts, places: OpenStreetMap through Overpass, ODbL, 25 Dec 2026. The owner wants no credit on the map: it shows for five seconds on the first visit, then stays in About this map. That is the least OpenStreetMap's attribution guidelines (1.5.2) allow, so do not remove either.
 - Heights and relief: Land Tirol, data.tirol.gv.at. 5 m terrain model through its WCS server, sampled every 10 m. Check the licence wording there before changing the credit.
 - Colours: compared with the status page on soelden.com. Official ski routes are coded `s` even where OSM shows them as red or black.
 - Format is explained at the top of `docs/data.js`. Runs are drawn downhill; checked against the terrain.
@@ -81,7 +93,7 @@ Look at the screenshots in `build/shots/` too. A passing run once missed a butto
 - `planTour` tries every order: most stops first, then the earliest finish. It counts opening and closing times, last entry at 007 Elements, visits, and is down by 16:30 (`DAY_END`, our own limit). Only the 007 Elements visit (1.5 h) and the Schwarze Schneid walk are from the resort; other visit times are guesses and the app says so.
 - "Longest run" ways are 12.2, 9.3 and 5.3 km on our map. The resort gives about 15 and 10 km for the first two.
 - A plan for later than today ignores today's closures.
-- Area names on the map are `AREAS` in `app.js`: village positions from OpenStreetMap, glacier names at the middle of the OSM glaciers. Gaislachkogl is moved slightly south to keep its markers free.
+- Areas on the map are real outlines from OpenStreetMap (`data-src/areas.txt`, refresh with `node scripts/fetch-areas.mjs`): glacier ice and built-up village land. The owner wants them subtle. Giggijoch and Gaislachkogl have no outline there, so they are not drawn as areas.
 
 ## Hotels
 - `data-src/stays.txt`: 340 hotels, guest houses and apartments from OpenStreetMap, 25 Dec 2026. Refresh with `node scripts/fetch-stays.mjs`, then `build-data.mjs`. They show in search only, never as dots on the map or in the Food list.
@@ -91,6 +103,7 @@ Look at the screenshots in `build/shots/` too. A passing run once missed a butto
 - `HUTS` in `status.js` matches 23 places to the feed by name and the resort's coordinates. Hotel Silbertal, Philipp, Salomon Station, Snow Beach, Gletschertisch and the Giggijoch self-service had no clear match and are left out. Hut status is for that moment, so it is always shown with the time.
 
 ## Decided against
+- Sync with the Slopes app: Slopes has no public connection for other apps, only files. The owner did not want a file exchange.
 - A day log: browsers give no GPS to a page that is not on screen, so it could not record from a pocket. The owner chose to skip it.
 
 ## Desktop

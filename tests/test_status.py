@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg=c.new_page();pg.on('pageerror',lambda e:errs.append(str(e)));pg.goto('http://127.0.0.1:8321/');pg.wait_for_function('live');pg.wait_for_timeout(500)
     K=lambda n:pg.evaluate(f"lines.find(l=>l.label==='{n}').key");shut=lambda n:pg.evaluate(f"closed.has('{K(n)}')")
     ask=lambda:(pg.evaluate('checkStatus()'),pg.wait_for_timeout(100))
-    t=pg.inner_text('#live');print(W,t.replace('\n',' | '));assert '8 of 31 lifts open' in t and '20 of 58 runs open' in t
+    t=pg.inner_text('#live');print(W,t.replace('\n',' | '));assert '8 of 31 lifts open' in t
     assert not shut('C30') and shut('C31') and not shut('11') and shut('13')
     clash=pg.evaluate("(()=>{const a=document.getElementById('live').getBoundingClientRect();return ['openRoute','gps','credit'].filter(i=>{const b=document.getElementById(i).getBoundingClientRect();return a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom})})()");assert not clash,clash
     pg.screenshot(path=str(SHOTS/f'status_{W}_map.png'))

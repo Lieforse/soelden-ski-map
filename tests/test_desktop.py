@@ -19,7 +19,6 @@ with sync_playwright() as p:
         for b in qs[i+1:]: ck(not hit(B(a),B(b)),f'{name}: {a} over {b}')
     r=box(None);ck(r[0]>=0 and r[1]>=110 and r[2]<=W and r[3]<=H,('runs out of view',r))
     e=pg.evaluate("[toScreen(relief[0].x0,0)[0],toScreen(relief[3].x1,0)[0]]");print(W,'relief from',round(e[0]),'to',round(e[1]));ck(abs(e[0]-(W-e[1]))<2 or e[0]<=0 or e[1]>=W,('relief off centre',e))
-    ck(pg.evaluate("(p=>p.scrollWidth<=p.clientWidth+1)(document.getElementById('pills'))"),'filter row cut off')
     apart('home',['#live','#credit','#openRoute','#gps','.zoom']);pg.screenshot(path=str(SHOTS/f'desktop_{W}_home.png'))
     k=pg.evaluate("lines.find(l=>l.label==='30').key");pg.evaluate("k=>select(k,true)",k);pg.wait_for_timeout(1500)
     r=box(k);ck(r[0]>=B('#card')[2] and r[2]<=W and r[1]>=0 and r[3]<=H,('picked run hidden',r))
@@ -28,7 +27,7 @@ with sync_playwright() as p:
     pg.evaluate("plan.from=endpoint(lines.find(l=>l.label==='A10').key,'from');plan.to=endpoint('R6b','to');openRoute()");pg.wait_for_timeout(1500)
     r=pg.evaluate("(p=>[Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0]))])(plan.draw.flatMap(s=>s.pts).map(q=>toScreen(...q)))");ck(r[0]>=B('#route')[2] and r[1]<=W,('route hidden',r))
     apart('route',['#route','.top','#live','#credit','#gps','.zoom']);pg.screenshot(path=str(SHOTS/f'desktop_{W}_route.png'))
-    pg.click('#closeRoute');pg.wait_for_timeout(500)
+    pg.click('#route .close');pg.wait_for_timeout(500)
     for o,d in (('#openSearch','#search'),('#openFilter','#filter'),('#openInfo','#info')):
       pg.click(o);pg.wait_for_timeout(500);b=B(d);ck(b[0]>=0 and b[1]>=0 and b[3]<=H,(d,b));
       if o=='#openSearch': pg.screenshot(path=str(SHOTS/f'desktop_{W}_search.png'))

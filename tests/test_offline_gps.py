@@ -13,7 +13,7 @@ with sync_playwright() as p:
   shot(pg)
   pg.click('[data-l="0"]');pg.click('#toBtn');pg.fill('#q','Roßkirpl');pg.click('#results button >> nth=0');pg.click('#swap');pg.click('#swap')
   pg.click('#toBtn');pg.fill('#q','14');pg.click('#results button >> nth=0');shot(pg);print(pg.inner_text('#routeBody')[:300])
-  pg.click('#closeRoute');pg.click('#openRoute');pg.click('#fromBtn');pg.click('[data-quick=tap]');pg.evaluate('goTo(46.9745,10.968,15,0)');pg.wait_for_timeout(300);pg.mouse.click(195,400);pg.wait_for_timeout(500);print('from',pg.inner_text('#fromBtn'));pg.click('#toBtn');pg.click('[data-lift=C30]');print(pg.inner_text('#routeTitle'))
+  pg.click('#route .close');pg.click('#openRoute');pg.click('#fromBtn');pg.click('[data-quick=tap]');pg.evaluate('goTo(46.9745,10.968,15,0)');pg.wait_for_timeout(300);pg.mouse.click(195,400);pg.wait_for_timeout(500);print('from',pg.inner_text('#fromBtn'));pg.click('#toBtn');pg.click('[data-lift=C30]');print(pg.inner_text('#routeTitle'))
   over=pg.evaluate("document.documentElement.scrollWidth");print('width',over)
   # offline + gps along a route, served from a subpath like GitHub Pages
   c=br.new_context(viewport=dict(width=390,height=800),device_scale_factor=2,has_touch=True,is_mobile=True,geolocation=dict(latitude=46.9735,longitude=10.9655,accuracy=8),permissions=['geolocation'])
@@ -24,7 +24,7 @@ with sync_playwright() as p:
   c.set_geolocation(dict(latitude=q[0],longitude=q[1],accuracy=8));pg.wait_for_timeout(1200);print('track:',pg.inner_text('#toast'));shot(pg)
   for d in (.004,.0042,.0044): c.set_geolocation(dict(latitude=q[0]-d,longitude=q[1],accuracy=8));pg.wait_for_timeout(700)
   print('off:',pg.inner_text('#toast'))
-  pg.click('#closeRoute');pg.click('#openSearch');pg.fill('#q','C36');pg.click('#results button >> nth=0');pg.click('[data-act=closed]');shot(pg);pg.reload();pg.wait_for_timeout(600);print('closed kept',pg.evaluate('[...closed].length'))
+  pg.click('#route .close');pg.click('#openSearch');pg.fill('#q','C36');pg.click('#results button >> nth=0');pg.click('[data-act=closed]');shot(pg);pg.reload();pg.wait_for_timeout(600);print('closed kept',pg.evaluate('[...closed].length'))
   pg.click('#card .close') if pg.is_visible('#card .close') else None;pg.click('#openInfo');shot(pg);print(pg.inner_text('#offline'));assert 'Saved' in pg.inner_text('#offline')
 errs=[e for e in errs if '404' not in e]
 print('ERR',errs);assert not errs

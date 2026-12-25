@@ -1,6 +1,6 @@
 // Snowboard routes and last ride home
 const assert = require('assert'), fs = require('fs'), d = __dirname + '/../docs/';
-const R = new Function(['data', 'router', 'guide', 'times'].map(f => fs.readFileSync(d + f + '.js', 'utf8').replace("'use strict';", '').replace(/if \(typeof module.*\n?/, '')).join('\n') + ';return {parseRows, buildGraph, findRoute, boarding, lastRide, latestLeave, TIMES, ROWS}')();
+const R = new Function(['i18n', 'data', 'router', 'guide', 'times'].map(f => fs.readFileSync(d + f + '.js', 'utf8').replace("'use strict';", '').replace(/if \(typeof module.*\n?/, '')).join('\n') + ';return {parseRows, buildGraph, findRoute, boarding, lastRide, latestLeave, TIMES, ROWS}')();
 const rows = R.parseRows(R.ROWS), g = R.buildGraph(rows), L = n => rows.find(r => r.lift && r.label === n), T = s => s.split(':')[0] * 3600 + s.split(':')[1] * 60, hm = s => new Date(s * 1000).toISOString().slice(11, 16);
 const S = g.lifts.filter(l => !['magic_carpet', 'rope_tow'].includes(l.type));
 for (const l of S) assert(R.lastRide(l) > 0, 'no time for ' + (l.label || l.name));

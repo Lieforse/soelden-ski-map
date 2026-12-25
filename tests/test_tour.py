@@ -13,11 +13,11 @@ with sync_playwright() as p:
     now=[feed];c.route('**/winter.intermaps.com/**',lambda r:r.fulfill(json=now[0],headers={'access-control-allow-origin':'*'}))
     pg=c.new_page();pg.on('pageerror',lambda e:errs.append(str(e)));pg.clock.set_fixed_time('2026-12-28T08:30:00+01:00');pg.goto('http://127.0.0.1:8353/');pg.wait_for_function('live');W8=pg.wait_for_timeout;W8(900);txt=pg.inner_text
     pg.screenshot(path=str(SHOTS/f'areas_{W}.png'))
-    over=pg.evaluate("(()=>{const ids=['live','credit','openRoute','openTour','gps'],r=ids.map(i=>document.getElementById(i).getBoundingClientRect()),o=[];for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)if(r[i].left<r[j].right&&r[j].left<r[i].right&&r[i].top<r[j].bottom&&r[j].top<r[i].bottom)o.push(ids[i]+' on '+ids[j]);return o})()");assert not over,over
+    over=pg.evaluate("(()=>{const ids=['live','credit','openRoute','gps'],r=ids.map(i=>document.getElementById(i).getBoundingClientRect()),o=[];for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)if(r[i].left<r[j].right&&r[j].left<r[i].right&&r[i].top<r[j].bottom&&r[j].top<r[i].bottom)o.push(ids[i]+' on '+ids[j]);return o})()");assert not over,over
     # film places in search and on a card
     pg.click('#openSearch');pg.fill('#q','bond');W8(200);t=txt('#results');assert all(x in t for x in('007 Elements','ice Q','Glacier road tunnel')),t;pg.click('#results button:has-text("007 Elements")');W8(900);assert '15:30' in txt('#cardBody') and 'Source: soelden.com' in txt('#cardBody');pg.screenshot(path=str(SHOTS/f'bond_{W}.png'));pg.click('#card .close');W8(500)
     # plan
-    pg.click('#openTour');W8(900);t=txt('#tourTitle');print(W,t.replace('\n',' | '));assert '10 stops' in t and '08:30' in t;pg.screenshot(path=str(SHOTS/f'tour_{W}.png'))
+    (pg.click('#openRoute'),W8(500),pg.click('#openTour'));W8(900);t=txt('#tourTitle');print(W,t.replace('\n',' | '));assert '10 stops' in t and '08:30' in t;pg.screenshot(path=str(SHOTS/f'tour_{W}.png'))
     if W<900: pg.evaluate('tourSheet.show(-1)');W8(500)
     assert 'Needs a harder run level: World Cup slope' in txt('#tourBody');pg.screenshot(path=str(SHOTS/f'tour_full_{W}.png'))
     pg.click('#tourLevels [data-l="2"]');W8(200);assert '12 stops' in txt('#tourTitle');pg.click('#tourLevels [data-l="1"]')
@@ -30,16 +30,16 @@ with sync_playwright() as p:
     want=pg.evaluate("plan.tour.items.flatMap(i=>[i.stop.id,...(i.stop.covers||[])])");pg.click('#tourGo');W8(900);assert txt('#tourNow').startswith('Stop 1 of 10');pg.screenshot(path=str(SHOTS/f'tour_leg_{W}.png'));n=0;seen=[]
     while pg.evaluate('!!trip') and n<40:
       assert pg.evaluate('!!plan.route'),txt('#tourNow');assert pg.is_visible('#tourNext');k=pg.evaluate("({run:!!plan.to.leg.run,lifts:plan.route.lifts,end:plan.route.offEnd})");assert not(k['run'] and k['lifts']),k;seen=pg.evaluate('trip.done')
-      if n==3: pg.reload();pg.wait_for_function('live');W8(600);pg.click('#openTour');W8(600);assert 'Continue' in txt('#tourGo') and set(seen)==set(pg.evaluate('trip.done'));pg.click('#tourGo');W8(500)
+      if n==3: pg.reload();pg.wait_for_function('live');W8(600);(pg.click('#openRoute'),W8(500),pg.click('#openTour'));W8(600);assert 'Continue' in txt('#tourGo') and set(seen)==set(pg.evaluate('trip.done'));pg.click('#tourGo');W8(500)
       last=txt('#tourNow').split('\n')[0]
       if n==4: 
         if W<900: print('   ',last)
       pg.click('#tourNext');W8(120);n+=1
     print('   legs',n,'last:',last);assert last.startswith('Stop 10 of 10') and n>=8;assert set(want)-set(seen)<= {want[-1],*want[-2:]} and not pg.evaluate('!!trip');W8(500)
     # today in a storm, tomorrow ignores it, and a home changes where it ends
-    now[0]=shut;pg.evaluate('checkStatus()');W8(500);pg.evaluate("tourTime=null");pg.click('#openTour');W8(700);t=txt('#tourBody');assert 'Cannot be reached' in t and pg.evaluate("plan.tour.items.every(i=>[...i.way.steps,...(i.run?.steps||[])].every(s=>!s.row||!closed.has(s.row.key)))");print('   storm:',txt('#tourTitle').replace('\n',' | '))
+    now[0]=shut;pg.evaluate('checkStatus()');W8(500);pg.evaluate("tourTime=null");(pg.click('#openRoute'),W8(500),pg.click('#openTour'));W8(700);t=txt('#tourBody');assert 'Cannot be reached' in t and pg.evaluate("plan.tour.items.every(i=>[...i.way.steps,...(i.run?.steps||[])].every(s=>!s.row||!closed.has(s.row.key)))");print('   storm:',txt('#tourTitle').replace('\n',' | '))
     pg.clock.set_fixed_time('2026-12-28T19:00:00+01:00');pg.evaluate('renderTour()');assert 'another day' in txt('#tourBody') and '10 stops' in txt('#tourTitle')
     if W<900: pg.evaluate('tourSheet.show(-1)');W8(500)
-    pg.click('#tourHome');W8(400);pg.fill('#q','central');W8(200);pg.click('#results button:has-text("Das Central")');W8(700);assert 'Ends at Das Central' in txt('#tourHome');assert pg.is_visible('#tour') and not pg.is_visible('#route');pg.click('#closeTour');W8(500);assert pg.is_visible('#openRoute')
+    pg.click('#tourHome');W8(400);pg.fill('#q','central');W8(200);pg.click('#results button:has-text("Das Central")');W8(700);assert 'Ends at Das Central' in txt('#tourHome');assert pg.is_visible('#tour') and not pg.is_visible('#route');pg.click('#tour .close');W8(500);assert pg.is_visible('#openRoute')
     c.close()
 print('ERR',errs);assert not errs

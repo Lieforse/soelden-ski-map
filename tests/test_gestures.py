@@ -21,6 +21,6 @@ with sync_playwright() as p:
   y=740-h(1)+30;swipe(120,y,y+260,hold=60);pg.wait_for_timeout(500);print('route low',h(1));pg.screenshot(path=str(SHOTS)+'/p3.png')
   swipe(120,740-h(1)+30,60);pg.wait_for_timeout(500);print('route full',h(1));pg.screenshot(path=str(SHOTS)+'/p4.png')
   print('steps scroll',pg.evaluate("(()=>{const b=document.querySelector('#route .body');b.scrollTop=9999;return [b.scrollTop,b.scrollHeight,b.clientHeight]})()"))
-  pg.click('#closeRoute');pg.wait_for_timeout(600);print('closed',h(1),pg.is_visible('#openRoute'),'width',pg.evaluate("document.documentElement.scrollWidth"));
+  pg.click('#route .close');pg.wait_for_timeout(600);print('closed',h(1),pg.is_visible('#openRoute'),'width',pg.evaluate("document.documentElement.scrollWidth"));
   a=v();pg.touchscreen.tap(180,300);pg.wait_for_timeout(700);print('tap card',h(0));print('ERR',errs)
 assert not errs

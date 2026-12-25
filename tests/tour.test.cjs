@@ -1,6 +1,6 @@
 // Must-see tour: order, times and limits, checked again step by step
 const assert = require('assert'), fs = require('fs'), d = __dirname + '/../docs/';
-const R = new Function(['data', 'router', 'guide', 'times', 'tour'].map(f => fs.readFileSync(d + f + '.js', 'utf8').replace("'use strict';", '').replace(/if \(typeof module.*\n?/, '')).join('\n') + ';return {parseRows, buildGraph, boarding, lastRide, TIMES, secs, ROWS, STOPS, stopEnds, planTour, findRoute, GX, GY}')();
+const R = new Function(['i18n', 'data', 'router', 'guide', 'times', 'tour'].map(f => fs.readFileSync(d + f + '.js', 'utf8').replace("'use strict';", '').replace(/if \(typeof module.*\n?/, '')).join('\n') + ';return {parseRows, buildGraph, boarding, lastRide, TIMES, secs, ROWS, STOPS, stopEnds, planTour, findRoute, GX, GY}')();
 const rows = R.parseRows(R.ROWS), g = R.buildGraph(rows), L = n => rows.find(r => r.lift && r.label === n), hm = s => new Date(s * 1000).toISOString().slice(11, 16), all = R.STOPS.map(s => s.id), name = r => r.steps.map(s => s.walk ? 'walk' : s.row.label || 'link').join(' ');
 for (const s of R.STOPS) if (s.pos) { const [a] = R.stopEnds(s, rows), x = (s.pos[1] - 10.875) * 5e4 * R.GX, y = (s.pos[0] - 46.905) * 5e4 * R.GY; assert(Math.hypot(a.x - x, a.y - y) < 260, s.id + ' is far from its lift'); }
 function check(o, p) {

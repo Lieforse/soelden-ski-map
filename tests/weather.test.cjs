@@ -14,7 +14,7 @@ const [g] = readers.forecast(raw.forecast), s = steps(g.hours, g.hours[0].t);
 assert.equal(s.length, 8); assert.equal(s[1].t - s[0].t, 3 * H); assert(g.hours.every(h => h.sky));
 assert.equal(s[1].snow, g.hours.slice(1, 4).reduce((a, h) => a + h.snow, 0)); assert.equal(steps(g.hours, now + 48 * H).length, 0);
 
-const src = ['data', 'router', 'guide'].map(f => fs.readFileSync(d + f + '.js', 'utf8').replace("'use strict';", '').replace(/if \(typeof module.*\n?/, '')).join('\n');
+const src = ['i18n', 'data', 'router', 'guide'].map(f => fs.readFileSync(d + f + '.js', 'utf8').replace("'use strict';", '').replace(/if \(typeof module.*\n?/, '')).join('\n');
 const {guide, longestFlat, chains} = new Function(src + ';return {guide: buildGuide(parseRows(ROWS)), longestFlat, chains}')();
 const line = (...p) => p.map(([x, z]) => ({x, y: 0, z}));
 assert.equal(longestFlat(line([0, 100], [500, 0])), 0); assert.equal(longestFlat(line([0, 100], [300, 40], [500, 38], [800, -20])), 220);   // 50 m windows from 290 to 510

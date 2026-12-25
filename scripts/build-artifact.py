@@ -11,4 +11,4 @@ g=h.replace('<html lang="en">','<html lang="en" data-host="artifact">').replace(
 g=re.sub(r'<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\n','',g);g=re.sub(r'<meta name="apple[^>]*>\n','',g)
 g=g.replace('<p id="offline">Checking…</p>','<p id="offline">This hosted copy needs a connection and can’t show your position. The GitHub Pages version does both.</p>').replace('  <p id="coords">Turn on your position to see coordinates to read out.</p>\n','')
 open(o+'index.html','w').write(g)
-for f in ['app.js','data.js','router.js','guide.js','status.js','weather.js','times.js','tour.js','style.css']+[f'terrain-{k}.jpg' for k in range(4)]: shutil.copy(d+f,o+f)
+for f in ['app.js','i18n.js','data.js','router.js','guide.js','status.js','weather.js','times.js','tour.js','style.css']+[f'terrain-{k}.jpg' for k in range(4)]: shutil.copy(d+f,o+f)
