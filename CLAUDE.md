@@ -25,7 +25,7 @@ Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working a
 - `tests/`
 
 ## Rules when changing things
-- **Raise `VERSION` in `docs/sw.js` after any change in `docs/`**, or phones keep the old copy. New files also go in its `SHELL` list.
+- **Raise `VERSION` in `docs/sw.js` after any change in `docs/`**, or phones keep the old copy. New files also go in its `SHELL` list. GitHub Pages can serve old files for 10 minutes after a push, so `sw.js` asks for each file with the version in the address; without that a phone once saved a new page with an old script.
 - The scripts are plain globals loaded in order: data, router, guide, status, times, tour, weather, app. No modules or bundler.
 - UI buttons are dark and neutral. Blue, red, black, orange and purple are for runs and lifts only (the GPS dot is the one exception).
 - Build pill and button rows once and only change `aria-pressed`. Rebuilding them caused the scroll jumps.
