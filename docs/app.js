@@ -907,6 +907,21 @@ $('openInfo').onclick = async () => {
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   $('iosHint').hidden = !ios || navigator.standalone === true;
 };
+// Drawn with the colours and line styles of draw() and pill(): change them together
+{
+  const line = (c, w, dash = '', o = 1) => `<path d="M3 21C18 2 34 34 81 12" stroke="${c}" stroke-width="${w}" stroke-dasharray="${dash}" opacity="${o}"/>`, white = '<path d="M3 21C18 2 34 34 81 12" stroke="#fff" stroke-width="7"/>';
+  const label = (s, fill, ink, edge, sq) => { const w = Math.max(22, s.length * 8 + 9); return `<rect x="${42 - w / 2}" y="6" width="${w}" height="22" rx="${sq ? 5 : 11}" fill="${fill}" stroke="${edge}" stroke-width="1.6"/><text x="42" y="21.3" fill="${ink}">${s}</text>`; };
+  $('legend').innerHTML = [
+    [['b', 'r', 'k'].map((k, i) => `<path d="M8 ${8 + i * 9}h68" stroke="#fff" stroke-width="7"/><path d="M8 ${8 + i * 9}h68" stroke="${COLOR[k]}" stroke-width="4"/>`).join(''), 'Blue, red or black run', 'Bold line: open, and you can get there today'],
+    [`<path d="M3 26 81 8" stroke="${COLOR.L}" stroke-width="2.2"/>` + label('A10', COLOR.L, '#fff', '#fff', true), 'Lift', 'Purple, with a square label'],
+    [white + line(COLOR.s, 4, '9 8'), 'Ski route', 'Orange dashes: marked, but not groomed'],
+    [line(OFF, 1.6, '3 5') + label('12', '#f1f4f6', OFF_TEXT, OFF) + `<path d="M33.500 17h17" stroke="${OFF_TEXT}" stroke-width="1.4"/>`, 'Closed today', 'Thin grey dashes, crossed-out label. Zoom in to see the label'],
+    [line(COLOR.r, 1.5, '', .55) + label('11', '#fff', COLOR.r, COLOR.r), 'Open, but you can’t get there', 'Pale thin line, white label: no open lift or run leads to it'],
+    [white + line(COLOR.b, 4) + label('35 ?', COLOR.b, '#fff', '#fff'), 'Status unknown', 'A question mark: the resort does not list it'],
+    [`<path d="M3 26 81 8" stroke="#ffcf33" stroke-width="9"/><path d="M3 26 81 8" stroke="${COLOR.L}" stroke-width="2.2"/>`, 'Lifts to the top', 'Yellow, after you tap a run'],
+    [label('007', COLOR.see, '#fff', '#fff', true), 'Film place or viewpoint', 'Tap it to read more. Zoom in to see them'],
+  ].map(([svg, a, b]) => `<li><svg viewBox="0 0 84 34" aria-hidden="true">${svg}</svg><span>${T(a)}<span>${T(b)}</span></span></li>`).join('');
+}
 $('tagInfo').innerHTML = Object.values(TAGS).map(t => `<li><b>${T(t[0])}:</b> ${T(t[1])}</li>`).join('');
 
 // ---------- Start ----------

@@ -41,6 +41,7 @@ Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working a
 - The installed app and the browser have different spacing: `--full`, `--under`, `--low` and `--end` at the top of `style.css`, switched by `display-mode: standalone`. The installed app uses its real height (100%) and sits close to the home line. Check both when changing the layout.
 - Do not set `apple-mobile-web-app-status-bar-style` to `black-translucent`: WebKit calls it deprecated (bug 317153) and it leaves a dead strip at the bottom on some iOS 26 versions (bug 313800). It is also read only when the icon is added.
 - The first view zooms in just enough for the relief to fill the screen.
+- The legend at the top of About this map (`legend` in `app.js`) is drawn with the same colours and line styles as `draw()` and `pill()`. The owner asked for it. Change them together.
 
 ## Languages
 - English and Ukrainian, in `i18n.js`. The first visit follows the phone's language, then the choice (About this map) is kept in `localStorage`. Changing it reloads the page.

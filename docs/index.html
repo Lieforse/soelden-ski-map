@@ -87,6 +87,8 @@
 
 <dialog id="info" data-title="About this map">
   <div id="lang" class="seg" role="group" aria-label="Language, мова"><button data-lang="en">English</button><button data-lang="uk">Українська</button></div>
+  <h2>What the map shows</h2>
+  <ul id="legend"></ul>
   <h2>Offline</h2>
   <p id="offline">Checking…</p>
   <p id="iosHint" data-t="ios" hidden>On iPhone, tap Share, then “Add to Home Screen”, and open the map from that icon once while online. Safari and the icon keep separate storage.</p>
@@ -96,7 +98,7 @@
   <button id="share" hidden>Share my position</button><p id="shareLink" class="small"></p>
   <h2>Open and closed</h2>
   <p id="liveInfo"></p>
-  <div id="liveAbout"><p data-t="status">With signal, the app reads the status behind the resort’s own <a href="https://winter.intermaps.com/soelden">interactive map</a> when you open it and every 5 minutes while it is on screen. Without signal it keeps the last one from today. Closed lifts and runs are thin grey dots with a crossed-out grey label, and routes avoid them. A thin pale line with a white label is open, but no open lift or run leads to it. Tap a run to see the lifts to its top, marked in yellow. A question mark after a number means the resort does not list it, so its status is unknown.</p>
+  <div id="liveAbout"><p data-t="status">With signal, the app reads the status behind the resort’s own <a href="https://winter.intermaps.com/soelden">interactive map</a> when you open it and every 5 minutes while it is on screen. Without signal it keeps the last one from today. Routes avoid what is closed.</p>
   <p data-t="marks">The status is for the day: a lift can still be listed as open after its last ride. If you see something different on the mountain, change it on its card. Your mark wins, and resets the next day. Links and a few runs are not on the resort’s list, so their status is unknown.</p></div>
   <h2>Must-see tour</h2>
   <p data-t="tour">Tour visits the James Bond film places, the three BIG3 platforms and the runs the resort calls must-do, in the order that fits the most into your day. It counts lift opening and closing times, visits and the last entry at 007 Elements, and ends in the village by 16:30, which is our own limit. Visit times other than 007 Elements are our own guess.</p>
