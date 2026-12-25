@@ -55,6 +55,7 @@ Look at the screenshots in `build/shots/` too. A passing run once missed a butto
 - It is undocumented and sometimes answers with nothing. A failed read keeps the last status from today.
 - Do not move this to a GitHub job: the feed's `robots.txt` asks automated clients to stay out of that path, and soelden.com itself sends no cross-site permission, so phones cannot read that page.
 - The owner chose: routes avoid closed lifts and runs by themselves, and the user's own mark wins for the day. Never show a guessed status; unlisted means unknown.
+- Closed is drawn thin, dotted and grey with a struck-through hollow label, under everything open. The owner asked for a difference that needs no second look: keep closed things free of run and lift colours. A label with `?` is not on the resort's list.
 - What `lastUpdate` in the feed means is not known, so the app shows it next to the time of its own check.
 - Tests use `tests/feed.json`, a saved copy, and block the real feed.
 

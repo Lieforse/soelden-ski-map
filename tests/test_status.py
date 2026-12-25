@@ -18,6 +18,12 @@ with sync_playwright() as p:
     assert not shut('C30') and shut('C31') and not shut('11') and shut('13')
     clash=pg.evaluate("(()=>{const a=document.getElementById('live').getBoundingClientRect();return ['openRoute','gps','credit'].filter(i=>{const b=document.getElementById(i).getBoundingClientRect();return a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom})})()");assert not clash,clash
     pg.screenshot(path=str(SHOTS/f'status_{W}_map.png'))
+    # closed things carry no run or lift colour, and lists show them grey
+    ink='''()=>{const d=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data,hit={red:[213,32,42],purple:[106,43,176],blue:[0,103,197]},n={red:0,purple:0,blue:0};for(let i=0;i<d.length;i+=4)for(const k in hit)if(Math.abs(d[i]-hit[k][0])+Math.abs(d[i+1]-hit[k][1])+Math.abs(d[i+2]-hit[k][2])<12)n[k]++;return n}'''
+    some=pg.evaluate(ink);pg.evaluate("window.keep=[...closed];for(const l of lines)closed.add(l.key);redraw()");pg.wait_for_timeout(500);none=pg.evaluate(ink);pg.evaluate("closed.clear();keep.forEach(k=>closed.add(k));redraw()");pg.wait_for_timeout(300)
+    print('   colour pixels now',some,'with all closed',none);assert min(some.values())>200 and max(none.values())<20
+    pg.tap('#openSearch');pg.fill('#q','langegg');pg.wait_for_timeout(200);assert pg.locator('#results button.off .badge.off').count()==1;pg.fill('#q','giggijochbahn');pg.wait_for_timeout(200);assert pg.locator('#results .off').count()==0;pg.fill('#q','');pg.wait_for_timeout(200);pg.screenshot(path=str(SHOTS/f'status_{W}_list.png'));pg.tap('#search .close');pg.wait_for_timeout(400)
+    v=pg.evaluate("({...view})");pg.evaluate("goTo(46.968,10.985,14.3)");pg.wait_for_timeout(1300);pg.screenshot(path=str(SHOTS/f'status_{W}_near.png'));pg.evaluate("v=>{Object.assign(view,v);redraw()}",v);pg.wait_for_timeout(300)
     # your mark wins over the resort, survives a new check and a reload, and nothing moves when tapped
     J="[...document.querySelectorAll('#card .acts button')].map(b=>{const r=b.getBoundingClientRect();return [r.left,r.top,r.width].map(Math.round)}).join()"
     for n,first in (('C31',True),('C30',False),('7b',False)):

@@ -48,6 +48,7 @@ header>*{pointer-events:auto}
 .body{overflow:auto;overscroll-behavior:contain;padding:0 20px calc(20px + var(--sab));min-height:0}
 .low .body{overflow:hidden;touch-action:none}
 .badge{display:inline-grid;place-items:center;min-width:38px;height:38px;padding:0 8px;border-radius:19px;color:#fff;font-weight:700;font-size:15px;flex:none;background:var(--c);letter-spacing:-.01em}
+.badge.off{background:#f1f4f6;color:#66747d;box-shadow:inset 0 0 0 1.5px #8b989f;text-decoration:line-through}#results .off{color:#66747d}#results .off .strip{filter:grayscale(1);opacity:.5}
 .badge.sq{border-radius:10px;font-size:14px}.badge svg{width:20px;height:20px}
 .acts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.acts button{min-width:0;padding:0 4px;font-size:15px;white-space:nowrap}.acts [aria-pressed=true]{background:var(--red);color:#fff}
 .acts+p{margin-top:16px}

@@ -8,6 +8,7 @@ const START_POINTS = [['Giggijoch valley station (C30)', 'C30'], ['Gaislachkogl 
 const RELIEF = [[1208316.5, 5933959, 1218100.5, 5941297], [1218100.5, 5933959, 1227884.5, 5941297], [1208316.5, 5926621, 1218100.5, 5933959], [1218100.5, 5926621, 1227884.5, 5933959]];
 const COLOR = {b: '#0067c5', r: '#d5202a', k: '#15181b', s: '#d46200', u: '#5d6b74', L: '#6a2bb0', poi: '#0d7a55', stay: '#10202b', wc: '#48606f'};
 const LIFT = {gondola: 'Gondola', chair_lift: 'Chairlift', 't-bar': 'T-bar', platter: 'Button lift', rope_tow: 'Rope tow', magic_carpet: 'Moving carpet', funicular: 'Funicular'};
+const OFF = '#8b989f', OFF_TEXT = '#66747d';              // closed
 const BANDS = ['under 10%', '10–20%', '20–30%', '30–45%', 'over 45%'], BAND_COLOR = ['#9ccbe8', '#4b9bd1', '#f0a63a', '#d5522a', '#3a1420'];
 const FONT = '-apple-system,system-ui,Roboto,sans-serif';
 const $ = id => document.getElementById(id);
@@ -121,6 +122,7 @@ applyStatus();
 const clock = t => new Date(t).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
 const resortTime = () => (live.at.slice(0, 10) === new Date().toLocaleDateString('sv') ? '' : `${+live.at.slice(8, 10)}.${+live.at.slice(5, 7)}. `) + live.at.slice(11, 16);
 const hutLine = o => { const s = live?.huts?.[o.name]; return s ? `${s === 'open' ? 'Open' : 'Closed'} at ${clock(live.checked)}` : ''; };   // by the hour, so always with the time
+const unsure = k => !!live && !live.states[k] && !(k in marks);   // not on the resort's list: shown with a question mark
 const statusLine = k => (!live ? 'No resort status today' : live.states[k] ? `Resort, ${resortTime()}: ${live.states[k]}` : 'Not on the resort’s list') + (k in marks ? `. Your mark: ${marks[k] ? 'closed' : 'open'}` : '');
 
 // ---------- Filters ----------
@@ -151,15 +153,15 @@ function free(x, y, w, h) {
   if (boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) return false;
   boxes.push(b); return true;
 }
-function pill(s, x, y, color, square) {
+function pill(s, x, y, color, square, off) {
   ctx.font = `700 12px ${FONT}`;
   const w = Math.max(22, ctx.measureText(s).width + 11);
   if (!free(x, y, w + 3, 25)) return 0;
   ctx.beginPath(); ctx.roundRect(x - w / 2, y - 11, w, 22, square ? 5 : 11);
-  ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillText(s, x, y + .5);
+  ctx.fillStyle = off ? '#f1f4f6' : color; ctx.fill(); ctx.lineWidth = off ? 1.2 : 2; ctx.strokeStyle = off ? OFF : '#fff'; ctx.stroke(); ctx.fillStyle = off ? OFF_TEXT : '#fff'; ctx.fillText(s, x, y + .5);
+  if (off) ctx.fillRect(x - w / 2 + 4, y - .6, w - 8, 1.4);   // struck through
   return w;
 }
-function cross(x, y) { ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 4, y - 4); ctx.lineTo(x + 4, y + 4); ctx.moveTo(x + 4, y - 4); ctx.lineTo(x - 4, y + 4); ctx.lineWidth = 3; ctx.strokeStyle = '#d5202a'; ctx.stroke(); }
 function pin(p, letter) {
   const [x, y] = toScreen(...toWorldXY(p));
   ctx.beginPath(); ctx.arc(x, y - 22, 13, Math.PI * .8, Math.PI * .2); ctx.lineTo(x, y); ctx.closePath();
@@ -213,9 +215,13 @@ function draw() {
   ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(s, s); ctx.translate(-view.x, -view.y); ctx.lineJoin = ctx.lineCap = 'round';
   const rw = z < 13 ? 2.4 : z < 14 ? 3 : z < 15 ? 3.8 : 5, sel = lines.filter(l => l.key === selected);
   for (const l of sel) { ctx.strokeStyle = '#ffcf33'; ctx.lineWidth = (rw + 13) / s; ctx.stroke(l.path); }
-  for (const l of lines) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = '#fff'; ctx.lineWidth = (l.r.lift ? 4.5 : rw + 3) / s; ctx.stroke(l.path); }
-  for (const l of lines) if (!l.r.lift) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = COLOR[l.kind]; ctx.lineWidth = rw / s; ctx.setLineDash(l.kind === 's' || closed.has(l.key) ? [9 / s, 8 / s] : []); ctx.stroke(l.path); }
-  for (const l of lines) if (l.r.lift) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = COLOR.L; ctx.lineWidth = (z < 13.5 ? 1.5 : 2.2) / s; ctx.setLineDash(closed.has(l.key) ? [7 / s, 6 / s] : []); ctx.stroke(l.path); }
+  const off = l => closed.has(l.key), live1 = lines.filter(l => !off(l));
+  ctx.strokeStyle = OFF; ctx.setLineDash([3 / s, 5 / s]); ctx.lineWidth = 1.6 / s;            // closed: thin grey dots under everything that is open
+  for (const l of lines) if (off(l)) { ctx.globalAlpha = alpha(l); ctx.stroke(l.path); }
+  ctx.setLineDash([]);
+  for (const l of live1) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = '#fff'; ctx.lineWidth = (l.r.lift ? 4.5 : rw + 3) / s; ctx.stroke(l.path); }
+  for (const l of live1) if (!l.r.lift) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = COLOR[l.kind]; ctx.lineWidth = rw / s; ctx.setLineDash(l.kind === 's' ? [9 / s, 8 / s] : []); ctx.stroke(l.path); }
+  for (const l of live1) if (l.r.lift) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = COLOR.L; ctx.lineWidth = (z < 13.5 ? 1.5 : 2.2) / s; ctx.stroke(l.path); }
   ctx.setLineDash([]); ctx.globalAlpha = 1;
   if (route) {
     for (const st of plan.draw) { ctx.strokeStyle = '#10202b'; ctx.lineWidth = 12 / s; ctx.stroke(st.path); }
@@ -227,20 +233,19 @@ function draw() {
 
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; boxes = [];
   if (route) for (const st of plan.draw) if (!st.walk) arrows(st, st.color, 70 / s, 6);
-  for (const l of lines) if (l.r.lift && z >= 13.4 && l.len * s > 14) { ctx.globalAlpha = alpha(l); for (const p of [l.pts[0], l.pts[l.pts.length - 1]]) { const [x, y] = toScreen(p[0], p[1]); ctx.beginPath(); ctx.arc(x, y, z < 13 ? 3 : 4.5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = COLOR.L; ctx.stroke(); } }
+  for (const l of live1) if (l.r.lift && z >= 13.4 && l.len * s > 14) { ctx.globalAlpha = alpha(l); for (const p of [l.pts[0], l.pts[l.pts.length - 1]]) { const [x, y] = toScreen(p[0], p[1]); ctx.beginPath(); ctx.arc(x, y, z < 13 ? 3 : 4.5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = COLOR.L; ctx.stroke(); } }
   ctx.globalAlpha = 1;
-  if (z >= 14 && !route) for (const l of lines) if (on(l)) arrows(l, COLOR[l.kind], 90 / s, 5);
+  if (z >= 14 && !route) for (const l of live1) if (on(l)) arrows(l, COLOR[l.kind], 90 / s, 5);
   if (route) for (const st of plan.draw) if (st.label) { const [wx, wy] = at(st, st.len / 2), [x, y] = toScreen(wx, wy); pill(st.label, x, y, st.color, st.lift); }
   // Labels. The selected item goes first so it always wins the space.
-  const order = [...sel, ...lines.filter(l => l.r.lift), ...lines.filter(l => !l.r.lift)].filter(l => (l.label || closed.has(l.key)) && (on(l) || l.key === selected));
+  const order = [...sel, ...live1.filter(l => l.r.lift), ...live1.filter(l => !l.r.lift), ...lines.filter(off)].filter(l => l.label && (on(l) || l.key === selected));
   if (!dim) for (const l of order) {
     const px = l.len * s;
     if (px < (l.r.lift && z < 13.4 ? 60 : 34) && l.key !== selected) continue;
     for (let i = 0, n = Math.min(4, Math.max(1, Math.floor(px / 420))); i < n; i++) {
       const [wx, wy] = at(l, l.len * (i + .5) / n), [x, y] = toScreen(wx, wy);
-      const w = l.label ? pill(l.label.length > 14 ? l.label.slice(0, 13) + '…' : l.label, x, y, COLOR[l.kind], l.r.lift) : 1;
-      if (w && closed.has(l.key)) cross(x + w / 2 + 6, y - 8);
-      if (w && l.r.lift && z >= 14.2 && l.name && !i) { ctx.font = `600 13px ${FONT}`; const tw = ctx.measureText(l.name).width; if (free(x, y + 21, tw, 15)) haloText(l.name, x, y + 21, COLOR.L, `600 13px ${FONT}`); }
+      const w = pill((l.label.length > 14 ? l.label.slice(0, 13) + '…' : l.label) + (unsure(l.key) ? ' ?' : ''), x, y, COLOR[l.kind], l.r.lift, off(l));
+      if (w && l.r.lift && z >= 14.2 && l.name && !i) { ctx.font = `600 13px ${FONT}`; const tw = ctx.measureText(l.name).width; if (free(x, y + 21, tw, 15)) haloText(l.name, x, y + 21, off(l) ? OFF_TEXT : COLOR.L, `600 13px ${FONT}`); }
     }
   }
   if (z >= 14 || flt.what === 'poi') for (const p of pois) if (passes(p) || p.key === selected) {
@@ -397,7 +402,7 @@ const routeSheet = sheet($('route'), {onBack: () => closeRoute(), snaps: f => pl
 const fmt = m => m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km';
 const mins = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? m + ' min' : `${Math.floor(m / 60)} h ${m % 60} min`; };
 const title = o => o.poi ? o.name : o.lift ? o.name || o.label : /^\d/.test(o.label) ? 'Run ' + o.label : o.label === 'Gaislachalm' ? 'Gaislachalm ski routes' : o.label === 'Mini' ? 'Mini practice slope' : o.label || 'Unnumbered link';
-const badge = o => { const t = o.poi ? '' : o.lift ? o.label : /^\d/.test(o.label) ? o.label : ''; return `<span class="badge${o.lift ? ' sq' : ''}" style="--c:${COLOR[o.poi ? o.kind : o.lift ? 'L' : o.kind]}">${o.poi ? icon(o.kind === 'wc' ? 'wc' : o.hut ? 'hut' : 'food') : esc(t)}</span>`; };
+const badge = o => { const t = o.poi ? '' : o.lift ? o.label : /^\d/.test(o.label) ? o.label : ''; return `<span class="badge${o.lift ? ' sq' : ''}${closed.has(o.key) ? ' off' : ''}" style="--c:${COLOR[o.poi ? o.kind : o.lift ? 'L' : o.kind]}">${o.poi ? icon(o.kind === 'wc' ? 'wc' : o.hut ? 'hut' : 'food') : esc(t)}</span>`; };
 const liftMin = r => Math.max(1, Math.round(liftSeconds(r) / 60));
 function sub(o) {
   if (o.stay) return o.about + (o.other ? ` · also ${o.other}` : '');
@@ -443,6 +448,7 @@ function renderCard(o) {
 function cardStatus() {
   const b = document.querySelector('#card [data-act=closed]'); if (!b || !selected) return;
   const c = closed.has(selected); b.setAttribute('aria-pressed', c); b.textContent = c ? 'Closed today' : 'Mark closed';
+  document.querySelector('#cardHead .badge').classList.toggle('off', c);
   if ($('cardStatus')) $('cardStatus').textContent = statusLine(selected);
 }
 $('cardBody').onclick = e => {
@@ -470,7 +476,7 @@ function results() {
   all.sort((a, b) => exact(a) - exact(b) || rank(a) - rank(b) || (a.label || a.name).localeCompare(b.label || b.name, 'de', {numeric: true}));
   const quick = choosing && !q ? [...(choosing === 'to' ? [home ? `<li><button data-quick="home"><span class="badge" style="--c:#10202b">${icon('hut')}</span><span>Home<span>${esc(home.name)}</span></span></button></li>` : '', `<li><button data-quick="sethome"><span class="badge" style="--c:#48606f">${icon('hut')}</span><span>${home ? 'Change home' : 'Set your home'}<span>Your hotel, or the lift near it</span></span></button></li>`] : []), ...(choosing === 'from' && !HOSTED ? [`<li><button data-quick="gps">${`<span class="badge" style="--c:${COLOR.b}">${icon('loc')}</span>`}<span>My position</span></button></li>`] : []), `<li><button data-quick="tap"><span class="badge" style="--c:#10202b">${icon('tap')}</span><span>Tap a point on the map</span></button></li>`, ...START_POINTS.map(([n, l]) => `<li><button data-lift="${l}"><span class="badge sq" style="--c:${COLOR.L}">${l}</span><span>${n}</span></button></li>`)] : [];
   $('q').placeholder = choosing === 'home' ? 'Type your hotel’s name' : 'Run, lift, hut or hotel';
-  $('results').innerHTML = quick.join('') + (all.map(o => `<li><button data-key="${esc(o.key)}">${badge(o)}<span>${esc(title(o))}<span>${esc(sub(o))}${closed.has(o.key) ? ' · Closed today' : o.poi && hutLine(o) ? ' · ' + hutLine(o) : ''}</span></span>${o.h ? strip(o) : ''}</button></li>`).join('') || `<li><p>${choosing === 'home' ? 'Nothing matches. Try part of the name, or clear the search and tap your hotel on the map.' : 'Nothing matches. Try a run number like 13, or the name of a lift, hut or hotel.'}</p></li>`);
+  $('results').innerHTML = quick.join('') + (all.map(o => `<li><button data-key="${esc(o.key)}"${closed.has(o.key) ? ' class="off"' : ''}>${badge(o)}<span>${esc(title(o))}<span>${esc(sub(o))}${closed.has(o.key) ? ' · Closed today' : o.poi && hutLine(o) ? ' · ' + hutLine(o) : ''}</span></span>${o.h ? strip(o) : ''}</button></li>`).join('') || `<li><p>${choosing === 'home' ? 'Nothing matches. Try part of the name, or clear the search and tap your hotel on the map.' : 'Nothing matches. Try a run number like 13, or the name of a lift, hut or hotel.'}</p></li>`);
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', !q && b.dataset.tab === tab);
   $('filterNote').hidden = !!choosing || !!q || tab !== 'runs' || !filtering();
 }

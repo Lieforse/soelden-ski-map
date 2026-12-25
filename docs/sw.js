@@ -1,5 +1,5 @@
 // Raise VERSION whenever you change the app files.
-const VERSION = 'app-v10', KEEP = [VERSION];
+const VERSION = 'app-v11', KEEP = [VERSION];
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'router.js', 'guide.js', 'status.js', 'weather.js', 'times.js', 'terrain-0.jpg', 'terrain-1.jpg', 'terrain-2.jpg', 'terrain-3.jpg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('app-') && !KEEP.includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())));
