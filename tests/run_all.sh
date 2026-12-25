@@ -9,7 +9,8 @@ go route node tests/route.test.cjs
 go status_match node tests/status.test.cjs
 go weather_match node tests/weather.test.cjs
 go home_match node tests/home.test.cjs
-for t in offline_gps gestures filter_pills closed_and_panels reach status desktop weather extras hotels; do go $t "$PY" tests/test_$t.py; done
+go tour_match node tests/tour.test.cjs
+for t in offline_gps gestures filter_pills closed_and_panels reach status desktop weather extras hotels tour; do go $t "$PY" tests/test_$t.py; done
 for w in 360 390 430; do go controls_$w "$PY" tests/test_controls.py $w; done
 bad=0
 for i in "${!pids[@]}"; do if wait "${pids[$i]}"; then echo "ok    ${names[$i]}"; else echo "FAIL  ${names[$i]}"; tail -15 "$L/${names[$i]}.log"; bad=1; fi; done

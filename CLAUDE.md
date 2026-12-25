@@ -19,14 +19,14 @@ Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working a
 
 ## Layout
 - `docs/`: the site, served by GitHub Pages from `/docs`. Static, no build, no dependencies, relative paths.
-  - `data.js` generated, do not edit by hand. `router.js`, `guide.js`, `status.js`, `weather.js` and `times.js` have no DOM and run in Node. `app.js` is the canvas map, panels, search, filters, planner and GPS. `sw.js` is the offline cache.
+  - `data.js` generated, do not edit by hand. `router.js`, `guide.js`, `status.js`, `weather.js`, `times.js` and `tour.js` have no DOM and run in Node. `app.js` is the canvas map, panels, search, filters, planner and GPS. `sw.js` is the offline cache.
 - `data-src/`: source of `data.js` and the terrain images.
 - `scripts/`: `build-data.mjs`, `fetch-data.mjs`, `style-terrain.py`, `build-artifact.py`, `print-guide.cjs`.
 - `tests/`
 
 ## Rules when changing things
 - **Raise `VERSION` in `docs/sw.js` after any change in `docs/`**, or phones keep the old copy. New files also go in its `SHELL` list.
-- The scripts are plain globals loaded in order: data, router, guide, status, times, weather, app. No modules or bundler.
+- The scripts are plain globals loaded in order: data, router, guide, status, times, tour, weather, app. No modules or bundler.
 - UI buttons are dark and neutral. Blue, red, black, orange and purple are for runs and lifts only (the GPS dot is the one exception).
 - Build pill and button rows once and only change `aria-pressed`. Rebuilding them caused the scroll jumps.
 - One bottom panel at a time (`sheet()` in `app.js`).
@@ -74,6 +74,13 @@ Look at the screenshots in `build/shots/` too. A passing run once missed a butto
 - `times.js` holds lift times read by hand from soelden.com on 25 Dec 2026, since phones cannot read that page. **They change during the season: read them again and update `TIMES_READ` too.** A lift without a time counts as not running.
 - Home is a point the owner picks (hotel or lift), kept only in `localStorage`. The app takes off 10 minutes because route times are estimates.
 - Only lifts have closing times here. When runs close is not known.
+
+## Must-see tour
+- `STOPS` in `tour.js`: film places, BIG3 platforms and must-do runs, each with its source. soelden.com calls run 31 the World Cup slope and says the car chase is seen from run 30. Positions are from OpenStreetMap; the glacier tunnel marker is its Tiefenbach end.
+- `planTour` tries every order: most stops first, then the earliest finish. It counts opening and closing times, last entry at 007 Elements, visits, and is down by 16:30 (`DAY_END`, our own limit). Only the 007 Elements visit (1.5 h) and the Schwarze Schneid walk are from the resort; other visit times are guesses and the app says so.
+- "Longest run" ways are 12.2, 9.3 and 5.3 km on our map. The resort gives about 15 and 10 km for the first two.
+- A plan for later than today ignores today's closures.
+- Area names on the map are `AREAS` in `app.js`: village positions from OpenStreetMap, glacier names at the middle of the OSM glaciers. Gaislachkogl is moved slightly south to keep its markers free.
 
 ## Hotels
 - `data-src/stays.txt`: 340 hotels, guest houses and apartments from OpenStreetMap, 25 Dec 2026. Refresh with `node scripts/fetch-stays.mjs`, then `build-data.mjs`. They show in search only, never as dots on the map or in the Food list.

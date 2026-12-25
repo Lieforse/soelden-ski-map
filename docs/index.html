@@ -30,6 +30,7 @@
 <div id="fabs">
   <div class="zoom"><button id="in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div>
   <button id="gps" aria-label="Show my position" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3 5 20l7-4 7 4z"/></svg></button>
+  <button id="openTour"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.500 9.700l5.900-.8z"/></svg>Tour</button>
   <button id="openRoute"><svg viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>Route</button>
 </div>
 
@@ -41,11 +42,27 @@
 <section id="route" class="sheet" aria-label="Route" hidden>
   <div class="grab"><div class="head"><h2 id="routeTitle"></h2></div><button id="closeRoute" class="round" aria-label="End route"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="body">
+    <div id="tourBar" hidden><p id="tourNow"></p><button id="tourNext" class="primary"></button></div>
     <div class="ends"><div><button id="fromBtn"></button><button id="toBtn"></button></div><button id="swap" class="round" aria-label="Swap start and destination"><svg viewBox="0 0 24 24"><path d="M8 4v16m0 0-4-4m4 4 4-4M16 20V4m0 0-4 4m4-4 4 4"/></svg></button></div>
     <h3>Hardest run allowed</h3>
     <div id="levels" class="seg" role="group" aria-label="Hardest run allowed"><button data-l="0"><i style="background:#0067c5"></i>Blue</button><button data-l="1"><i style="background:#d5202a"></i>Red</button><button data-l="2"><i style="background:#15181b"></i>Black</button><button data-l="3"><i style="background:#d46200"></i>Ski route</button></div>
     <button id="boardBtn" aria-pressed="false">Snowboard: avoid long flats</button>
     <div id="routeBody"></div>
+  </div>
+</section>
+
+<section id="tour" class="sheet" aria-label="Must-see tour" hidden>
+  <div class="grab"><div class="head"><h2 id="tourTitle"></h2></div><button id="closeTour" class="round" aria-label="Close tour"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="body">
+    <button id="tourGo" class="primary">Start the tour</button>
+    <div id="tourTabs" class="seg"><button data-tab="plan" aria-pressed="true">Plan</button><button data-tab="stops" aria-pressed="false">Choose stops</button></div>
+    <div id="tourPlan">
+      <div id="tourEnds"><label><span>Leave at</span><input id="tourTime" type="time" min="08:00" max="16:00"></label><button id="tourHome"></button></div>
+      <h3>Hardest run allowed</h3>
+      <div id="tourLevels" class="seg" role="group" aria-label="Hardest run allowed"></div>
+      <div id="tourBody"></div>
+    </div>
+    <ul id="tourStops" hidden></ul>
   </div>
 </section>
 
@@ -85,6 +102,8 @@
   <p id="liveInfo"></p>
   <div id="liveAbout"><p>With signal, the app reads the status behind the resort’s own <a href="https://winter.intermaps.com/soelden">interactive map</a> when you open it and every 5 minutes while it is on screen. Without signal it keeps the last one from today. Closed lifts and runs are thin grey dots with a crossed-out grey label, and routes avoid them. A question mark after a number means the resort does not list it, so its status is unknown.</p>
   <p>The status is for the day: a lift can still be listed as open after its last ride. If you see something different on the mountain, change it on its card. Your mark wins, and resets the next day. Links and a few runs are not on the resort’s list, so their status is unknown.</p></div>
+  <h2>Must-see tour</h2>
+  <p>Tour visits the James Bond film places, the three BIG3 platforms and the runs the resort calls must-do, in the order that fits the most into your day. It counts lift opening and closing times, visits and the last entry at 007 Elements, and ends in the village by 16:30, which is our own limit. Visit times other than 007 Elements are our own guess.</p>
   <h2>Way home</h2>
   <p>In Route, choose a destination and set your home: your hotel, or the lift near it. It stays on this phone. The app then works out when to leave to catch every lift. It can only warn you while it is open with your position on, not from your pocket.</p>
   <h2>What it can’t know</h2>
@@ -102,6 +121,7 @@
 <script src="guide.js"></script>
 <script src="status.js"></script>
 <script src="times.js"></script>
+<script src="tour.js"></script>
 <script src="weather.js"></script>
 <script src="app.js"></script>
 </body>

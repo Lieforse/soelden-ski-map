@@ -28,7 +28,7 @@ header>*{pointer-events:auto}
 #toast.on{opacity:1;transform:none}
 .routing #quick{display:none}
 
-#fabs{position:fixed;right:12px;bottom:calc(16px + var(--sab));display:grid;gap:10px;justify-items:end;transition:transform .42s var(--spring),opacity .2s;pointer-events:none}
+#fabs{position:fixed;right:12px;bottom:calc(34px + var(--sab));display:grid;gap:10px;justify-items:end;transition:transform .42s var(--spring),opacity .2s;pointer-events:none}
 #fabs>*{pointer-events:auto;box-shadow:var(--shadow);background:var(--glass)}
 #fabs.away{opacity:0}#fabs.away>*{pointer-events:none}
 .zoom{border-radius:26px;display:grid;overflow:hidden}.zoom button{background:none;border-radius:0;width:52px;display:grid;place-items:center;padding:0}.zoom button+button{border-top:1px solid var(--line)}
@@ -59,7 +59,7 @@ header>*{pointer-events:auto}
 .ends{display:flex;gap:10px;align-items:center}.ends>div{flex:1;min-width:0;background:var(--fill);border-radius:16px;position:relative}.ends div button{display:block;width:100%;background:none;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;padding-left:42px;position:relative}.ends div button+button{border-top:1px solid #d6e0e6;border-radius:0 0 16px 16px}
 .ends div button::before{content:"A";position:absolute;left:12px;top:50%;margin-top:-10px;width:20px;height:20px;line-height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;font-weight:700;text-align:center}.ends #toBtn::before{content:"B"}
 .seg{display:flex;background:var(--fill);border-radius:16px;padding:4px;flex:none}.seg button{flex:1;min-width:0;min-height:44px;padding:0 4px;font-size:15px;background:none;border-radius:12px;color:var(--soft);display:flex;align-items:center;justify-content:center;gap:7px}.seg [aria-pressed=true]{background:var(--paper);box-shadow:0 1px 4px #0f1f2b2b;color:var(--ink)}
-.seg{margin-top:10px}#jump:not([hidden])+.seg{margin-top:0}#levels{margin-top:0}#levels button{white-space:nowrap;font-size:14.5px;gap:6px;padding:0}
+.seg{margin-top:10px}#jump:not([hidden])+.seg{margin-top:0}#levels,#tourLevels{margin-top:0}#levels button,#tourLevels button{white-space:nowrap;font-size:14.5px;gap:6px;padding:0}
 .seg i{width:10px;height:10px;border-radius:50%;flex:none}
 h3{font-size:14px;font-weight:600;color:var(--soft);margin:18px 0 8px}
 .prof{position:relative;margin:18px 0 10px;padding-right:58px}.prof svg{width:100%;height:60px;overflow:visible}.prof polyline{fill:none;stroke-width:5;vector-effect:non-scaling-stroke}.prof span{position:absolute;right:0;top:-6px;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}.prof span:last-child{top:auto;bottom:-4px}
@@ -82,6 +82,11 @@ input{width:100%;height:52px;border:0;border-radius:16px;padding:0 16px;backgrou
 #results{list-style:none;margin:6px -18px 0;padding:0 18px;overflow:auto;flex:1;overscroll-behavior:contain}
 #results li{content-visibility:auto;contain-intrinsic-size:auto 64px}#results .badge+span{flex:1;min-width:0}#results button{width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:10px 0;border-radius:12px;background:none;min-height:62px}#results button:active{background:var(--fill);transform:none}#results .badge{min-width:46px}#results span span{display:block;font-weight:400;font-size:14px;color:var(--soft)}
 #weather{overflow:auto;overscroll-behavior:contain}#weather table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}#weather th{font-size:13px;font-weight:500;color:var(--soft)}#weather th,#weather td{text-align:right;padding:7px 0 7px 8px;border-bottom:1px solid var(--line)}#weather td{font-weight:600}#weather :is(th,td):first-child{text-align:left;padding-left:0}#weather td span{display:block;font-size:13px;font-weight:400;color:var(--soft)}
+#fabs #openTour{border-radius:26px;min-height:52px;padding:0 20px 0 16px;display:flex;align-items:center;gap:8px;font-size:16px}#openTour{transition:opacity .2s}.routing #openTour,.carded #openTour{opacity:0;visibility:hidden;pointer-events:none!important}
+#tour{height:calc(88% - var(--sat))}#tourGo,#tourNext{width:100%;min-height:54px;font-size:17px}#tourEnds{display:grid;gap:8px;margin-top:12px}#tourEnds label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;min-height:48px;font-weight:600;background:var(--fill);border-radius:16px}#tourEnds span{white-space:nowrap}#tourTime{font:inherit;font-size:17px;border:0;background:none;color:inherit;min-height:44px;text-align:right;flex:none;width:auto;padding:0;margin:0}#tourHome{min-height:48px;font-size:15px;padding:0 16px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tour ol,#tourStops{list-style:none;margin:8px 0 0;padding:0}#tour ol li{display:flex;gap:14px;align-items:center;padding:10px 0;font-weight:600}#tour li .badge{min-width:46px;font-size:14px;padding:0 4px}#tour li .badge+span{flex:1;min-width:0}#tour li span span{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-top:2px}
+#tourStops button{width:100%;display:flex;gap:14px;align-items:center;text-align:left;background:none;padding:10px 0;min-height:62px;border-radius:12px}#tourStops b{flex:none;width:44px;text-align:right;font-size:14px}#tourStops [aria-pressed=false]{color:var(--soft)}#tourStops [aria-pressed=false] .badge{background:#f1f4f6;color:#66747d;box-shadow:inset 0 0 0 1.5px #8b989f}
+#tourBar{margin-bottom:14px}#tourNow{margin:0 0 10px;font-weight:600}#tourNow span{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-top:3px}
 #boardBtn{width:100%;margin-top:8px;min-height:44px;font-size:15px}#boardBtn[aria-pressed=true]{background:var(--ink);color:#fff}#share{margin-top:10px}#shareLink{word-break:break-all}
 #info ul{padding-left:18px}#info li{margin:4px 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after,dialog::backdrop{animation:none!important;transition:none!important}}
@@ -90,7 +95,7 @@ input,#info p,#info li{-webkit-user-select:text;user-select:text}
 /* Desktop: a column of panels on the left, the map beside it. app.js has the same query (WIDE). */
 @media (min-width:900px) and (min-height:600px){
 header{max-width:none;justify-items:start}.top,#toast{width:420px;box-sizing:border-box}#toast{width:auto;max-width:420px}#quick{max-width:100%}
-.sheet{left:12px;right:auto;width:420px;bottom:12px;max-height:calc(100% - 90px);border-radius:26px}.sheet::after{display:none}#route{height:calc(100% - 90px)}
+.sheet{left:12px;right:auto;width:420px;bottom:12px;max-height:calc(100% - 90px);border-radius:26px}.sheet::after{display:none}#route,#tour{height:calc(100% - 90px)}
 dialog{width:420px;margin:auto auto 12px 12px;height:calc(100% - 24px);border-radius:26px}.short{height:fit-content}
 #live{left:auto;right:176px;bottom:32px}#credit{left:auto;right:176px;bottom:8px}
 .carded #quick{display:none}
