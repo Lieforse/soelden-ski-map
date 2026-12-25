@@ -26,13 +26,6 @@ const sum = a => a.reduce((x, y) => x + y, 0);
 
 // A run is mapped in pieces. Join each piece to the ones that carry on from its end, so a flat across the join counts as one.
 const chains = (r, rows, seen = [r]) => { const e = r.pts.at(-1), next = rows.filter(q => !seen.includes(q) && q.pts[0].x === e.x && q.pts[0].y === e.y); return next.length ? next.flatMap(q => chains(q, rows, [...seen, q]).map(c => [...r.pts, ...c.slice(1)])) : [r.pts]; };
-function longestFlat(pts) {                              // metres in a row where every 50 m falls less than 4 m (8%)
-  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
-  const z = d => { let i = 1; while (i < cum.length - 1 && cum[i] < d) i++; return pts[i - 1].z + (pts[i].z - pts[i - 1].z) * (d - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); };
-  let best = 0, from = null;
-  for (let x = 0; x + 50 <= cum.at(-1); x += 10) if (z(x) - z(x + 50) < 4) { from ??= x; best = Math.max(best, x + 50 - from); } else from = null;
-  return best;
-}
 function measure(rows) {                                // for links without a number
   const h = [0, 0, 0, 0, 0]; let len = 0, top = 0, low = 9999, max = 0;
   for (const r of rows) {

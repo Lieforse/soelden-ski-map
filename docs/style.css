@@ -81,6 +81,7 @@ input{width:100%;height:52px;border:0;border-radius:16px;padding:0 16px;backgrou
 #results{list-style:none;margin:6px -18px 0;padding:0 18px;overflow:auto;flex:1;overscroll-behavior:contain}
 #results li{content-visibility:auto;contain-intrinsic-size:auto 64px}#results .badge+span{flex:1;min-width:0}#results button{width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:10px 0;border-radius:12px;background:none;min-height:62px}#results button:active{background:var(--fill);transform:none}#results .badge{min-width:46px}#results span span{display:block;font-weight:400;font-size:14px;color:var(--soft)}
 #weather{overflow:auto;overscroll-behavior:contain}#weather table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}#weather th{font-size:13px;font-weight:500;color:var(--soft)}#weather th,#weather td{text-align:right;padding:7px 0 7px 8px;border-bottom:1px solid var(--line)}#weather td{font-weight:600}#weather :is(th,td):first-child{text-align:left;padding-left:0}#weather td span{display:block;font-size:13px;font-weight:400;color:var(--soft)}
+#boardBtn{width:100%;margin-top:8px;min-height:44px;font-size:15px}#boardBtn[aria-pressed=true]{background:var(--ink);color:#fff}#share{margin-top:10px}#shareLink{word-break:break-all}
 #info ul{padding-left:18px}#info li{margin:4px 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after,dialog::backdrop{animation:none!important;transition:none!important}}
 @media (pointer:coarse){.zoom{display:none}}

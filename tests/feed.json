@@ -626,5 +626,189 @@
 "title": "Piste Nr. 19"
 }
 }
+],
+"pois": {
+"202": [
+{
+"status": "closed",
+"popup": {
+"title": "Alpine guesthouse Sonneck"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Bergzauber"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Bubis Schi- & Almhütte"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Eugen's Obstlerhütte"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Falcon Marktrestaurant"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Gampe Alm"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Gampe Thaya"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Heidealm"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Hotel Silbertal"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Hühnersteign"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "ice Q Gourmetrestaurant at 3048 m"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Löple Alm"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Snow Beach Tiefenbach"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Tiefenbach Gletscher Restaurant"
+}
+},
+{
+"status": "open",
+"popup": {
+"title": "Alpine guesthouse Gaislach Alm"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Falcon A-la-Carte Restaurant"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Gletschertisch Bedienungsrestaurant mit Cafè-Lounge"
+}
+},
+{
+"status": "open",
+"popup": {
+"title": "Panorama Alm"
+}
+},
+{
+"status": "open",
+"popup": {
+"title": "Restaurant & Apres Ski Philipp"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Restaurant Schwarzkogl"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Rettenbach Market Restaurant"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Rotkogelhütte"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Salomon Station"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Selfservice Restaurant Giggijoch"
+}
+},
+{
+"status": "open",
+"popup": {
+"title": "s'Finale"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Sonnblick"
+}
+},
+{
+"status": "open",
+"popup": {
+"title": "s'Pfandl"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "s`Stabele Bar"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Stabele Alm"
+}
+},
+{
+"status": "closed",
+"popup": {
+"title": "Wirtshaus Giggijoch"
+}
+}
 ]
+}
 }

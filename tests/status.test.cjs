@@ -20,3 +20,7 @@ for (const [n, s] of Object.entries({C30: 'open', C38: 'open', C31: 'closed', 'I
 ({by} = run(set(feed(), '10EUB Giggijoch', 'preparing'))); assert.equal(by('C30'), '');
 const none = [...guide.values()].filter(g => (g.label || /Innerwald/.test(g.name)) && !r.states[g.key]).map(g => g.label);
 console.log('without a status:', none.join(', ')); assert.deepEqual([...new Set(none)].sort(), ['35', '7b', 'Abfahrt zur Pension Waldesruh', 'Funslope', 'Mini']);
+// Huts: every name in the table exists on the map and in the feed
+const {HUTS, PLACES_DATA} = new Function(src + ';return {HUTS, PLACES_DATA}')(), titles = feed().pois[202].map(o => o.popup.title.trim());
+for (const [name, list] of Object.entries(HUTS)) { assert(PLACES_DATA.split('\n').some(l => 'FH'.includes(l[0]) && l.split('|')[1] === name), name); for (const t of list) assert(titles.includes(t), t); }
+assert.equal(r.huts.Gaislachalm, 'open'); assert.equal(r.huts['Rotkogelhütte'], 'closed'); assert.equal(Object.keys(r.huts).length, Object.keys(HUTS).length); console.log('huts:', Object.keys(HUTS).length);

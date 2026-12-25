@@ -19,14 +19,14 @@ Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working a
 
 ## Layout
 - `docs/`: the site, served by GitHub Pages from `/docs`. Static, no build, no dependencies, relative paths.
-  - `data.js` generated, do not edit by hand. `router.js`, `guide.js`, `status.js` and `weather.js` have no DOM and run in Node. `app.js` is the canvas map, panels, search, filters, planner and GPS. `sw.js` is the offline cache.
+  - `data.js` generated, do not edit by hand. `router.js`, `guide.js`, `status.js`, `weather.js` and `times.js` have no DOM and run in Node. `app.js` is the canvas map, panels, search, filters, planner and GPS. `sw.js` is the offline cache.
 - `data-src/`: source of `data.js` and the terrain images.
 - `scripts/`: `build-data.mjs`, `fetch-data.mjs`, `style-terrain.py`, `build-artifact.py`, `print-guide.cjs`.
 - `tests/`
 
 ## Rules when changing things
 - **Raise `VERSION` in `docs/sw.js` after any change in `docs/`**, or phones keep the old copy. New files also go in its `SHELL` list.
-- The scripts are plain globals loaded in order: data, router, guide, status, weather, app. No modules or bundler.
+- The scripts are plain globals loaded in order: data, router, guide, status, times, weather, app. No modules or bundler.
 - UI buttons are dark and neutral. Blue, red, black, orange and purple are for runs and lifts only (the GPS dot is the one exception).
 - Build pill and button rows once and only change `aria-pressed`. Rebuilding them caused the scroll jumps.
 - One bottom panel at a time (`sheet()` in `app.js`).
@@ -66,6 +66,19 @@ Look at the screenshots in `build/shots/` too. A passing run once missed a butto
 
 ## Snowboard filter
 - Tag `board` in `guide.js`: groomed blue, red or black, 600 m or longer, no flat over 100 m (under 8%), under 15% of its length below 10%. The 8% comes from a ski area slope guide (Summit Daily: 0 to 8% is too flat for skiing); the 100 m is our own choice. Map points are about 50 m apart, so flats are good to about 50 m.
+
+- The route switch uses `flatZones` in `router.js`: each metre of a long flat counts as 1.5 s more. Over 1,800 test routes the longest flat got shorter on 630 and never longer.
+
+## Way home
+- `times.js` holds lift times read by hand from soelden.com on 25 Dec 2026, since phones cannot read that page. **They change during the season: read them again and update `TIMES_READ` too.** A lift without a time counts as not running.
+- Home is a point the owner picks (hotel or lift), kept only in `localStorage`. The app takes off 10 minutes because route times are estimates.
+- Only lifts have closing times here. When runs close is not known.
+
+## Huts
+- `HUTS` in `status.js` matches 23 places to the feed by name and the resort's coordinates. Hotel Silbertal, Philipp, Salomon Station, Snow Beach, Gletschertisch and the Giggijoch self-service had no clear match and are left out. Hut status is for that moment, so it is always shown with the time.
+
+## Decided against
+- A day log: browsers give no GPS to a page that is not on screen, so it could not record from a pocket. The owner chose to skip it.
 
 ## Desktop
 - From 900 px wide and 600 px high, panels are a column on the left. The query is in both `style.css` and `app.js` (`WIDE`): change them together.

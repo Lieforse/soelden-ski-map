@@ -114,6 +114,7 @@ function applyStatus() {
 applyStatus();
 const clock = t => new Date(t).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
 const resortTime = () => (live.at.slice(0, 10) === new Date().toLocaleDateString('sv') ? '' : `${+live.at.slice(8, 10)}.${+live.at.slice(5, 7)}. `) + live.at.slice(11, 16);
+const hutLine = o => { const s = live?.huts?.[o.name]; return s ? `${s === 'open' ? 'Open' : 'Closed'} at ${clock(live.checked)}` : ''; };   // by the hour, so always with the time
 const statusLine = k => (!live ? 'No resort status today' : live.states[k] ? `Resort, ${resortTime()}: ${live.states[k]}` : 'Not on the resort’s list') + (k in marks ? `. Your mark: ${marks[k] ? 'closed' : 'open'}` : '');
 
 // ---------- Filters ----------
@@ -321,7 +322,7 @@ function tap(px, py) {
   if (picking) {
     const which = picking; picking = null; toast('');
     const p = pois.find(q => Math.hypot(q.x - x, q.y - y) * s < 18), l = nearest(x, y, 26 / s);
-    plan[which] = p ? endpoint(p.key, which) : {...toMetres(x, y), name: l ? 'Point near ' + title(guide.get(l.key)).replace(/^Run/, 'run') : 'Point on the map'};
+    setPlace(which, p ? endpoint(p.key, which) : {...toMetres(x, y), name: which === 'home' ? 'your hotel' : l ? 'Point near ' + title(guide.get(l.key)).replace(/^Run/, 'run') : 'Point on the map'});
     openRoute(); return;
   }
   if (view.z >= 14 || flt.what === 'poi') for (const p of pois) if (passes(p) && Math.hypot(p.x - x, p.y - y) * s < 18) return select(p.key);
@@ -425,9 +426,10 @@ function renderCard(o) {
     h += `<p>${esc(o.text)}</p>` + (o.tags.length ? `<p class="tags">${o.tags.map(t => `<span>${TAGS[t][0]}</span>`).join('')}</p>` : '') +
       `<dl class="facts"><div><dt>All sections</dt><dd>${fmt(o.len)}</dd></div><div><dt>Top</dt><dd>${o.top} m</dd></div><div><dt>Bottom</dt><dd>${o.low} m</dd></div><div><dt>Steepest</dt><dd>${o.max}%</dd></div></dl>` +
       `<div class="bands" role="img" aria-label="${o.h.map((v, i) => Math.round(v / tot * 100) + '% of the run is ' + BANDS[i]).join(', ')}">${o.h.map((v, i) => v / tot > .02 ? `<i style="flex:${v};background:${BAND_COLOR[i]}"></i>` : '').join('')}</div><p class="small key">${o.h.map((v, i) => v / tot > .02 ? `<span><i style="background:${BAND_COLOR[i]}"></i>${BANDS[i]}</span>` : '').join('')}</p>` +
+      (o.kind === 's' && !HOSTED ? `<p class="small warn">${avalancheLine()}</p>` : '') +
       (n ? `<p class="small">${esc(n[0])}${n[1] ? ` (${esc(n[1])})` : ''}</p>` : '') + (o.check ? `<p class="small warn">${esc(o.check)}</p>` : '');
   }
-  h = `<div class="acts"><button class="primary" data-act="to">Route here</button><button data-act="from">Start here</button>${o.poi ? '' : `<button data-act="closed" aria-pressed="${closed.has(o.key)}">${closed.has(o.key) ? 'Closed today' : 'Mark closed'}</button>`}</div>${o.poi || HOSTED ? '' : `<p id="cardStatus" class="small">${statusLine(o.key)}</p>`}` + h;
+  h = `<div class="acts"><button class="primary" data-act="to">Route here</button><button data-act="from">Start here</button>${o.poi ? '' : `<button data-act="closed" aria-pressed="${closed.has(o.key)}">${closed.has(o.key) ? 'Closed today' : 'Mark closed'}</button>`}</div>${o.poi && o.kind !== 'wc' && !HOSTED ? `<p class="small">${hutLine(o) ? hutLine(o) + ', when last checked' : 'Opening hours unknown: not on the resort’s list, or not loaded today'}</p>` : ''}${o.poi || HOSTED ? '' : `<p id="cardStatus" class="small">${statusLine(o.key)}</p>`}` + h;
   $('cardBody').innerHTML = h;
 }
 // Status changed while a card is open: change the words, keep the buttons where they are
@@ -459,8 +461,8 @@ function results() {
   const all = [...guide.values()].filter(g => (g.label || g.name) && !(choosing && g.lift && small(g.row))).concat(pois).filter(o => q ? plain(`${o.label || ''} ${o.name || ''} ${title(o)}`).includes(q) : inTab(o) && (choosing || tab !== 'runs' || passes(o)));
   const rank = o => o.poi ? 2 : o.lift ? 1 : 0, exact = o => q && plain(o.label || '') === q ? 0 : 1;
   all.sort((a, b) => exact(a) - exact(b) || rank(a) - rank(b) || (a.label || a.name).localeCompare(b.label || b.name, 'de', {numeric: true}));
-  const quick = choosing && !q ? [...(choosing === 'from' && !HOSTED ? [`<li><button data-quick="gps">${`<span class="badge" style="--c:${COLOR.b}">${icon('loc')}</span>`}<span>My position</span></button></li>`] : []), `<li><button data-quick="tap"><span class="badge" style="--c:#10202b">${icon('tap')}</span><span>Tap a point on the map</span></button></li>`, ...START_POINTS.map(([n, l]) => `<li><button data-lift="${l}"><span class="badge sq" style="--c:${COLOR.L}">${l}</span><span>${n}</span></button></li>`)] : [];
-  $('results').innerHTML = quick.join('') + (all.map(o => `<li><button data-key="${esc(o.key)}">${badge(o)}<span>${esc(title(o))}<span>${esc(sub(o))}${closed.has(o.key) ? ' · Closed today' : ''}</span></span>${o.h ? strip(o) : ''}</button></li>`).join('') || '<li><p>Nothing matches. Try a run number like 13, or a lift name.</p></li>');
+  const quick = choosing && !q ? [...(choosing === 'to' ? [home ? `<li><button data-quick="home"><span class="badge" style="--c:#10202b">${icon('hut')}</span><span>Home<span>${esc(home.name)}</span></span></button></li>` : '', `<li><button data-quick="sethome"><span class="badge" style="--c:#48606f">${icon('hut')}</span><span>${home ? 'Change home' : 'Set your home'}<span>Your hotel, or the lift near it</span></span></button></li>`] : []), ...(choosing === 'from' && !HOSTED ? [`<li><button data-quick="gps">${`<span class="badge" style="--c:${COLOR.b}">${icon('loc')}</span>`}<span>My position</span></button></li>`] : []), `<li><button data-quick="tap"><span class="badge" style="--c:#10202b">${icon('tap')}</span><span>Tap a point on the map</span></button></li>`, ...START_POINTS.map(([n, l]) => `<li><button data-lift="${l}"><span class="badge sq" style="--c:${COLOR.L}">${l}</span><span>${n}</span></button></li>`)] : [];
+  $('results').innerHTML = quick.join('') + (all.map(o => `<li><button data-key="${esc(o.key)}">${badge(o)}<span>${esc(title(o))}<span>${esc(sub(o))}${closed.has(o.key) ? ' · Closed today' : o.poi && hutLine(o) ? ' · ' + hutLine(o) : ''}</span></span>${o.h ? strip(o) : ''}</button></li>`).join('') || '<li><p>Nothing matches. Try a run number like 13, or a lift name.</p></li>');
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', !q && b.dataset.tab === tab);
   $('filterNote').hidden = !!choosing || !!q || tab !== 'runs' || !filtering();
 }
@@ -487,7 +489,7 @@ $('openFilter').onclick = () => $('filter').showModal();
 $('pills').onclick = $('fKinds').onclick = $('fTags').onclick = e => { const b = e.target.closest('button'); if (b) b.dataset.k ? setWhat(b.dataset.k) : toggleTag(b.dataset.t); };
 $('fClear').onclick = clearAll;
 $('fShow').onclick = () => { $('filter').close(); select(null); const L = lines.filter(l => !l.r.lift && passes(guide.get(l.key))); if (L.length && filtering()) fit(L.flatMap(l => l.pts), 100); };
-function openSearch(which = null) { choosing = which; tab = which ? 'lifts' : 'runs'; $('q').value = ''; $('searchTitle').textContent = which === 'from' ? 'Start from' : which === 'to' ? 'Go to' : 'Explore'; results(); $('jump').hidden = !!which; $('search').showModal(); $('results').scrollTop = 0; if (!which) $('search').focus(); }
+function openSearch(which = null) { choosing = which; tab = which ? 'lifts' : 'runs'; $('q').value = ''; $('searchTitle').textContent = which === 'from' ? 'Start from' : which === 'to' ? 'Go to' : which === 'home' ? 'Your hotel or lift' : 'Explore'; results(); $('jump').hidden = !!which; $('search').showModal(); $('results').scrollTop = 0; if (!which) $('search').focus(); }
 $('openSearch').onclick = () => openSearch();
 $('q').oninput = () => { results(); $('results').scrollTop = 0; };
 $('q').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('q').blur(); } };
@@ -496,18 +498,27 @@ $('filterNote').onclick = clearAll;
 function applied() { results(); renderQuick(); redraw(); }
 $('results').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.quick === 'sethome') { choosing = 'home'; tab = 'lifts'; $('searchTitle').textContent = 'Your hotel or lift'; results(); $('results').scrollTop = 0; return; }
   $('search').close();
   if (!choosing) return select(b.dataset.key, true);
   const w = choosing; choosing = null;
-  if (b.dataset.quick === 'tap') { picking = w; routeSheet.hide(); toast(w === 'from' ? 'Tap your starting point' : 'Tap where you want to go', 0); return; }
+  if (b.dataset.quick === 'tap') { picking = w; routeSheet.hide(); toast(w === 'from' ? 'Tap your starting point' : w === 'home' ? 'Zoom in and tap your hotel' : 'Tap where you want to go', 0); return; }
+  if (b.dataset.quick === 'home') { plan.to = homePoint(); return openRoute(); }
   if (b.dataset.quick === 'gps') { plan.from = gpsPoint() || {gps: true, waiting: true, name: 'My position'}; if (watch == null || watch === -1) startGps(); return openRoute(); }
-  plan[w] = endpoint(b.dataset.key || lines.find(l => l.r.lift && l.label === b.dataset.lift).key, w); openRoute();
+  setPlace(w, endpoint(b.dataset.key || lines.find(l => l.r.lift && l.label === b.dataset.lift).key, w)); openRoute();
 };
+function setPlace(w, p) {
+  if (w !== 'home') { plan[w] = p; return; }
+  home = {x: p.x, y: p.y, name: p.name}; store.set('home', home); homeAt = 0; warned = {}; plan.to = homePoint(); watchHome();
+}
 for (const b of document.querySelectorAll('dialog .close')) b.onclick = () => b.closest('dialog').close();
 $('search').addEventListener('close', () => { if (choosing) { choosing = null; } });
 
 // ---------- Route planner ----------
 const plan = {from: null, to: null, level: store.get('level') ?? 1, route: null, draw: [], need: null};
+let board = !!store.get('board');
+$('boardBtn').setAttribute('aria-pressed', board);
+$('boardBtn').onclick = () => { board = !board; store.set('board', board); $('boardBtn').setAttribute('aria-pressed', board); updateRoute(); };
 const gpsPoint = () => me && me.inside ? {...toMetres(me.x, me.y), gps: true, name: 'My position'} : null;
 // A run is reached at its top. A lift is reached at its lower station, and left at its upper one.
 function endpoint(key, which) {
@@ -519,12 +530,40 @@ function endpoint(key, which) {
   const alts = (main.length ? main : o.rows).filter(q => r.pts[0].z - q.pts[0].z <= 60).flatMap(q => q.pts.filter((p, i) => !i || (p.d <= 200 && q.pts[0].z - p.z <= 25)).map(p => ({x: p.x, y: p.y})));
   return {alts: which === 'to' ? alts : null, x: r.pts[0].x, y: r.pts[0].y, name: `${title(o)}, near the top`, key};
 }
+// ---------- Home ----------
+// Your hotel, or the lift next to it. Kept on this phone only.
+let home = store.get('home'), homeBy = null;
+const inDay = () => { const d = new Date(); return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(); }, hhmm = s => `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
+const SPARE = 600;                                       // seconds to spare, since route times are estimates
+function homePoint() {                                   // too far from any run or lift: end at the nearest lift
+  if (snap(graph, home, true, () => true).length) return {...home, home: true};
+  const far = l => Math.hypot(l.pts[0].x - home.x, l.pts[0].y - home.y), l = graph.lifts.filter(l => !small(l)).reduce((a, b) => far(b) < far(a) ? b : a);
+  return {x: l.pts[0].x, y: l.pts[0].y, home: true, name: `${title(guide.get(l.key))}, ${fmt(far(l))} from ${home.name}`};
+}
+const wayHome = from => latestLeave(leave => findRoute(graph, from, homePoint(), {level: plan.level, closed, board, leave, last: lastRide}), inDay());
+function homeNote() {
+  const h = plan.home, l = h?.lift;
+  return (!h ? '<p class="warn"><b>Too late today to catch every lift on this way.</b> Below is the way when the lifts run.</p>' :
+    h.any ? '<p><b>No lift needed.</b> Be down before the runs close. The signs say when.</p>' :
+    `<p><b>Leave by ${hhmm(Math.max(inDay(), h.leave - SPARE))}</b> to catch ${esc(l.label || '')} ${esc(l.name)}, last ride ${h.down ? 'down' : 'up'} ${hhmm(h.last)}. That is with ${h.leave - SPARE > inDay() ? '10 minutes' : 'less than 10 minutes'} to spare.</p>`) +
+    `<p class="small">Lift times: soelden.com, ${TIMES_READ}. They change during the season, so check the sign at the lift.</p>`;
+}
+let homeAt = 0, warned = {}, quietUntil = 0;
+function watchHome() {                                   // once a minute while GPS is on
+  if (!home || !me?.inside || Date.now() - homeAt < 60000) return;
+  homeAt = Date.now();
+  const h = wayHome(gpsPoint()); homeBy = h?.lift ? h : null; showStatus();
+  const left = homeBy ? homeBy.leave - SPARE - inDay() : Infinity, step = left <= 0 ? 'now' : left <= 600 ? '10' : left <= 1800 ? '30' : '';
+  if (step && warned[step] !== today()) { warned[step] = today(); quietUntil = 0; toast(step === 'now' ? `Head home now to catch ${homeBy.lift.label || homeBy.lift.name}.` : `Head home by ${hhmm(homeBy.leave - SPARE)} to catch ${homeBy.lift.label || homeBy.lift.name}, last ride ${hhmm(homeBy.last)}.`, 15000); quietUntil = Date.now() + 15000; }
+}
 function compute(quiet) {
-  plan.route = null; plan.need = null; plan.draw = [];
+  plan.route = null; plan.need = null; plan.draw = []; plan.home = null;
   if (plan.from?.gps) plan.from = gpsPoint() || plan.from;
   if (plan.from && plan.to && !plan.from.waiting) {
+    if (plan.to.home) plan.home = wayHome(plan.from);
+    const timed = plan.home ? {leave: inDay(), last: lastRide} : {};
     for (let lv = plan.level; lv <= 3; lv++) {
-      const r = (plan.to.alts || [plan.to]).map(t => ({t, r: findRoute(graph, plan.from, t, {level: lv, closed})})).filter(c => c.r).reduce((a, b) => !a || b.r.sec < a.r.sec ? b : a, null)?.r;
+      const r = (plan.to.alts || [plan.to]).map(t => ({t, r: findRoute(graph, plan.from, t, {level: lv, closed, board, ...timed})})).filter(c => c.r).reduce((a, b) => !a || b.r.sec < a.r.sec ? b : a, null)?.r;
       if (r) { if (lv === plan.level) plan.route = r; else plan.need = lv; break; }
     }
     if (plan.route) for (const s of plan.route.steps) {
@@ -546,7 +585,7 @@ let nowStep = -1;
 function routeWarnings(r) {
   const names = keys => [...new Set(keys)].map(k => title(guide.get(k)).replace(/^(Run|Unnumbered)/, m => m.toLowerCase())).join(', ');
   const ends = [plan.from.key, plan.to.key].filter(k => closed.has(k)), unknown = live ? r.steps.filter(s => s.row && !live.states[s.row.key] && !(s.row.key in marks)).map(s => s.row.key) : [];
-  return (ends.length ? `<p class="small warn">Closed today: ${esc(names(ends))}.</p>` : '') + (unknown.length ? `<p class="small warn">Not on the resort’s list, so check the signs: ${esc(names(unknown))}.</p>` : '');
+  return (!HOSTED && r.steps.some(s => s.row?.kind === 's') ? `<p class="small warn">This way uses a ski route. ${avalancheLine()}</p>` : '') + (ends.length ? `<p class="small warn">Closed today: ${esc(names(ends))}.</p>` : '') + (unknown.length ? `<p class="small warn">Not on the resort’s list, so check the signs: ${esc(names(unknown))}.</p>` : '');
 }
 function renderRoute() {
   $('fromBtn').textContent = plan.from ? plan.from.name : 'Choose a start'; $('toBtn').textContent = plan.to ? plan.to.name : 'Choose a destination';
@@ -555,13 +594,13 @@ function renderRoute() {
   $('routeTitle').innerHTML = r ? `${mins(r.sec)}<span>${[r.lifts && `${r.lifts} lift${r.lifts > 1 ? 's' : ''}`, r.ski > 30 && `${fmt(r.ski)} skiing`, r.walk > 30 && `${fmt(r.walk)} on foot`].filter(Boolean).join(' · ')}</span>` : 'Plan a route<span>Lifts and runs, by difficulty</span>';
   if (r) {
     const steep = r.steps.filter(s => s.row && !s.row.lift).reduce((a, s) => Math.max(a, steepest(withD(s.pts))), 0);
-    h = profile(r) + '<ol>' + r.steps.map((s, i) => {
+    h = (plan.to.home ? homeNote() : '') + profile(r) + '<ol>' + r.steps.map((s, i) => {
       const cls = i === nowStep ? ' class="now"' : '';
       if (s.walk) return `<li${cls}><span class="badge" style="--c:#48606f">${icon('walk')}</span><span>Walk or push ${fmt(Math.max(10, s.len))}</span></li>`;
       const o = guide.get(s.row.key);
       if (s.row.lift) return `<li${cls}>${badge(o)}<span>${s.down ? 'Ride down' : 'Take'} ${esc(title(o))}<span>${LIFT[s.row.type]}, ${s.down ? 'down ' + Math.round(s.drop) : 'up ' + Math.round(s.up)} m, ${mins(s.sec)} with boarding</span></span></li>`;
       return `<li${cls}>${badge(o)}<span>Ski ${esc(title(o).replace(/^Run/, 'run').replace(/^Unnumbered/, 'unnumbered'))} for ${fmt(s.len)}<span>${COLOURS[s.row.kind]}, down ${Math.round(s.drop)} m</span></span></li>`;
-    }).join('') + '</ol>' + (steep >= 1 ? `<p class="small">Steepest 100 m on the way drops ${Math.round(steep)} m.</p>` : '') + (Math.max(r.offStart, r.offEnd) > 80 ? '<p class="small warn">The start or destination is away from the mapped runs. Check how you get there.</p>' : '') + '<p class="small">Times are estimates without queues. ' + (live ? `It avoids what the resort listed as closed at ${resortTime()} and what you marked.` : 'The route does not know what is closed unless you mark it.') + ' Last lifts usually run until about 16:00.</p>' + routeWarnings(r);
+    }).join('') + '</ol>' + (board ? `<p class="small">${r.flat > 100 ? `Longest flat on this way: about ${r.flat} m, even when avoiding flats.` : 'No flat longer than 100 m on this way.'}</p>` : '') + (steep >= 1 ? `<p class="small">Steepest 100 m on the way drops ${Math.round(steep)} m.</p>` : '') + (Math.max(r.offStart, r.offEnd) > 80 ? '<p class="small warn">The start or destination is away from the mapped runs. Check how you get there.</p>' : '') + '<p class="small">Times are estimates without queues. ' + (live ? `It avoids what the resort listed as closed at ${resortTime()} and what you marked.` : 'The route does not know what is closed unless you mark it.') + ' Last lifts usually run until about 16:00.</p>' + routeWarnings(r);
   } else if (plan.from?.waiting) h = '<p>Waiting for GPS. It works best with a clear view of the sky.</p>';
   else if (plan.from && plan.to) h = plan.need ? `<p>There is no way there on ${plan.level ? 'the runs you allowed' : 'blue runs only'}. It needs ${NEED[plan.need]}.</p><button class="primary" id="allow">Allow ${NEED[plan.need]}</button>` : `<p>No route found${closed.size ? ' that avoids the closed lifts and runs' : ''}. ${/E64|Seiterj/.test(plan.to.name + plan.from.name) ? 'The last stretch of run to the Seiterjöchl lift (E64) is missing from the map data.' : 'One end may be too far from a mapped run or lift.'}</p>`;
   $('routeBody').innerHTML = h;
@@ -591,11 +630,13 @@ function onPos(p) {
   const c = p.coords, [x, y] = project(c.latitude, c.longitude), inside = c.latitude > BBOX.s && c.latitude < BBOX.n && c.longitude > BBOX.w && c.longitude < BBOX.e;
   me = {x, y, inside, acc: c.accuracy, heading: c.speed > 1 && Number.isFinite(c.heading) ? c.heading : null};
   $('coords').textContent = `Your position: ${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)} (within ${Math.round(c.accuracy)} m)` + (c.altitude ? `, about ${Math.round(c.altitude)} m high` : '');
+  $('share').hidden = !inside; $('share').dataset.at = `${c.latitude.toFixed(5)},${c.longitude.toFixed(5)}`;
   if (!inside) { toast('You are outside the Sölden map area.', 4000); setFollow(false); if (plan.from?.waiting) { plan.from = null; renderRoute(); } frame(); return; }
   if (follow && !ptr.size) flyTo({x, y: y + sheetShift(), z: view.z < 14.5 ? 15.5 : view.z}, 600);
   if (plan.from?.waiting) { plan.from = gpsPoint(); openRoute(); }
   else if (plan.route && plan.from.gps) track(x, y, c.accuracy);
   if (!plan.route) { const l = nearest(x, y, Math.max(25, Math.min(60, c.accuracy)) / M_PER_UNIT); toast(l ? `${l.r.lift ? 'At lift' : 'On or near'} ${title(guide.get(l.key)).replace(/^Run/, 'run')}` + (c.altitude ? `, ${Math.round(c.altitude)} m` : '') : '', 0); }
+  watchHome();
   frame();
 }
 // Follow the route: highlight the current step, and plan again after two clear fixes away from it
@@ -614,6 +655,21 @@ function startGps() {
     else toast('No GPS signal yet. It works best with a clear view of the sky.', 5000);
   }, {enableHighAccuracy: true, maximumAge: 3000, timeout: 30000});
 }
+// Share my position: a link that opens this map there. The place sits after the #, so it is not sent to any server.
+$('share').onclick = async () => {
+  const [lat, lon] = $('share').dataset.at.split(','), url = `${location.origin}${location.pathname}#at=${lat},${lon},${Math.floor(Date.now() / 1000)}`;
+  try { if (navigator.share) await navigator.share({title: 'My position in Sölden', url}); else { await navigator.clipboard.writeText(url); $('share').textContent = 'Link copied'; } }
+  catch (e) { if (e.name !== 'AbortError') $('shareLink').textContent = url; }
+};
+function openShared() {
+  const m = location.hash.match(/^#at=(\d+\.\d+),(\d+\.\d+),(\d{9,11})$/); if (!m) return;
+  const lat = +m[1], lon = +m[2], t = new Date(m[3] * 1000);
+  history.replaceState(null, '', location.pathname);
+  if (!(lat > BBOX.s && lat < BBOX.n && lon > BBOX.w && lon < BBOX.e)) return toast('That shared position is outside this map.', 6000);
+  const when = `${t.toDateString() === new Date().toDateString() ? '' : t.toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}) + ', '}${clock(t)}`, [x, y] = project(lat, lon);
+  select(null); closeRoute(); plan.to = {...toMetres(x, y), name: `Shared position, ${when}`}; goTo(lat, lon, 15.5); toast(`Shared position from ${when}. Tap Route to go there.`, 12000);
+}
+addEventListener('hashchange', openShared);
 $('gps').onclick = () => { setFollow(true); if (me) flyTo({x: me.x, y: me.y + sheetShift(), z: Math.max(view.z, 15)}); if (watch == null) startGps(); };
 document.addEventListener('visibilitychange', () => {      // save battery in the pocket
   if (document.hidden && watch != null && watch !== -1) { navigator.geolocation.clearWatch(watch); watch = -1; }
@@ -621,6 +677,8 @@ document.addEventListener('visibilitychange', () => {      // save battery in th
 });
 
 // ---------- Weather ----------
+const where = r => r.above ? `above ${metres(r.above)}` : r.below ? `below ${metres(r.below)}` : 'at all heights', part = {earlier: ', earlier in the day', later: ', later in the day'};
+const avalancheLine = () => { const b = validBulletin(wx.bulletin, Date.now()); return b ? `Not groomed. Avalanche level for the region: ${b.ratings.slice().sort((x, y) => y.level - x.level).map(r => `${r.level} of 5 ${where(r)}${part[r.part] || ''}`).join(', ')}.` : 'Not groomed. No current avalanche level is loaded, so check the bulletin.'; };
 let wx = store.get('wx') || {}, wxTried = 0;             // stations, forecast, bulletin: the last good answer of each
 const deg = t => `${Math.round(t) || 0}°`.replace('-', '−'), metres = z => /^\d+$/.test(z) ? (+z).toLocaleString('en-GB') + ' m' : z;
 async function checkWeather() {
@@ -634,7 +692,7 @@ async function checkWeather() {
 }
 function renderWeather() {
   const now = Date.now(), st = freshStations(wx.stations, now), b = validBulletin(wx.bulletin, now), [g, e] = (wx.forecast || []).map(f => steps(f.hours, now)), gone = '<p>Not loaded, or too old to show. It needs signal.</p>';
-  const day = t => new Date(t).toLocaleDateString('en-GB', {weekday: 'short'}), where = r => r.above ? `above ${metres(r.above)}` : r.below ? `below ${metres(r.below)}` : 'at all heights', part = {earlier: ', earlier in the day', later: ', later in the day'};
+  const day = t => new Date(t).toLocaleDateString('en-GB', {weekday: 'short'});
   $('wxBody').innerHTML = '<h2>Avalanche danger</h2>' + (b ? `<p><b>${b.ratings.slice().sort((x, y) => y.level - x.level).map(r => `Level ${r.level} of 5 (${r.word}) ${where(r)}${part[r.part] || ''}`).join('.<br>')}.</b></p><p class="small">Valid until ${day(b.to)} ${clock(b.to)}. It is for ground outside open, marked runs.</p>` : gone) +
     '<p><a href="https://avalanche.report/bulletin/latest?region=AT-07-20&amp;language=en" target="_blank" rel="noopener">Read the full bulletin</a></p>' +
     '<h2>Measured</h2>' + (st.length ? `<table><tr><th>Where</th><th>Air</th><th>Snow depth</th><th>In 24 h</th></tr>${st.map(s => `<tr><td>${s.name}<span>${metres(s.z)}, ${clock(s.at)}</span></td><td>${deg(s.temp)}</td><td>${s.depth === null ? '–' : Math.round(s.depth) + ' cm'}</td><td>${s.change === null ? '–' : (s.change >= .5 ? '+' : '') + (Math.round(s.change) || 0) + ' cm'}</td></tr>`).join('').replace(/>-/g, '>−')}</table><p class="small">“In 24 h” is the change in depth. Snow settles, so more may have fallen.</p>` : gone) +
@@ -648,6 +706,7 @@ function showStatus() {
   $('live').textContent = live ? `${live.lifts[0]} of ${live.lifts[1]} lifts open\n${live.runs[0]} of ${live.runs[1]} runs open\n` : 'Open or closed: not loaded\n';
   const g = freshStations(wx.stations, Date.now()).find(s => s.id === 'g'), b = validBulletin(wx.bulletin, Date.now());
   $('live').textContent += [g && deg(g.temp), b && `avalanche level ${topLevel(b)}`].filter(Boolean).join(', ').replace(/^a/, 'A') || 'Weather: not loaded';
+  if (homeBy && Date.now() - homeAt < 10 * 60000) $('live').textContent += `\nLeave for home by ${hhmm(Math.max(inDay(), homeBy.leave - SPARE))}`;
   if (live) $('live').textContent += `\nChecked ${clock(live.checked)}`;
   $('liveInfo').textContent = live ? `Last checked at ${clock(live.checked)}. The resort’s own time stamp is ${resortTime()}.` : 'Not loaded today. It needs signal.';
 }
@@ -679,7 +738,7 @@ $('tagInfo').innerHTML = Object.values(TAGS).map(t => `<li><b>${t[0]}:</b> ${t[1
 
 // ---------- Start ----------
 let toastTimer;
-function toast(msg, ms = 4000) { clearTimeout(toastTimer); const t = $('toast'); if (msg) t.textContent = msg; t.classList.toggle('on', !!msg); if (msg && ms) toastTimer = setTimeout(() => t.classList.remove('on'), ms); }
+function toast(msg, ms = 4000) { if (Date.now() < quietUntil) return; clearTimeout(toastTimer); const t = $('toast'); if (msg) t.textContent = msg; t.classList.toggle('on', !!msg); if (msg && ms) toastTimer = setTimeout(() => t.classList.remove('on'), ms); }
 function resize() { dpr = Math.min(3, devicePixelRatio || 1); W = innerWidth; H = innerHeight; canvas.width = W * dpr; canvas.height = H * dpr; sceneCanvas.width = (W + EDGE * 2) * dpr; sceneCanvas.height = (H + EDGE * 2) * dpr; for (const s of sheets) s.refresh(); redraw(); }
 addEventListener('resize', resize);
 $('in').onclick = () => zoomBy(W / 2, H / 2, 1); $('out').onclick = () => zoomBy(W / 2, H / 2, -1);
@@ -694,3 +753,4 @@ for (const d of document.querySelectorAll('dialog')) d.addEventListener('click',
 if (HOSTED) { $('gps').hidden = $('live').hidden = $('liveAbout').hidden = true; $('liveInfo').textContent = 'This hosted copy can’t read the resort’s status. Mark closed lifts and runs on their cards, and routes avoid them for the day.'; }
 else { const check = () => { checkStatus(); checkWeather(); }; showStatus(); check(); setInterval(check, 5 * 60000); addEventListener('online', check); document.addEventListener('visibilitychange', check); }
 if (!HOSTED && 'serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(e => console.warn('No offline support:', e.message)); navigator.storage?.persist?.().catch(() => {}); }
+openShared();

@@ -30,6 +30,15 @@ function steepest(pts) {
   for (let d = 0; d + 100 <= len; d += 10) m = Math.max(m, heightAt(pts, d) - heightAt(pts, d + 100));
   return m;
 }
+// Flats: stretches where every 50 m falls less than 4 m (8%), as [from, to] in metres along the points
+function flatZones(pts) {
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+  const z = d => { let i = 1; while (i < cum.length - 1 && cum[i] < d) i++; return pts[i - 1].z + (pts[i].z - pts[i - 1].z) * (d - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); };
+  const zones = []; let open = null;
+  for (let x = 0; x + 50 <= cum.at(-1); x += 10) if (z(x) - z(x + 50) < 4) { if (open) open[1] = x + 50; else zones.push(open = [x, x + 50]); } else open = null;
+  return zones;
+}
+const longestFlat = pts => Math.max(0, ...flatZones(pts).map(([a, b]) => b - a));
 function project1(p, a, b) {
   const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
   const x = a.x + dx * t, y = a.y + dy * t;
@@ -121,11 +130,13 @@ function buildGraph(rows) {
       chain.push({n: p.n, x: p.x, y: p.y, z: p.z});
     });
     r.chain = chain;
+    const long = flatZones(chain).filter(([a, b]) => b - a > 100); let run = 0;
     for (let i = 1; i < chain.length; i++) {
       const a = chain[i - 1], b = chain[i], len = Math.hypot(b.x - a.x, b.y - a.y);
+      const flat = long.reduce((s, [u, v]) => s + Math.max(0, Math.min(v, run + len) - Math.max(u, run)), 0); run += len;
       if (a.n === b.n) continue;
-      adj[a.n].push({to: b.n, row: r, len, sec: skiSeconds(r.kind, len, a.z - b.z)});
-      if (r.twoWay) adj[b.n].push({to: a.n, row: r, len, sec: skiSeconds(r.kind, len, b.z - a.z)});
+      adj[a.n].push({to: b.n, row: r, len, flat, sec: skiSeconds(r.kind, len, a.z - b.z)});
+      if (r.twoWay) adj[b.n].push({to: a.n, row: r, len, flat, sec: skiSeconds(r.kind, len, b.z - a.z)});
     }
   }
   for (const l of lifts) {
@@ -150,7 +161,8 @@ function snap(g, p, asEnd, ok) {
   return c.filter(h => h.d <= Math.min(600, c[0].d + 60)).slice(0, 10);
 }
 
-// opt: level 0 blue, 1 red, 2 black, 3 ski routes. closed: Set of keys.
+// opt: level 0 blue, 1 red, 2 black, 3 ski routes. closed: Set of keys. board: go around long flats, each metre counting as 1.5 s more.
+// leave and last: seconds since midnight. Lifts must be boarded by last(lift, riding down), so the route can be caught when leaving then.
 function findRoute(g, from, to, opt) {
   const ok = r => !opt.closed?.has(r.key) && (r.lift || r.level <= opt.level);
   const S = snap(g, from, false, ok), T = snap(g, to, true, ok);
@@ -159,7 +171,8 @@ function findRoute(g, from, to, opt) {
   const push = (n, d) => { heap.push([d, n]); let i = heap.length - 1; while (i) { const q = (i - 1) >> 1; if (heap[q][0] <= heap[i][0]) break; [heap[q], heap[i]] = [heap[i], heap[q]]; i = q; } };
   const pop = () => { const top = heap[0], e = heap.pop(); if (heap.length) { heap[0] = e; let i = 0; for (;;) { let m = i, l = 2 * i + 1; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (l + 1 < heap.length && heap[l + 1][0] < heap[m][0]) m = l + 1; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
   // Newcomers: count steep blue pitches as slower, so gentler variants win
-  const cost = e => e.sec * (opt.level === 0 && e.row && !e.row.lift && e.len > 15 && e.steep ? 1.8 : 1);
+  const cost = e => e.sec * (opt.level === 0 && e.row && !e.row.lift && e.len > 15 && e.steep ? 1.8 : 1) + (opt.board && e.flat ? e.flat * 1.5 : 0);
+  const missed = (e, d) => opt.last && e.row?.lift && opt.leave + d + boarding(e.row) > opt.last(e.row, e.down);
   const relax = (n, d, p) => { if (d < dist[n]) { dist[n] = d; prev[n] = p; push(n, d); } };
   const joinCost = h => h.d < 12 ? h.d / 2 : walkSeconds(h.d, 0);
   const seg = (r, a, b, back) => { const len = Math.hypot(a.x - b.x, a.y - b.y); return {row: r, len, sec: skiSeconds(r.kind, len, a.z - b.z), a, b}; };
@@ -184,7 +197,7 @@ function findRoute(g, from, to, opt) {
         if (b.n === n && q.r.twoWay) { const e = seg(q.r, b, q); if (d + e.sec + j < best.d) best = {d: d + e.sec + j, n, q, tail: e}; }
       }
     }
-    for (const e of g.adj[n]) if (!e.row || ok(e.row)) {
+    for (const e of g.adj[n]) if ((!e.row || ok(e.row)) && !missed(e, d)) {
       if (opt.level === 0 && e.row && !e.row.lift) e.steep = (g.nodes[n].z - g.nodes[e.to].z) / e.len > .3;
       relax(e.to, d + cost(e), {n, e});
     }
@@ -221,7 +234,8 @@ function findRoute(g, from, to, opt) {
   for (let i = 1; i < steps.length; i++) if (steps[i].key === steps[i - 1].key && !steps[i].row?.lift) { const p = steps[i - 1], s = steps[i]; p.len += s.len; p.sec += s.sec; p.pts.push(...s.pts); p.level = Math.max(p.level || 0, s.level || 0); steps.splice(i--, 1); }
   const ski = steps.filter(s => s.row && !s.row.lift);
   for (const s of steps) { s.up = Math.max(0, s.pts[s.pts.length - 1].z - s.pts[0].z); s.drop = Math.max(0, s.pts[0].z - s.pts[s.pts.length - 1].z); }
-  return {steps, sec: steps.reduce((a, s) => a + s.sec, 0), ski: ski.reduce((a, s) => a + s.len, 0), drop: ski.reduce((a, s) => a + s.drop, 0), lifts: steps.filter(s => s.row?.lift).length,
+  const parts = steps.reduce((a, s) => { if (!s.row || s.row.lift) a.push([]); else a.at(-1).push(...s.pts); return a; }, [[]]).filter(p => p.length > 1);
+  return {steps, flat: Math.max(0, ...parts.map(longestFlat)), sec: steps.reduce((a, s) => a + s.sec, 0), ski: ski.reduce((a, s) => a + s.len, 0), drop: ski.reduce((a, s) => a + s.drop, 0), lifts: steps.filter(s => s.row?.lift).length,
     walk: steps.filter(s => s.walk).reduce((a, s) => a + s.len, 0), level: ski.reduce((a, s) => Math.max(a, s.level ?? s.row.level), 0), offStart: h.d, offEnd: q.d};
 }
-if (typeof module !== 'undefined') module.exports = {parseRows, buildGraph, findRoute, steepest, LEVELS, GX, GY};
+if (typeof module !== 'undefined') module.exports = {parseRows, buildGraph, findRoute, steepest, longestFlat, boarding, LEVELS, GX, GY};
