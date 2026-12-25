@@ -98,6 +98,7 @@ Look at the screenshots in `build/shots/` too. A passing run once missed a butto
 
 ## Must-see tour
 - `STOPS` in `tour.js`: film places, BIG3 platforms and must-do runs, each with its source. soelden.com calls run 31 the World Cup slope and says the car chase is seen from run 30. Positions are from OpenStreetMap; the glacier tunnel marker is its Tiefenbach end.
+- Back (`tourPrev`) returns to the step before and takes its stop off the done list. The steps passed are kept in `trip.past`, because the rest is planned again after each stop.
 - The start is the user's choice (`tourStart` in `localStorage`): a lift, hotel, map point, home or GPS. Without one it is GPS, then home, then the Giggijochbahn. A tour under way goes on from GPS or the last stop.
 - `planTour` tries every order: most stops first, then the earliest finish. It counts opening and closing times, last entry at 007 Elements, visits, and is down by 16:30 (`DAY_END`, our own limit). Only the 007 Elements visit (1.5 h) and the Schwarze Schneid walk are from the resort; other visit times are guesses and the app says so.
 - "Longest run" ways are 12.2, 9.3 and 5.3 km on our map. The resort gives about 15 and 10 km for the first two.

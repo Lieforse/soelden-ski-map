@@ -696,7 +696,7 @@ function routeWarnings(r) {
 }
 function renderRoute() {
   const leg = plan.to?.leg; $('tourBar').hidden = !leg;
-  if (leg) { $('tourNow').innerHTML = `${esc(leg.title)}<span>${esc(leg.note)}</span>`; $('tourNext').textContent = leg.button; }
+  if (leg) { $('tourNow').innerHTML = `${esc(leg.title)}<span>${esc(leg.note)}</span>`; $('tourNext').textContent = leg.button; $('tourPrev').disabled = !trip?.past.length; }
   $('fromBtn').textContent = plan.from ? plan.from.name : T('Choose a start'); $('toBtn').textContent = plan.to ? plan.to.name : T('Choose a destination');
   for (const b of $('levels').children) b.setAttribute('aria-pressed', +b.dataset.l === plan.level);
   const r = plan.route; let h = ''; $('openTour').hidden = $('openHome').hidden = !!r || !!leg; $('homeText').innerHTML = `${T(home ? 'Change home' : 'Set your home')}<span>${home ? esc(home.name) : T('Your hotel, or the lift near it')}</span>`;
@@ -732,7 +732,7 @@ $('swap').onclick = () => { [plan.from, plan.to] = [plan.to, plan.from]; if (pla
 $('levels').onclick = e => { const b = e.target.closest('button'); if (!b) return; plan.level = +b.dataset.l; store.set('level', plan.level); updateRoute(); };
 
 // ---------- Must-see tour ----------
-let skip = new Set(store.get('tourSkip') || []), tourStart = store.get('tourStart'), tourTime = null, trip = null;   // trip: a started tour, {day, done, at, legs, i}
+let skip = new Set(store.get('tourSkip') || []), tourStart = store.get('tourStart'), tourTime = null, trip = null;   // trip: a started tour, {day, done, at, legs, i, past}, past: the steps before this one, for Back
 { const s = store.get('trip'); if (s?.day === today()) trip = s; }
 const saveTrip = () => store.set('trip', trip);
 $('tourLevels').innerHTML = $('levels').innerHTML;
@@ -792,14 +792,16 @@ function showLeg() {
   tourSheet.hide(); plan.tour = null; plan.from = trip.isToday && gpsPoint() || leg.from; plan.to = {...leg.to, leg}; openRoute();
 }
 $('openTour').onclick = openTour; $('openHome').onclick = () => openSearch('home');
-$('tourGo').onclick = () => { const p = plan.tour; trip = {day: today(), done: p.done, at: p.start, isToday: p.isToday, legs: tourLegs(p), i: 0}; if (p.isToday && (watch == null || watch === -1) && !HOSTED) startGps(); showLeg(); };
+$('tourGo').onclick = () => { const p = plan.tour; trip = {day: today(), done: p.done, at: p.start, isToday: p.isToday, legs: tourLegs(p), i: 0, past: p.done.length && trip.past || []}; if (p.isToday && (watch == null || watch === -1) && !HOSTED) startGps(); showLeg(); };
 $('tourNext').onclick = () => {
+  trip.past.push({done: trip.done, at: trip.at, legs: trip.legs, i: trip.i});
   const leg = trip.legs[trip.i++]; trip.done = [...new Set([...trip.done, ...leg.ids])]; trip.at = leg.to;
   if (trip.isToday && leg.ids.length && trip.i < trip.legs.length) {   // plan the rest again from here and now
     const p = tourPlan(); if (p.items.length) { p.groups = tourGroups(p); trip.legs = tourLegs(p); trip.i = 0; }
   }
   showLeg();
 };
+$('tourPrev').onclick = () => { Object.assign(trip, trip.past.pop()); showLeg(); };
 $('tourTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; for (const x of $('tourTabs').children) x.setAttribute('aria-pressed', x === b); $('tourPlan').hidden = b.dataset.tab !== 'plan'; $('tourStops').hidden = b.dataset.tab === 'plan'; };
 $('tourStops').onclick = e => { const id = e.target.closest('button')?.dataset.id; if (!id) return; skip.has(id) ? skip.delete(id) : skip.add(id); store.set('tourSkip', [...skip]); renderTour(); };
 $('tourLevels').onclick = e => { const b = e.target.closest('button'); if (!b) return; plan.level = +b.dataset.l; store.set('level', plan.level); renderTour(); };

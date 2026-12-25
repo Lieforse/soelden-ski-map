@@ -31,14 +31,17 @@ with sync_playwright() as p:
     # start in the afternoon: fewer stops, home by 16:30
     pg.fill('#tourTime','13:00');pg.dispatch_event('#tourTime','change');W8(200);b=pg.evaluate('plan.tour.back');assert b<=16.5*3600;print('  13:00:',txt('#tourTitle').replace('\n',' | '));pg.fill('#tourTime','08:30');pg.dispatch_event('#tourTime','change');W8(200)
     # go through every leg
-    want=pg.evaluate("plan.tour.items.flatMap(i=>[i.stop.id,...(i.stop.covers||[])])");pg.click('#tourGo');W8(900);assert txt('#tourNow').startswith('Stop 1 of 10');pg.screenshot(path=str(SHOTS/f'tour_leg_{W}.png'));n=0;seen=[]
+    want=pg.evaluate("plan.tour.items.flatMap(i=>[i.stop.id,...(i.stop.covers||[])])");pg.click('#tourGo');W8(900);assert txt('#tourNow').startswith('Stop 1 of 10');pg.screenshot(path=str(SHOTS/f'tour_leg_{W}.png'));n=0;seen=[];assert pg.is_disabled('#tourPrev')
     while pg.evaluate('!!trip') and n<40:
       assert pg.evaluate('!!plan.route'),txt('#tourNow');assert pg.is_visible('#tourNext');k=pg.evaluate("({run:!!plan.to.leg.run,lifts:plan.route.lifts,end:plan.route.offEnd})");assert not(k['run'] and k['lifts']),k;seen=pg.evaluate('trip.done')
-      if n==3: pg.reload();pg.wait_for_function('live');W8(600);(pg.click('#openRoute'),W8(500),pg.click('#openTour'));W8(600);assert 'Continue' in txt('#tourGo') and set(seen)==set(pg.evaluate('trip.done'));pg.click('#tourGo');W8(500)
+      if n==3: pg.reload();pg.wait_for_function('live');W8(600);(pg.click('#openRoute'),W8(500),pg.click('#openTour'));W8(600);assert 'Continue' in txt('#tourGo') and set(seen)==set(pg.evaluate('trip.done'));pg.click('#tourGo');W8(500);assert pg.is_enabled('#tourPrev')
       last=txt('#tourNow').split('\n')[0]
       if n==4: 
         if W<900: print('   ',last)
-      pg.click('#tourNext');W8(120);n+=1
+      S="JSON.stringify([trip.i,trip.done,trip.legs,trip.at,trip.past.length])";was=pg.evaluate(S);box=pg.locator('#tourNext').bounding_box();pg.click('#tourNext');W8(120);n+=1
+      if n in (1,2,5) and pg.evaluate('!!trip'):      # back is the same step again, and the stop is not done any more
+        after=txt('#tourNow');pg.click('#tourPrev');W8(150);assert pg.evaluate(S)==was and txt('#tourNow').split('\n')[0]==last and pg.is_disabled('#tourPrev')==(n==1);assert pg.locator('#tourNext').bounding_box()==box;pg.click('#tourNext');W8(150);assert txt('#tourNow')==after
+        if n==2: pg.screenshot(path=str(SHOTS/f'tour_back_{W}.png'))
     print('   legs',n,'last:',last);assert last.startswith('Stop 10 of 10') and n>=8;assert set(want)-set(seen)<= {want[-1],*want[-2:]} and not pg.evaluate('!!trip');W8(500)
     # today in a storm, tomorrow ignores it, and a home changes where it ends
     now[0]=shut;pg.evaluate('checkStatus()');W8(500);pg.evaluate("tourTime=null");(pg.click('#openRoute'),W8(500),pg.click('#openTour'));W8(700);t=txt('#tourBody');assert 'Cannot be reached' in t and pg.evaluate("plan.tour.items.every(i=>[...i.way.steps,...(i.run?.steps||[])].every(s=>!s.row||!closed.has(s.row.key)))");print('   storm:',txt('#tourTitle').replace('\n',' | '))
