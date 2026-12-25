@@ -6,7 +6,7 @@ const PLACES = {soelden: [46.9630, 10.9900, 13.1], hoch: [46.9730, 10.9800, 15],
 const START_POINTS = [['Giggijoch valley station (C30)', 'C30'], ['Gaislachkogl valley station (A10)', 'A10'], ['Hochsölden (C38)', 'C38'], ['Rettenbach glacier (E61)', 'E61'], ['Tiefenbach glacier (E66)', 'E66']];
 // Relief images: west, south, east, north in web mercator metres
 const RELIEF = [[1208316.5, 5933959, 1218100.5, 5941297], [1218100.5, 5933959, 1227884.5, 5941297], [1208316.5, 5926621, 1218100.5, 5933959], [1218100.5, 5926621, 1227884.5, 5933959]];
-const COLOR = {b: '#0067c5', r: '#d5202a', k: '#15181b', s: '#d46200', u: '#5d6b74', L: '#6a2bb0', poi: '#0d7a55', wc: '#48606f'};
+const COLOR = {b: '#0067c5', r: '#d5202a', k: '#15181b', s: '#d46200', u: '#5d6b74', L: '#6a2bb0', poi: '#0d7a55', stay: '#10202b', wc: '#48606f'};
 const LIFT = {gondola: 'Gondola', chair_lift: 'Chairlift', 't-bar': 'T-bar', platter: 'Button lift', rope_tow: 'Rope tow', magic_carpet: 'Moving carpet', funicular: 'Funicular'};
 const BANDS = ['under 10%', '10–20%', '20–30%', '30–45%', 'over 45%'], BAND_COLOR = ['#9ccbe8', '#4b9bd1', '#f0a63a', '#d5522a', '#3a1420'];
 const FONT = '-apple-system,system-ui,Roboto,sans-serif';
@@ -97,6 +97,12 @@ PLACES_DATA.split('\n').forEach((row, id) => {
   if (type === 'P') { const m = name.match(/^(.*?) ?(\d*)$/); peaks.push({x, y, name: m[1], ele: m[2]}); }
   else pois.push({key: 'P' + id, poi: true, x, y, kind: type === 'W' ? 'wc' : 'poi', name: name || 'Toilets', hut: type === 'H', tags: []});
 });
+// Hotels and other places to stay: only in search and as a home or destination, never as dots over the map
+const STAY = {hotel: 'Hotel', guest_house: 'Guest house', apartment: 'Apartments', chalet: 'Chalet', hostel: 'Hostel', motel: 'Motel', camp_site: 'Camp site'};
+STAYS_DATA.split('\n').forEach((row, id) => {
+  const [name, p, type, address, other] = row.split('|'), [gx, gy] = p.split(',').map(Number), [x, y] = toWorldXY({x: gx * GX, y: gy * GY});
+  pois.push({key: 'stay' + id, poi: true, stay: true, x, y, kind: 'stay', name, hut: true, tags: [], about: [STAY[type], address].filter(Boolean).join(', '), other});
+});
 const item = k => guide.get(k) || pois.find(p => p.key === k);
 
 // ---------- Closed today ----------
@@ -121,8 +127,8 @@ const statusLine = k => (!live ? 'No resort status today' : live.states[k] ? `Re
 const flt = {what: 'all', tags: new Set()};
 const filtering = () => flt.what !== 'all' || flt.tags.size > 0;
 let tab = 'runs';
-const inTab = o => tab === 'runs' ? !o.poi && !o.lift : tab === 'lifts' ? !!o.lift : !!o.poi;
-const passes = o => o.poi ? !flt.tags.size && (flt.what === 'all' || flt.what === 'poi') : o.lift ? !flt.tags.size && (flt.what === 'all' || flt.what === 'L') : (flt.what === 'all' || flt.what === o.kind) && [...flt.tags].every(t => o.tags.includes(t));
+const inTab = o => tab === 'runs' ? !o.poi && !o.lift : tab === 'lifts' ? !!o.lift : !!o.poi && !o.stay;
+const passes = o => o.stay ? false : o.poi ? !flt.tags.size && (flt.what === 'all' || flt.what === 'poi') : o.lift ? !flt.tags.size && (flt.what === 'all' || flt.what === 'L') : (flt.what === 'all' || flt.what === o.kind) && [...flt.tags].every(t => o.tags.includes(t));
 
 // ---------- Terrain ----------
 const relief = RELIEF.map(([w, s, e, n], i) => {
@@ -321,7 +327,7 @@ function tap(px, py) {
   const [x, y] = toWorld(px, py), s = scale(); tapAt = [px, py];
   if (picking) {
     const which = picking; picking = null; toast('');
-    const p = pois.find(q => Math.hypot(q.x - x, q.y - y) * s < 18), l = nearest(x, y, 26 / s);
+    const p = pois.find(q => (!q.stay || which === 'home') && Math.hypot(q.x - x, q.y - y) * s < 18), l = nearest(x, y, 26 / s);
     setPlace(which, p ? endpoint(p.key, which) : {...toMetres(x, y), name: which === 'home' ? 'your hotel' : l ? 'Point near ' + title(guide.get(l.key)).replace(/^Run/, 'run') : 'Point on the map'});
     openRoute(); return;
   }
@@ -394,6 +400,7 @@ const title = o => o.poi ? o.name : o.lift ? o.name || o.label : /^\d/.test(o.la
 const badge = o => { const t = o.poi ? '' : o.lift ? o.label : /^\d/.test(o.label) ? o.label : ''; return `<span class="badge${o.lift ? ' sq' : ''}" style="--c:${COLOR[o.poi ? o.kind : o.lift ? 'L' : o.kind]}">${o.poi ? icon(o.kind === 'wc' ? 'wc' : o.hut ? 'hut' : 'food') : esc(t)}</span>`; };
 const liftMin = r => Math.max(1, Math.round(liftSeconds(r) / 60));
 function sub(o) {
+  if (o.stay) return o.about + (o.other ? ` · also ${o.other}` : '');
   if (o.poi) return o.kind === 'wc' ? 'Toilets' : o.hut ? 'Mountain hut' : 'Food and drinks';
   if (o.lift) { const r = o.row; return `${LIFT[r.type]}, ${r.pts[1].z - r.pts[0].z >= 0 ? 'up' : 'down'} ${Math.abs(r.pts[1].z - r.pts[0].z)} m, about ${liftMin(r)} min`; }
   return `${COLOURS[o.kind]}, ${fmt(o.len)}` + (o.tags.some(t => t !== 'route' && t !== 'long') ? ' · ' + o.tags.filter(t => t !== 'route' && t !== 'long').map(t => TAGS[t][0]).slice(0, 2).join(', ') : '');
@@ -429,7 +436,7 @@ function renderCard(o) {
       (o.kind === 's' && !HOSTED ? `<p class="small warn">${avalancheLine()}</p>` : '') +
       (n ? `<p class="small">${esc(n[0])}${n[1] ? ` (${esc(n[1])})` : ''}</p>` : '') + (o.check ? `<p class="small warn">${esc(o.check)}</p>` : '');
   }
-  h = `<div class="acts"><button class="primary" data-act="to">Route here</button><button data-act="from">Start here</button>${o.poi ? '' : `<button data-act="closed" aria-pressed="${closed.has(o.key)}">${closed.has(o.key) ? 'Closed today' : 'Mark closed'}</button>`}</div>${o.poi && o.kind !== 'wc' && !HOSTED ? `<p class="small">${hutLine(o) ? hutLine(o) + ', when last checked' : 'Opening hours unknown: not on the resort’s list, or not loaded today'}</p>` : ''}${o.poi || HOSTED ? '' : `<p id="cardStatus" class="small">${statusLine(o.key)}</p>`}` + h;
+  h = `<div class="acts"><button class="primary" data-act="to">Route here</button><button data-act="from">Start here</button>${o.poi ? '' : `<button data-act="closed" aria-pressed="${closed.has(o.key)}">${closed.has(o.key) ? 'Closed today' : 'Mark closed'}</button>`}</div>${o.poi && !o.stay && o.kind !== 'wc' && !HOSTED ? `<p class="small">${hutLine(o) ? hutLine(o) + ', when last checked' : 'Opening hours unknown: not on the resort’s list, or not loaded today'}</p>` : ''}${o.poi || HOSTED ? '' : `<p id="cardStatus" class="small">${statusLine(o.key)}</p>`}` + h;
   $('cardBody').innerHTML = h;
 }
 // Status changed while a card is open: change the words, keep the buttons where they are
@@ -458,11 +465,12 @@ let choosing = null;                                     // 'from' or 'to' while
 const strip = o => { const n = sum(o.h) || 1; return `<span class="strip" aria-hidden="true">${o.h.map((v, i) => v / n > .02 ? `<i style="flex:${v};background:${BAND_COLOR[i]}"></i>` : '').join('')}</span>`; };
 function results() {
   const q = plain($('q').value.trim());
-  const all = [...guide.values()].filter(g => (g.label || g.name) && !(choosing && g.lift && small(g.row))).concat(pois).filter(o => q ? plain(`${o.label || ''} ${o.name || ''} ${title(o)}`).includes(q) : inTab(o) && (choosing || tab !== 'runs' || passes(o)));
-  const rank = o => o.poi ? 2 : o.lift ? 1 : 0, exact = o => q && plain(o.label || '') === q ? 0 : 1;
+  const all = [...guide.values()].filter(g => (g.label || g.name) && !(choosing && g.lift && small(g.row))).concat(pois).filter(o => q ? o.stay ? q.split(/\s+/).every(w => plain(`${o.name} ${o.about} ${o.other}`).includes(w)) : plain(`${o.label || ''} ${o.name || ''} ${title(o)}`).includes(q) : inTab(o) && (choosing || tab !== 'runs' || passes(o)));
+  const rank = o => o.stay ? choosing === 'home' ? -1 : 3 : o.poi ? 2 : o.lift ? 1 : 0, exact = o => q && plain(o.label || '') === q ? 0 : 1;
   all.sort((a, b) => exact(a) - exact(b) || rank(a) - rank(b) || (a.label || a.name).localeCompare(b.label || b.name, 'de', {numeric: true}));
   const quick = choosing && !q ? [...(choosing === 'to' ? [home ? `<li><button data-quick="home"><span class="badge" style="--c:#10202b">${icon('hut')}</span><span>Home<span>${esc(home.name)}</span></span></button></li>` : '', `<li><button data-quick="sethome"><span class="badge" style="--c:#48606f">${icon('hut')}</span><span>${home ? 'Change home' : 'Set your home'}<span>Your hotel, or the lift near it</span></span></button></li>`] : []), ...(choosing === 'from' && !HOSTED ? [`<li><button data-quick="gps">${`<span class="badge" style="--c:${COLOR.b}">${icon('loc')}</span>`}<span>My position</span></button></li>`] : []), `<li><button data-quick="tap"><span class="badge" style="--c:#10202b">${icon('tap')}</span><span>Tap a point on the map</span></button></li>`, ...START_POINTS.map(([n, l]) => `<li><button data-lift="${l}"><span class="badge sq" style="--c:${COLOR.L}">${l}</span><span>${n}</span></button></li>`)] : [];
-  $('results').innerHTML = quick.join('') + (all.map(o => `<li><button data-key="${esc(o.key)}">${badge(o)}<span>${esc(title(o))}<span>${esc(sub(o))}${closed.has(o.key) ? ' · Closed today' : o.poi && hutLine(o) ? ' · ' + hutLine(o) : ''}</span></span>${o.h ? strip(o) : ''}</button></li>`).join('') || '<li><p>Nothing matches. Try a run number like 13, or a lift name.</p></li>');
+  $('q').placeholder = choosing === 'home' ? 'Type your hotel’s name' : 'Run, lift, hut or hotel';
+  $('results').innerHTML = quick.join('') + (all.map(o => `<li><button data-key="${esc(o.key)}">${badge(o)}<span>${esc(title(o))}<span>${esc(sub(o))}${closed.has(o.key) ? ' · Closed today' : o.poi && hutLine(o) ? ' · ' + hutLine(o) : ''}</span></span>${o.h ? strip(o) : ''}</button></li>`).join('') || `<li><p>${choosing === 'home' ? 'Nothing matches. Try part of the name, or clear the search and tap your hotel on the map.' : 'Nothing matches. Try a run number like 13, or the name of a lift, hut or hotel.'}</p></li>`);
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', !q && b.dataset.tab === tab);
   $('filterNote').hidden = !!choosing || !!q || tab !== 'runs' || !filtering();
 }
@@ -523,7 +531,7 @@ const gpsPoint = () => me && me.inside ? {...toMetres(me.x, me.y), gps: true, na
 // A run is reached at its top. A lift is reached at its lower station, and left at its upper one.
 function endpoint(key, which) {
   const o = item(key);
-  if (o.poi) return {...toMetres(o.x, o.y), name: o.name, key};
+  if (o.poi) { const p = {...toMetres(o.x, o.y), name: o.name, key}; return o.stay && which !== 'home' ? reachable(p, which === 'to') : p; }
   if (o.lift) { const [a, b] = o.row.pts, low = a.z <= b.z ? a : b; return {x: low.x, y: low.y, name: `${title(o)}, lower station`, key}; }
   const main = o.rows.filter(r => r.len >= 150), r = (main.length ? main : o.rows).reduce((a, b) => b.pts[0].z > a.pts[0].z ? b : a);
   // As a destination, the first 200 m of any upper start will do, since lifts often join just below it
@@ -535,10 +543,13 @@ function endpoint(key, which) {
 let home = store.get('home'), homeBy = null;
 const inDay = () => { const d = new Date(); return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(); }, hhmm = s => `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}`;
 const SPARE = 600;                                       // seconds to spare, since route times are estimates
-function homePoint() {                                   // too far from any run or lift: end at the nearest lift
-  if (snap(graph, home, true, () => true).length) return {...home, home: true};
-  const far = l => Math.hypot(l.pts[0].x - home.x, l.pts[0].y - home.y), l = graph.lifts.filter(l => !small(l)).reduce((a, b) => far(b) < far(a) ? b : a);
-  return {x: l.pts[0].x, y: l.pts[0].y, home: true, name: `${title(guide.get(l.key))}, ${fmt(far(l))} from ${home.name}`};
+function homePoint() {
+  return {...reachable(home, true), home: true};
+}
+function reachable(p, end) {                             // too far from any run or lift: use the nearest lift
+  if (snap(graph, p, end, () => true).length) return p;
+  const far = l => Math.hypot(l.pts[0].x - p.x, l.pts[0].y - p.y), l = graph.lifts.filter(l => !small(l)).reduce((a, b) => far(b) < far(a) ? b : a);
+  return {x: l.pts[0].x, y: l.pts[0].y, name: `${title(guide.get(l.key))}, ${fmt(far(l))} from ${p.name}`};
 }
 const wayHome = from => latestLeave(leave => findRoute(graph, from, homePoint(), {level: plan.level, closed, board, leave, last: lastRide}), inDay());
 function homeNote() {

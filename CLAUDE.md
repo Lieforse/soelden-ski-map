@@ -74,6 +74,10 @@ Look at the screenshots in `build/shots/` too. A passing run once missed a butto
 - Home is a point the owner picks (hotel or lift), kept only in `localStorage`. The app takes off 10 minutes because route times are estimates.
 - Only lifts have closing times here. When runs close is not known.
 
+## Hotels
+- `data-src/stays.txt`: 340 hotels, guest houses and apartments from OpenStreetMap, 25 Dec 2026. Refresh with `node scripts/fetch-stays.mjs`, then `build-data.mjs`. They show in search only, never as dots on the map or in the Food list.
+- A hotel too far from any run or lift is routed to the nearest lift, and the name says so.
+
 ## Huts
 - `HUTS` in `status.js` matches 23 places to the feed by name and the resort's coordinates. Hotel Silbertal, Philipp, Salomon Station, Snow Beach, Gletschertisch and the Giggijoch self-service had no clear match and are left out. Hut status is for that moment, so it is always shown with the time.
 

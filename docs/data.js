@@ -371,6 +371,347 @@ P|Gratl 2549|4897,2432
 P|Hoher Nachtberg 1865|7065,1716
 P|Südlicher Polleskogel 3008|2211,1941
 P|Wildes Mannle 3063|1723,2520`;
+// Places to stay: name|x,y|type|address|other names
+const STAYS_DATA = `A CASA Amethyst|6546,2703|apartment|Innerwaldstraße 5|Rautalm
+A Casa Saphir|6988,4093|apartment|Schrofenweg|
+A Casa Smaragd|6897,3563|apartment|Rechenaustraße 23|
+A CASA Türkis|6727,3184|apartment|Achweg 6|
+Agostini‘s Chalet|6762,2438|apartment||
+Aliona|6929,2535|apartment|Plattestraße 6|
+Alois Scheiber|7186,2310|guest_house|Moosstraße 1|
+Alpen Diamond|6372,2868|chalet|Innerwaldstraße 41|
+Alpenapart Saphir|6826,2748|apartment|Oberwindaustraße 25|
+Alpenhäusl|6785,3239|guest_house|Gemeindestraße 6|
+Alpresort Tiroler Adler|6450,3217|guest_house|Seestraße 34|Tiroler Adler
+Altes Holzhaus|6400,3447|hotel|Panoramastraße 55|
+Am Hof|6725,3058|hotel|Auweg 12|Hotel am Hof
+Am Trogwohl|6364,2887|chalet|Innerwaldstraße 47a|
+Andis Almdorf|6326,3027|guest_house||
+Andy|6590,3078|apartment||
+Apart Arno|6533,3306|guest_house|Panoramastraße 24|Villa Arno
+Apart Benedikt|6742,3395|guest_house|Dorfstraße 36|Gästehaus Prantl
+Apart Elias|6942,4056|apartment|Brunnenweg 1|
+Apart Ida|6961,4008|apartment|Söldenkogelweg 1|
+Apart L!fe|6606,3083|apartment||
+Apart Mare|6828,2460|apartment|Siedlungsweg 1|
+Apart Tyrolis|6663,2990|apartment|Dorfstraße 63|
+Apart-Garni Enzian|6821,2900|apartment|Windaustraße 21|
+Apartement Linser|6650,3035|apartment|Dorfstraße 43|
+Appartement Arnika|6438,2853|apartment|Adlerweg 6|
+Appartement Avenzio|6674,2842|apartment||
+Appartement Belledonne|6310,2961|guest_house|Plörweg 8|
+Appartement Belmonte|6448,3295|guest_house|Bichlweg 5|Haus Geierwallihof
+Appartement Bichl|6422,3318|guest_house|Bichlweg 4|
+Appartement Christl|6434,3353|guest_house|Panoramastraße 29|
+Appartement Fender Hof|6486,3627|guest_house|Schönblickweg 2|Fenderhof
+Appartement Ferienglück|6506,3186|guest_house|Panoramastraße 1|
+Appartement Hemmi|6811,2836|apartment|Oberwindaustraße 55|
+Appartement im Winkel|6772,2378|apartment|Mühlenweg 6|
+Appartement Kneisl|6421,2852|apartment|Adlerweg 4|
+Appartement La Luna|6437,3316|guest_house|Bichlweg 2|Appt. La Luna
+Appartement Rosmarie|6529,3617|guest_house|Sonnleithenweg 6|
+Appartement Schöpf|6709,3432|apartment|Giggijochstraße 7|
+Appartement Windau|6807,2847|guest_house|Oberwindaustraße 59|Pension Windau
+Appartementhaus A CASA Kristall|7004,4088|apartment||
+Appartements Schöpf|6512,3643|guest_house|Sonnleithenweg 1|
+Appartment Kalkus|6430,2805|guest_house||
+Appartment Toni|6148,1135|hotel|Venterstraße 3|
+Appt. Almhof|6511,2886|guest_house|Unterwaldstraße 18|
+Appt. Ideal|6818,3307|apartment|Gemeindestraße 32|
+Appt. Jessi|6797,3272|apartment|Gemeindestraße 22|
+Appt. Montanara|6428,3108|apartment|Außerwaldstraße 4|
+Appt. Nicola|6482,3327|apartment|Panoramastraße 30|
+Appt. Oskar|6666,3456|apartment|Giggijochstraße 10|
+Appt. Rechenau|6869,3592|apartment|Rechenaustraße 1|
+Appt. Renate|6523,2778|apartment|Unterwaldstraße 28|
+Appt. Zuckerhütl|6442,2844|apartment|Zirmweg 10|
+Bäckelarwirt|6740,2681|hotel|Dorfstraße 125|
+Bairlasshof|6614,4370|guest_house||
+Bauernhaus Martinus|6778,2625|apartment|Dorfstraße 137|
+Beim Brunnen|6811,2378|apartment|Mühlenweg 12|
+Bellavista|6937,2609|apartment|Plattestraße 3|
+Bergblick|6860,2857|guest_house|Windaustraße 31|Haus Bergblick
+Berggeist Sölden|6781,2394|guest_house|Mühlenweg 3|
+Berghof Sölden - anno 1588|6519,3232|guest_house|Panoramastraße 16|
+Bubis Private Homes|6378,2963|apartment|Außerwaldstraße 25|
+Bubis Private Homes|6389,2972|apartment|Außerwaldstraße 24|
+Camping Sölden|6846,2628|camp_site|Wohlfahrtstraße 22|
+Casa Bianco|6449,2758|guest_house||
+Chalet Sölden|6853,3652|chalet||
+Chalet Zwieselstein|7705,1805|apartment|Kühtrainstraße 18|
+Charly|6410,2798|guest_house||
+Corso Living Apart|7000,2475|apartment||
+Cristallo|6768,2977|apartment|Windaustraße 6|
+Das Central|6698,3092|hotel|Auweg 3|Hotel Central
+De Kupi's|7001,2451|apartment||
+die berge|6728,3205|hotel|Gemeindestraße 2|
+Dorfblick|6526,3214|guest_house|Panoramastraße 10|
+Dorfstrasse 160|6692,2678|apartment||
+Elizabeth|6404,2836|hotel||
+Falkner Ignaz|6756,3160|apartment|Granbichlstraße 27|
+Falkner|6486,3309|guest_house||
+FENDER Bed & Breakfast|6747,3276|guest_house|Gemeindestraße 7|
+Ferienhaus & Landhaus Austria|6642,2990|chalet|Dorfstraße 65|
+Ferienhaus Waldele|6784,3338|chalet|Waldelestraße 4|
+Ferienheim Reinhard|6552,3695|guest_house|Sonnleithenweg 5|Haus Reinhard
+Ferienhof Sonnschein|6891,3490|apartment|Rechenaustraße 33|
+Ferienwohnung Kneisl|6831,4020|apartment|Talweg 17|
+Ferienwohnung Mario|6161,1145|hotel|Venterstraße 1|
+Fidelis Riml|6868,3523|guest_house|Rechenaustraße 20|
+Fiegl|6794,3111|hotel||
+Forsthaus Falkner|6986,2508|apartment|Plattestraße 21|Felsenheim Tirol
+Franzele|6386,2865|guest_house||
+Frühstückspension Maier|6849,2740|guest_house|Oberwindaustraße 21|Gästehaus Maier
+Gaislachkogel|6701,2792|apartment|Dorfstraße 103|
+Garberhof|6625,3176|hotel|Rettenbachstraße 3|
+Garni Bellaria|6765,3207|hotel|Granbichlstraße 3|Hotel Birkenhof
+Garni Concordia|6724,3483|apartment|Sandstraße 12|
+Garni Eden|6771,3285|guest_house|Gemeindestraße 26|
+Garni Ferienhaus Raphaela|6775,2380|apartment|Mühlenweg 8|
+Garni Jaqueline|6816,2563|guest_house|Ebeneweg 1|Haus Jaqüline
+Garni Jessica|6780,3359|chalet|Waldelestraße 8|
+Garni Nadine|6463,2748|guest_house||
+Garni Rustica|6784,2890|apartment|Windaustraße 38|
+Gästehaus Arnold|6398,2821|guest_house||
+Gästehaus Arnold|6610,2986|guest_house|Dorfstraße 118|
+Gästehaus Birkenhof|6748,3198|guest_house|Granbichlstraße 1|
+Gästehaus Dr. Riml|6781,3351|guest_house|Waldelestraße 6|
+Gästehaus Emil|6439,3021|guest_house|Außerwaldstraße 11|Haus Emil
+Gästehaus Klotz|6944,2513|apartment|Plattestraße 12|
+Gästehaus Kneisl|6651,3097|guest_house|Auweg 4|
+Gästehaus Marco|6365,3046|guest_house||
+Gästehaus Prantl|6864,3538|guest_house|Rechenaustraße 18|
+Gästehaus Riml|6762,3269|guest_house|Gemeindestraße 16|
+Gästehaus Sternberger|6943,4010|chalet||
+Gästehaus Talblick|6454,3178|guest_house|Seestraße 22|Haus Talblick
+Gästehaus Tauferer|6863,2438|guest_house|Dorfstraße 157|Haus Tauferer
+Gästehaus Veit Fiegl|6357,3035|guest_house|Rettenbachlweg 1|Haus Veit Fiegl
+Gasthof Bodenegg|6118,1082|guest_house|Bodeneggstraße 3|
+Gasthof Felsenstuberl|6375,2823|hotel||
+Gasthof Grauer Bär|6742,2629|hotel|Dorfstraße 172|Grauer Bär
+Glanz & Glory Hotel|6716,3355|hotel|Dorfstraße 50|
+Gletscherblick|6674,3303|guest_house||
+Gotthard|6640,2854|apartment|Dorfstraße 154|Appt. Gotthard
+Granbichlhof|6882,3012|guest_house|Granbichlstraße 60|
+Grüner Hof|6298,2946|guest_house|Plörweg 14|
+Grünwald Resort Panoramaalm|6377,3426|chalet|Panoramastraße 43|Haus Alpenhof
+Gurglerhof|6621,2942|guest_house|Dorfstraße 136|
+Gustls Ferienhäusl|6822,2810|guest_house|Oberwindaustraße 43|
+Harald|6455,3184|guest_house|Seestraße 24|Haus Harald
+Harmonie|6508,2727|guest_house||
+Haus Albin|6772,3639|apartment|Brückenweg 4|
+Haus Alexander|6641,3001|guest_house|Dorfstraße 57|
+Haus Almrausch|6781,3647|guest_house|Brückenweg 2|
+Haus Alois|6519,3310|guest_house|Panoramastraße 26|
+Haus Alois|6698,3730|guest_house|Hangweg 6|
+Haus Alpenblick|6404,2812|guest_house||
+Haus Alpenrose|6746,3497|guest_house|Sandstraße 5b|
+Haus am Hang|6523,3200|apartment|Panoramastraße 8|
+Haus am Wildbach|6870,2848|guest_house|Windaustraße 33|
+Haus Amaris am See|6444,3164|guest_house|Seestraße 20|Haus am See
+Haus an der Gletscherstrasse|6765,2475|guest_house|Höhenweg 1|
+Haus Andre Arnold|6708,3069|guest_house|Auweg 10|
+Haus Andreas|7564,1503|apartment|Gurglerstraße 33|
+Haus Angerer|6779,2996|apartment|Windaustraße 2|
+Haus Annabel|6792,3508|guest_house|Dorfstraße 6|
+Haus Anneliese|6667,2825|guest_house|Dorfstraße 99|
+Haus Anton|6756,2665|guest_house|Dorfstraße 127|
+Haus Arnold Georg|6657,2926|guest_house|Dorfstraße 79|
+Haus Astoria|6681,3502|guest_house|Hainbachweg 17|
+Haus Barbara|6738,3386|guest_house|Dorfstraße 40|
+Haus Bernadette|6747,3479|guest_house|Sandstraße 9|
+Haus Birkenheim|6912,2656|guest_house|Oberwindaustraße 2|
+Haus Brandlehof|6565,3447|guest_house|Brandleweg 3|
+Haus Brunnenberg|6824,2823|guest_house|Oberwindaustraße 47|
+Haus Carmen|6754,2912|apartment|Windaustraße 26|
+Haus Christian|6758,3451|guest_house|Alpenweg 2|
+Haus Columbia|6867,3551|apartment|Rechenaustraße 14|
+Haus Corona|6718,3215|apartment|Achweg 3|
+Haus Crystal|6323,3083|guest_house|Rettenbachlweg 26|Haus Cystal
+Haus Daniela|6820,3369|guest_house|Feldweg 3|
+Haus der Bergfreunde|6888,2992|apartment|Granbichlstraße 64|
+Haus Edmund|6379,2880|guest_house||
+Haus Ehrenreichen|6696,3353|hotel|Dorfstraße 48|
+Haus Erbhof|6371,2849|guest_house||
+Haus Erwin|6414,3161|guest_house|Seestraße 15|
+Haus Falkner|6860,2723|guest_house|Oberwindaustraße 17|
+Haus Felseneck|6816,2625|guest_house|Dorfstraße 143|
+Haus Fernblick|6537,3244|guest_house|Panoramastraße 14|
+Haus Florian|6556,2753|guest_house||Appt. Florian
+Haus Fontana|6809,3072|guest_house|Granbichlstraße 52|
+Haus Fr. Kneisl|6415,2819|guest_house||
+Haus Fridolin|6451,3108|apartment|Außerwaldstraße 2|
+Haus Frühlingsheim|6864,3009|chalet|Dorfblickweg 3|
+Haus Gabriella|6725,3434|guest_house|Giggijochstraße 3|
+Haus Gerold|6635,2881|guest_house|Dorfstraße 150|
+Haus Gondelblick|6822,2909|guest_house|Windaustraße 19|
+Haus Hanni|6358,2848|guest_house|Rauthweg 6|
+Haus Hohenfels|6798,3098|guest_house|Sonnenwinklweg 2|
+Haus Hugo|6711,3733|guest_house|Hangweg 4|
+Haus Innsbruck|6744,3033|guest_house|Auweg 16|
+Haus Isabell|6778,3470|guest_house|Dorfstraße 18|
+Haus Jasmin|6790,3283|guest_house|Gemeindestraße 24|
+Haus Jörgele|6774,2905|apartment|Windaustraße 30|
+Haus Karin|6776,2968|guest_house|Windaustraße 10|
+Haus Kathrin|6644,3674|apartment|Lochlehnstraße 6|
+Haus Kindl|6840,2751|guest_house|Oberwindaustraße 27|
+Haus Klotz|6799,3144|guest_house|Granbichlstraße 33|
+Haus Landers|6967,3954|apartment||
+Haus Lärchenpark|6784,3368|guest_house|Waldelestraße 10|
+Haus Lorenzi|6724,3388|guest_house|Dorfstraße 38|
+Haus Lydia|6361,2833|guest_house|Rauthweg 3|
+Haus Magda|6437,3034|guest_house|Außerwaldstraße 9|
+Haus Manfred|6742,3428|guest_house|Giggijochstraße 1|
+Haus Marcell|6669,3654|apartment|Lochlehnstraße 11|
+Haus Markus|6637,2867|guest_house|Dorfstraße 152|
+Haus Melisande|6412,3444|apartment|Panoramastraße 54|
+Haus Michäl|7053,2366|apartment|Föhrenweg 8|
+Haus Montjola|6386,2988|guest_house||
+Haus Morandell|6757,3516|guest_house|Sandstraße 6|
+Haus Pia|6869,2790|guest_house|Oberwindaustraße 28|
+Haus Pirmin|6777,2977|apartment|Windaustraße 8|
+Haus Pitzwald|6842,2383|apartment|Pitzestraße 7|
+Haus Raimund|6508,3490|guest_house|Sonnleithenweg 2|
+Haus Rehwinkl|6399,3161|guest_house|Seestraße 17|Haus Rehwinkel
+Haus Ria|6843,2874|guest_house|Windaustraße 27|
+Haus Rolandseck|6534,3174|guest_house|Panoramastraße 2|
+Haus Romana|6773,2668|guest_house|Wohlfahrtstraße 14|
+Haus Romana|6930,2560|apartment|Plattestraße 9|
+Haus Schönblick|6905,3574|hotel|Rechenaustraße 19|
+Haus Schultes|6655,2938|guest_house|Dorfstraße 75|
+Haus Schwalbennest|6847,3061|guest_house|Dorfblickweg 2|
+Haus Seeblick|6437,3236|guest_house|Seestraße 40|
+Haus Seeblick|6446,3235|guest_house|Seestraße 40a|
+Haus Seppl|6444,3367|hotel||
+Haus Serafin|6633,3091|guest_house|Dorfstraße 29|
+Haus Sieglinde|6591,3074|apartment|Dorfstraße 100|
+Haus Sommerstube|6536,3681|guest_house|Sonnleithenweg 3|Appt. Sommerstube
+Haus Sonja|6471,3094|guest_house|Seestraße 1|
+Haus Sonnenbichl|6462,2952|guest_house|Unterwaldstraße 4|
+Haus Sonnenhang|6357,3091|guest_house||
+Haus Sonnenheim|6708,3525|guest_house|Hainbachweg 11|
+Haus Sonnwend|6793,2903|apartment|Windaustraße 36|
+Haus Stefanie|6497,2733|guest_house||
+Haus Steinrösl|6473,2753|guest_house||
+Haus Tanja|6782,3481|guest_house|Dorfstraße 16|
+Haus Tannenwald|6363,2863|guest_house|Innerwaldstraße 43|
+Haus Ulrich|6742,3302|guest_house|Uferweg 12|
+Haus Verena|6804,2897|guest_house|Windaustraße 40|
+Haus Vier Jahreszeiten|6690,3070|guest_house|Auweg 8|
+Haus Viertler|6833,2738|guest_house|Oberwindaustraße 23|
+Haus Wachter|6849,3570|guest_house|Rechenaustraße 8|
+Haus Waldesrand|6797,3132|guest_house|Granbichlstraße 42|
+Haus Werner|6659,2915|guest_house|Dorfstraße 81|
+Haus Wiesenblick|6340,3080|guest_house||
+Haus Wilhelm|6829,2889|guest_house|Windaustraße 23|
+Haus Windachschlucht|6858,2794|guest_house|Oberwindaustraße 30|
+Haus Wolfgang|6780,2472|guest_house|Höhenweg 3|
+HEART - Manufaktur Appartements|6326,3001|guest_house|Plörweg 6|
+Hirschenhof|6807,2419|guest_house|Pitzestraße 1|
+Hochstatt Appartements|7698,1657|guest_house|Hochstattweg 15|
+Hotel Alpenfriede|5490,3604|hotel|Hochsöldenstraße 5|
+Hotel Bergland Sölden|6597,3002|hotel|Dorfstraße 114|Hotel Bergland
+Hotel Bruno|6439,3005|hotel|Außerwaldstraße 15|
+Hotel Dominic|6675,3286|hotel||
+Hotel Enzian|5456,3611|hotel|Hochsöldenstraße 7|
+Hotel Erhart|6778,2926|hotel|Windaustraße 24|
+Hotel Garni Berheim|6766,3145|guest_house|Granbichlstraße 29|Pension Bergheim
+Hotel Garni Birkenhof|6774,3195|hotel|Granbichlstraße 5|
+Hotel Garni Hainbacher Hof|6741,3528|hotel||
+Hotel Hochsölden|5387,3639|hotel|Hochsöldenstraße 24|
+Hotel Hubertus|6632,3056|hotel|Dorfstraße 35|
+Hotel Regina|6685,2803|hotel|Dorfstraße 101|Regina Hotelsuites
+Hotel Schöne Aussicht|5523,3605|hotel|Hochsöldenstraße 3|
+Hotel Sunny|6865,3450|hotel|Rechenaustraße 41|
+Hotel Valentin|6686,2761|hotel|Dorfstraße 109|
+Hotel Vaya|6655,3110|hotel|Auweg 2|
+Hotel: das Zentrum|6766,3237|hotel|Gemeindestraße 8|
+Innerwald|6372,2840|guest_house||
+International House Sölden|7511,1493|hotel||
+Juwel|6381,3001|guest_house||
+Karlinger|6430,3342|guest_house||
+Kristiania|6768,3184|apartment|Granbichlstraße 9|
+Landhaus Erich|6807,2953|guest_house|Windaustraße 7|Haus Erich
+Landhaus Falkner|6815,3292|apartment|Gemeindestraße 30|
+Landhaus Fiegl|6821,2843|guest_house|Oberwindaustraße 57|Landhaus Fiegl Stefan
+Landhaus Grüner|6840,3658|chalet||
+Landhaus Hermann|6450,3196|hotel|Seestraße 26|Pension Hermann
+Landhaus Martinus|6780,2658|apartment|Dorfstraße 129|
+Landhaus Sepp Santer|6436,3121|guest_house|Seestraße 3|Landhaus Sepp santer
+Landhaus Thaler|6750,3023|apartment|Auweg 18|
+Le Jardin|6669,2927|apartment|Dorfstraße 77|
+Leiter|7035,2427|guest_house|Moosalmstraße 1|
+Leni Mountainchalet|6269,3807|chalet||
+Leni|6529,2875|guest_house||
+Liebe Sonne|6686,3327|hotel||
+Martin|6398,2881|guest_house||
+Martina|6808,2924|guest_house|Windaustraße 15|
+Miramonte|6853,2710|guest_house|Oberwindaustraße 15|Bellmonte
+Neue Post|7648,1739|hotel|Gurglerstraße 1|
+Panoramablick|6469,3194|hotel|Seestraße 28|
+Parkhotel Sölden|6700,3192|hotel|Achweg 2|
+Paulelas|6538,2773|guest_house||Ferienhof Paulelas
+Pension Andreas|6833,3102|guest_house|Granbichlstraße 35|
+Pension Bellevü|6477,3112|guest_house|Seestraße 14|
+Pension Bergkristall|6407,3267|guest_house|Seestraße 27|Haus Bergkristall
+Pension Bergsee|6831,2375|guest_house|Pitzestraße 14|
+Pension Edelweiß|6753,3418|guest_house|Dorfstraße 26|
+Pension Grünwald|6421,3436|guest_house|Panoramastraße 46|
+Pension Klaus|6445,2992|guest_house|Außerwaldstraße 17|Gästehaus Klaus
+Pension Maria Theresia|6799,3358|guest_house|Feldweg 4|
+Pension Mina|6616,3170|hotel|Rettenbachstraße 5|Haus Mina
+Pension Neururer|6432,3252|guest_house|Seestraße 44|Haus Neururer
+Pension Pitze|6767,2385|guest_house|Mühlenweg 2|
+Pension Post|7649,1723|hotel|Gurglerstraße 3|
+Pension Viktoria|6790,2461|guest_house|Ötztaler Gletscherstraße 4|
+Pension Wieser|6446,3381|hotel||
+Pension Willy|6824,2370|guest_house|Pitzestraße 12|
+Pension Zur alten Mühle|6684,3660|guest_house|Lochlehnstraße 9|
+Peter|6386,2801|hotel||
+Rangger|6485,3302|guest_house|Panoramastraße 23|
+Reinstadler|6726,2722|apartment|Wohlfahrtstraße 4|
+Residenz Allegra|6457,3129|guest_house|Seestraße 18|
+Residenz Sonnalp|6896,2698|apartment|Oberwindaustraße 10|
+Residenz Tamara|6667,3316|hotel|Dorfstraße 60|
+Residenz Zwieselstein|7654,1849|apartment||
+Riders In|6610,3108|hotel|Dorfstraße 92|
+Royal|6365,3009|hotel||
+Rubin|6772,3162|guest_house|Granbichlstraße 25|
+Scheiber|6690,2821|guest_house|Kirchfeldweg 2|
+Schönblick Apart|6893,3564|apartment|Rechenaustraße 23|
+Secret Solden|6811,2729|hotel||
+Skihotel Edelweiss|5427,3622|hotel|Hochsöldenstraße 9|
+Sölden Lounge|6403,3174|apartment|Seestraße 19|
+Sölderhof|6779,3314|hotel||
+Sonnenvilla Anna|6758,3301|guest_house|Gemeindestraße 11|
+Sonnhof|6414,2879|guest_house||
+Sportalm|6880,2671|hotel|Oberwindaustraße 1|
+Sporthotel Alpina|6601,3180|hotel|Rettenbachstraße 4|Hotel Alpina
+sportlers lodge Sölden|6789,2449|hotel|Dorfstraße 202|
+Sportpension Carinthia|6761,3473|hotel|Alpenweg 6|Pension Carinthia
+Stabelealm|7681,2378|guest_house|Brunnenbergalm 2|
+Studio Giggi Tenne|6652,3449|apartment|Giggijochstraße 12a|
+Sunside|6348,3023|guest_house||
+Talhütte Zwieselstein|7600,1711|guest_house|Gurglerstraße 4|
+The Black by Regina|6654,3649|guest_house|Lochlehnstraße 15|Pension Olympia
+The Classic by Regina|6765,3483|guest_house|Dorfstraße 14|Pension Mirabell
+The Deluxe by Regina|6731,3250|guest_house|Gemeindestraße 3|ALP deluxe
+The Lodge by Regina|6762,3501|guest_house|Sandstraße 3|
+The Peak Hotel|6431,3446|guest_house||
+The Residence by Regina|6692,2832|guest_house|Kirchfeldweg 4|
+The River by Regina|6777,3769|guest_house|Schmiedhofstraße 22|Regina's Residenz
+The View by Regina|6455,3404|guest_house|Panoramastraße 35|Regina's Alpenpanorama, Haus Silvia
+Toni’s Ferienheim|6504,3199|hotel|Panoramastraße 3|Toni's Ferienheim
+Trofana|6876,3461|apartment|Rechenaustraße 37|
+Tyrolerhof|6665,3252|hotel|Dorfstraße 70|
+Valentin|6754,2613|chalet|Dorfstraße 174|
+Vizensn Living - Apart|6804,3401|apartment|Waldelestraße 22|
+Vizensn Living - Zimmer & Apart|6827,3455|guest_house|Rechenaustraße 56|
+Waldcafe|6459,2766|hotel||
+Waldhäusl|6979,2472|apartment||
+Wiesenrand|6884,3533|guest_house|Rechenaustraße 27|
+Wildmoos|7026,2412|apartment|Wildmoosstraße 1|Appt. Wildmoos
+Zur Bergwelt|6777,2939|guest_house|Windaustraße 16|`;
 // colour|number|mapped metres|top|bottom|metres dropped in the steepest 100 m|metres of run at 0-10,10-20,20-30,30-45,45+ % gradient
 const RUN_STATS = `b|13|3076|2664|2275|35|570,1210,950,330,50
 b|15|4248|2592|2277|40|720,1160,1630,730,30
