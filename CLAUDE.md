@@ -25,7 +25,7 @@ Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working a
 - `tests/`
 
 ## Rules when changing things
-- **Raise `VERSION` in `docs/sw.js` after any change in `docs/`**, or phones keep the old copy. New files also go in its `SHELL` list. GitHub Pages can serve old files for 10 minutes after a push, so `sw.js` asks for each file with the version in the address; without that a phone once saved a new page with an old script.
+- **Run `node scripts/stamp-sw.mjs` after any change in `docs/`**, or phones keep the old copy. It writes the version and each file's fingerprint into `docs/sw.js`; the tests fail if it was forgotten. New files need a line in `FILES` there first. The fingerprints exist because GitHub Pages can serve old files for 10 minutes after a push (it ignores `?version` in the address), and a phone once saved a new page with an old script.
 - The scripts are plain globals loaded in order: data, router, guide, status, times, tour, weather, app. No modules or bundler.
 - UI buttons are dark and neutral. Blue, red, black, orange and purple are for runs and lifts only (the GPS dot is the one exception).
 - Build pill and button rows once and only change `aria-pressed`. Rebuilding them caused the scroll jumps.
@@ -48,7 +48,7 @@ Look at the screenshots in `build/shots/` too. A passing run once missed a butto
 - Colours: compared with the status page on soelden.com. Official ski routes are coded `s` even where OSM shows them as red or black.
 - Format is explained at the top of `docs/data.js`. Runs are drawn downhill; checked against the terrain.
 - Two run notes come from reviews, with the source shown in `guide.js`. Run 13 is tagged newbie friendly on a review, not on the measured limits, and the app says so.
-- Refresh: `node scripts/fetch-data.mjs` writes `data-src/new/`. It is a Node port of code that ran in a browser and **has only been run on made-up data**, so diff its output against `data-src/` first. Then copy files over, run `build-data.mjs`, raise `VERSION`, test.
+- Refresh: `node scripts/fetch-data.mjs` writes `data-src/new/`. It is a Node port of code that ran in a browser and **has only been run on made-up data**, so diff its output against `data-src/` first. Then copy files over, run `build-data.mjs` and `stamp-sw.mjs`, test.
 
 ## Open and closed
 - `status.js` reads `https://winter.intermaps.com/soelden/data?lang=en`, the feed behind the resort's interactive map. The phone calls it directly (it allows any site), on opening and every 5 minutes while on screen. On 25 Dec 2026 all 89 lifts and runs in it matched soelden.com.

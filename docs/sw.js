@@ -1,9 +1,36 @@
-// Raise VERSION whenever you change the app files.
-const VERSION = 'app-v13', KEEP = [VERSION];
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'router.js', 'guide.js', 'status.js', 'weather.js', 'times.js', 'tour.js', 'terrain-0.jpg', 'terrain-1.jpg', 'terrain-2.jpg', 'terrain-3.jpg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
-// GitHub's servers keep old files for up to 10 minutes. Asking with the version in the address gets the new ones, so old and new are never mixed.
-const keep = async (c, u) => { const r = await fetch(`${u}?${VERSION}`, {cache: 'reload'}); if (!r.ok) throw new Error(u); await c.put(u, r); };
-self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => Promise.all(SHELL.map(u => keep(c, u)))).then(() => self.skipWaiting())));
+// Offline copy of the app. Run node scripts/stamp-sw.mjs after changing anything in docs/
+const VERSION = 'app-23a9f2f7dcaeed67', KEEP = [VERSION];
+// Written by scripts/stamp-sw.mjs. A new file needs a line here first, with any value.
+const FILES = {
+  "index.html": "48f7b224935320d9",
+  "style.css": "8e80eb1fbac3f5e5",
+  "app.js": "a9bbafced951be99",
+  "data.js": "f1db63fc299137a0",
+  "router.js": "c2f7b60a5867126b",
+  "guide.js": "1f00ecf02f891795",
+  "status.js": "6dbd59cc5dfa7a1d",
+  "weather.js": "94b5cadd6e83f287",
+  "times.js": "e2dd9edc361e0732",
+  "tour.js": "29c6c3959dc1eb27",
+  "terrain-0.jpg": "d8bb6f77ecafddf0",
+  "terrain-1.jpg": "d3834f04328a9808",
+  "terrain-2.jpg": "288ef4c81676dd8c",
+  "terrain-3.jpg": "e6e6a8155000979e",
+  "manifest.webmanifest": "098a2697255692f6",
+  "icon-180.png": "6c63d96b83137841",
+  "icon-192.png": "c53b538a40b16c09",
+  "icon-512.png": "1eac0a3a030b06be"
+};
+// ---
+// GitHub's servers can hand out old files for 10 minutes after an update. So each file must match its fingerprint.
+// If one does not, nothing is saved, the working copy stays, and the browser tries again on a later visit.
+async function keep(c, f) {
+  const r = await fetch(f, {cache: 'reload'}); if (!r.ok) throw new Error(f);
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', await r.clone().arrayBuffer()));
+  if ([...h.slice(0, 8)].map(b => b.toString(16).padStart(2, '0')).join('') !== FILES[f]) throw new Error('Not the new version yet: ' + f);
+  return () => c.put(f, r);
+}
+self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(async c => { for (const put of await Promise.all(Object.keys(FILES).map(f => keep(c, f)))) await put(); await self.skipWaiting(); })));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('app-') && !KEEP.includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);

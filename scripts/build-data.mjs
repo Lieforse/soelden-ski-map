@@ -13,4 +13,4 @@ const RUN_STATS = \`${f('stats.txt')}\`;
 // Colours on the resort's own status page, soelden.com, 25 Dec 2026
 const OFFICIAL = {${o}};
 `);
-console.log('docs/data.js written. Now raise VERSION in docs/sw.js and run the tests.');
+console.log('docs/data.js written. Now run node scripts/stamp-sw.mjs and the tests.');
