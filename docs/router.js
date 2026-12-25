@@ -163,6 +163,18 @@ function snap(g, p, asEnd, ok) {
 
 // opt: level 0 blue, 1 red, 2 black, 3 ski routes. closed: Set of keys. board: go around long flats, each metre counting as 1.5 s more.
 // leave and last: seconds since midnight. Lifts must be boarded by last(lift, riding down), so the route can be caught when leaving then.
+// Every node that can be got to from the starts, using only what is not closed
+function reached(g, starts, closed) {
+  const seen = new Set(starts), todo = [...seen];
+  while (todo.length) for (const e of g.adj[todo.pop()]) if (!seen.has(e.to) && !(e.row && closed.has(e.row.key))) { seen.add(e.to); todo.push(e.to); }
+  return seen;
+}
+// Lifts whose upper station leads to p without another lift, nearest first: {lift, r}
+function liftsTo(g, p) {
+  const none = new Set(g.lifts.map(l => l.key)), out = [];
+  for (const l of g.lifts) if (!small(l)) { const r = findRoute(g, l.pts[1], p, {level: 3, closed: none}); if (r && r.sec < 600) out.push({lift: l, r}); }
+  return out.sort((a, b) => a.r.sec - b.r.sec).filter(o => o.r.sec <= out[0].r.sec + 180);
+}
 function findRoute(g, from, to, opt) {
   const ok = r => !opt.closed?.has(r.key) && (r.lift || r.level <= opt.level);
   const S = snap(g, from, false, ok), T = snap(g, to, true, ok);
@@ -238,4 +250,4 @@ function findRoute(g, from, to, opt) {
   return {steps, flat: Math.max(0, ...parts.map(longestFlat)), sec: steps.reduce((a, s) => a + s.sec, 0), ski: ski.reduce((a, s) => a + s.len, 0), drop: ski.reduce((a, s) => a + s.drop, 0), lifts: steps.filter(s => s.row?.lift).length,
     walk: steps.filter(s => s.walk).reduce((a, s) => a + s.len, 0), level: ski.reduce((a, s) => Math.max(a, s.level ?? s.row.level), 0), offStart: h.d, offEnd: q.d};
 }
-if (typeof module !== 'undefined') module.exports = {parseRows, buildGraph, findRoute, steepest, longestFlat, boarding, LEVELS, GX, GY};
+if (typeof module !== 'undefined') module.exports = {parseRows, buildGraph, findRoute, reached, liftsTo, steepest, longestFlat, boarding, LEVELS, GX, GY};

@@ -117,11 +117,28 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMo
 // Your own marks win over the resort's status. Both count for one day only.
 const closed = new Set();
 let marks = {}, live = null;                             // marks: key -> closed or not. live: what readStatus() gave, plus when.
+// An open run or lift is no use if nothing open leads to it. cut: metres from its start that cannot be reached today.
+// Starts: the valley stations, Hochsölden and the glacier car parks, which have roads.
+const START_NODES = ['C30', 'A10', 'B20', 'B21', 'B22', 'C38', 'E61', 'E66'].flatMap(n => graph.lifts.filter(l => (l.label || {'Innerwald I': 'B21', 'Innerwald II': 'B22'}[l.name]) === n).map(l => l.pts[0].n));
+const always = reached(graph, START_NODES, new Set());
+function cutOff() {
+  const now = reached(graph, START_NODES, closed), first = (r, set) => r.lift ? set.has(r.pts[0].n) || r.twoWay && set.has(r.pts[1].n) ? 0 : 1 : r.chain.findIndex(p => set.has(p.n));
+  for (const l of lines) {
+    const i = first(l.r, now), was = first(l.r, always); l.cut = 0; l.far = l.near = null;
+    if (closed.has(l.key) || i === was) continue;
+    if (i < 0 || l.r.lift) { l.cut = Infinity; l.far = l.path; continue; }
+    const c = l.r.chain.map(toWorldXY), draw = a => { const p = new Path2D(); a.forEach((q, k) => k ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); return p; };
+    for (let k = 1; k <= i; k++) l.cut += Math.hypot(c[k][0] - c[k - 1][0], c[k][1] - c[k - 1][1]);
+    l.far = draw(c.slice(0, i + 1)); l.near = draw(c.slice(i));
+  }
+}
+let feeders = [];                                        // lifts to the top of the selected run
 function applyStatus() {
   const m = store.get('marks'), l = store.get('live'), before = [...closed].join();
   marks = m?.day === today() ? m.keys : {}; live = l?.day === today() ? l : null;
   closed.clear();
   for (const g of guide.values()) if (marks[g.key] ?? live?.states[g.key] === 'closed') closed.add(g.key);
+  cutOff();
   return [...closed].join() !== before;
 }
 applyStatus();
@@ -159,12 +176,12 @@ function free(x, y, w, h) {
   if (boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) return false;
   boxes.push(b); return true;
 }
-function pill(s, x, y, color, square, off) {
+function pill(s, x, y, color, square, off, far) {
   ctx.font = `700 12px ${FONT}`;
   const w = Math.max(22, ctx.measureText(s).width + 11);
   if (!free(x, y, w + 3, 25)) return 0;
   ctx.beginPath(); ctx.roundRect(x - w / 2, y - 11, w, 22, square ? 5 : 11);
-  ctx.fillStyle = off ? '#f1f4f6' : color; ctx.fill(); ctx.lineWidth = off ? 1.2 : 2; ctx.strokeStyle = off ? OFF : '#fff'; ctx.stroke(); ctx.fillStyle = off ? OFF_TEXT : '#fff'; ctx.fillText(s, x, y + .5);
+  ctx.fillStyle = off ? '#f1f4f6' : far ? '#fff' : color; ctx.fill(); ctx.lineWidth = off ? 1.2 : far ? 1.6 : 2; ctx.strokeStyle = off ? OFF : far ? color : '#fff'; ctx.stroke(); ctx.fillStyle = off ? OFF_TEXT : far ? color : '#fff'; ctx.fillText(s, x, y + .5);
   if (off) ctx.fillRect(x - w / 2 + 4, y - .6, w - 8, 1.4);   // struck through
   return w;
 }
@@ -221,14 +238,16 @@ function draw() {
   const on = l => passes(guide.get(l.key)), alpha = l => on(l) || l.key === selected ? (dim ? .45 : 1) : .16;
   ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(s, s); ctx.translate(-view.x, -view.y); ctx.lineJoin = ctx.lineCap = 'round';
   const rw = z < 13 ? 2.4 : z < 14 ? 3 : z < 15 ? 3.8 : 5, sel = lines.filter(l => l.key === selected);
+  for (const l of lines) if (feeders.includes(l.key)) { ctx.strokeStyle = '#ffcf33'; ctx.lineWidth = 9 / s; ctx.stroke(l.path); }
   for (const l of sel) { ctx.strokeStyle = '#ffcf33'; ctx.lineWidth = (rw + 13) / s; ctx.stroke(l.path); }
   const off = l => closed.has(l.key), live1 = lines.filter(l => !off(l));
   ctx.strokeStyle = OFF; ctx.setLineDash([3 / s, 5 / s]); ctx.lineWidth = 1.6 / s;            // closed: thin grey dots under everything that is open
   for (const l of lines) if (off(l)) { ctx.globalAlpha = alpha(l); ctx.stroke(l.path); }
   ctx.setLineDash([]);
-  for (const l of live1) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = '#fff'; ctx.lineWidth = (l.r.lift ? 4.5 : rw + 3) / s; ctx.stroke(l.path); }
-  for (const l of live1) if (!l.r.lift) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = COLOR[l.kind]; ctx.lineWidth = rw / s; ctx.setLineDash(l.kind === 's' ? [9 / s, 8 / s] : []); ctx.stroke(l.path); }
-  for (const l of live1) if (l.r.lift) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = COLOR.L; ctx.lineWidth = (z < 13.5 ? 1.5 : 2.2) / s; ctx.stroke(l.path); }
+  for (const l of live1) if (l.far) { ctx.globalAlpha = alpha(l) * .55; ctx.strokeStyle = l.r.lift ? COLOR.L : COLOR[l.kind]; ctx.lineWidth = 1.5 / s; ctx.stroke(l.far); }   // open, but not reachable: thin and pale
+  for (const l of live1) if (l.cut < Infinity) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = '#fff'; ctx.lineWidth = (l.r.lift ? 4.5 : rw + 3) / s; ctx.stroke(l.near || l.path); }
+  for (const l of live1) if (!l.r.lift && l.cut < Infinity) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = COLOR[l.kind]; ctx.lineWidth = rw / s; ctx.setLineDash(l.kind === 's' ? [9 / s, 8 / s] : []); ctx.stroke(l.near || l.path); }
+  for (const l of live1) if (l.r.lift && !l.cut) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = COLOR.L; ctx.lineWidth = (z < 13.5 ? 1.5 : 2.2) / s; ctx.stroke(l.path); }
   ctx.setLineDash([]); ctx.globalAlpha = 1;
   if (route) {
     for (const st of plan.draw) { ctx.strokeStyle = '#10202b'; ctx.lineWidth = 12 / s; ctx.stroke(st.path); }
@@ -240,7 +259,7 @@ function draw() {
 
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; boxes = [];
   if (route) for (const st of plan.draw) if (!st.walk) arrows(st, st.color, 70 / s, 6);
-  for (const l of live1) if (l.r.lift && z >= 13.4 && l.len * s > 14) { ctx.globalAlpha = alpha(l); for (const p of [l.pts[0], l.pts[l.pts.length - 1]]) { const [x, y] = toScreen(p[0], p[1]); ctx.beginPath(); ctx.arc(x, y, z < 13 ? 3 : 4.5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = COLOR.L; ctx.stroke(); } }
+  for (const l of live1) if (l.r.lift && !l.cut && z >= 13.4 && l.len * s > 14) { ctx.globalAlpha = alpha(l); for (const p of [l.pts[0], l.pts[l.pts.length - 1]]) { const [x, y] = toScreen(p[0], p[1]); ctx.beginPath(); ctx.arc(x, y, z < 13 ? 3 : 4.5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = COLOR.L; ctx.stroke(); } }
   ctx.globalAlpha = 1;
   if (z >= 14 && !route) for (const l of live1) if (on(l)) arrows(l, COLOR[l.kind], 90 / s, 5);
   if (route) for (const st of plan.draw) if (st.label) { const [wx, wy] = at(st, st.len / 2), [x, y] = toScreen(wx, wy); pill(st.label, x, y, st.color, st.lift); }
@@ -253,13 +272,13 @@ function draw() {
     if (free(x, y, w + 6, 22)) { ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffffe6'; ctx.strokeText(name, x, y); ctx.fillStyle = '#10202b'; ctx.fillText(name, x, y); }
   }
   // Labels. The selected item goes first so it always wins the space.
-  const order = [...sel, ...live1.filter(l => l.r.lift), ...live1.filter(l => !l.r.lift), ...lines.filter(off)].filter(l => l.label && (on(l) || l.key === selected));
+  const order = [...sel, ...lines.filter(l => feeders.includes(l.key)), ...live1.filter(l => l.r.lift), ...live1.filter(l => !l.r.lift), ...lines.filter(off)].filter((l, i, all) => l.label && (on(l) || l.key === selected || feeders.includes(l.key)) && all.indexOf(l) === i);
   if (!dim) for (const l of order) {
     const px = l.len * s;
     if (px < (l.r.lift && z < 13.4 ? 60 : 34) && l.key !== selected) continue;
     for (let i = 0, n = Math.min(4, Math.max(1, Math.floor(px / 420))); i < n; i++) {
       const [wx, wy] = at(l, l.len * (i + .5) / n), [x, y] = toScreen(wx, wy);
-      const w = pill((l.label.length > 14 ? l.label.slice(0, 13) + '…' : l.label) + (unsure(l.key) ? ' ?' : ''), x, y, COLOR[l.kind], l.r.lift, off(l));
+      const w = pill((l.label.length > 14 ? l.label.slice(0, 13) + '…' : l.label) + (unsure(l.key) ? ' ?' : ''), x, y, COLOR[l.kind], l.r.lift, off(l), l.len * (i + .5) / n < l.cut);
       if (w && l.r.lift && z >= 14.2 && l.name && !i) { ctx.font = `600 13px ${FONT}`; const tw = ctx.measureText(l.name).width; if (free(x, y + 21, tw, 15)) haloText(l.name, x, y + 21, off(l) ? OFF_TEXT : COLOR.L, `600 13px ${FONT}`); }
     }
   }
@@ -281,6 +300,7 @@ function draw() {
 }
 function arrows(l, color, step, k) {
   for (let d = step / 2; d < l.len; d += step) {
+    if (d < l.cut) continue;
     const [wx, wy, a] = at(l, d), [x, y] = toScreen(wx, wy);
     if (x < 0 || y < 0 || x > W || y > H) continue;
     ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(-k + 1, -k); ctx.lineTo(k - 2, 0); ctx.lineTo(-k + 1, k);
@@ -428,8 +448,20 @@ function sub(o) {
   return `${COLOURS[o.kind]}, ${fmt(o.len)}` + (o.tags.some(t => t !== 'route' && t !== 'long') ? ' · ' + o.tags.filter(t => t !== 'route' && t !== 'long').map(t => TAGS[t][0]).slice(0, 2).join(', ') : '');
 }
 let selected = null, tapAt = null;
+// Ways up to a run: the lifts that lead to its highest starts
+function waysUp(o) {
+  const main = o.rows.filter(r => r.len >= 150), list = main.length ? main : o.rows, top = Math.max(...list.map(r => r.pts[0].z)), best = new Map();
+  for (const r of list) if (top - r.pts[0].z <= 60) for (const w of liftsTo(graph, r.pts[0])) if (!best.has(w.lift.key) || best.get(w.lift.key).r.sec > w.r.sec) best.set(w.lift.key, w);
+  return [...best.values()].sort((a, b) => a.r.sec - b.r.sec).slice(0, 4);
+}
+function waysText(o) {
+  const ways = waysUp(o), part = lines.filter(l => l.key === o.key); feeders = ways.map(w => w.lift.key); if (!ways.length) return '';
+  const row = w => { const l = guide.get(w.lift.key), then = [...new Set(w.r.steps.filter(s => s.row && s.row.key !== o.key && s.len >= 60 && s.row.label).map(s => (/^\d/.test(s.row.label) ? 'run ' : '') + s.row.label))].join(', '); return `<li${closed.has(l.key) ? ' class="off"' : ''}>${badge(l)}<span>${esc(l.name)}<span>${[then ? `then ${then}` : w.r.walk > 60 ? 'then a short walk' : 'straight to the top', closed.has(l.key) && 'closed today'].filter(Boolean).join(' · ')}</span></span></li>`; };
+  const shut = ways.every(w => closed.has(w.lift.key)), some = part.some(l => !l.cut);
+  return `<h3>Lifts to the top</h3><ul class="ways">${ways.map(row).join('')}</ul>` + (!closed.has(o.key) && part.some(l => l.cut) ? `<p class="small warn">${shut ? 'No open lift leads to its top right now.' : 'Its top cannot be reached with what is open now.'}${some || part.some(l => l.near) ? ' You can only join it lower down, where it is drawn thick.' : ''}</p>` : '');
+}
 function select(key, fly) {
-  selected = key;
+  selected = key; feeders = [];
   const o = key && item(key);
   if (o) {
     const low = cardSheet.low && !fly;
@@ -452,7 +484,7 @@ function renderCard(o) {
     h += (r.seats || /Innerwald/.test(o.name) ? `<p>${[r.seats && `${r.seats} per ${r.type === 'chair_lift' ? 'chair' : 'cabin'}.`, /Innerwald/.test(o.name) && 'Serves the village beginner area.'].filter(Boolean).join(' ')}</p>` : '') + `<dl class="facts"><div><dt>Ride</dt><dd>${liftMin(r)} min</dd></div><div><dt>Length</dt><dd>${fmt(r.len)}</dd></div><div><dt>From</dt><dd>${a.z} m</dd></div><div><dt>To</dt><dd>${b.z} m</dd></div></dl>${r.min ? '' : '<p class="small">Ride time is estimated from its length.</p>'}`;
   } else if (!o.poi) {
     const n = NOTES[o.key], tot = sum(o.h);
-    h += `<p>${esc(o.text)}</p>` + (o.tags.length ? `<p class="tags">${o.tags.map(t => `<span>${TAGS[t][0]}</span>`).join('')}</p>` : '') +
+    h += waysText(o) + `<p>${esc(o.text)}</p>` + (o.tags.length ? `<p class="tags">${o.tags.map(t => `<span>${TAGS[t][0]}</span>`).join('')}</p>` : '') +
       `<dl class="facts"><div><dt>All sections</dt><dd>${fmt(o.len)}</dd></div><div><dt>Top</dt><dd>${o.top} m</dd></div><div><dt>Bottom</dt><dd>${o.low} m</dd></div><div><dt>Steepest</dt><dd>${o.max}%</dd></div></dl>` +
       `<div class="bands" role="img" aria-label="${o.h.map((v, i) => Math.round(v / tot * 100) + '% of the run is ' + BANDS[i]).join(', ')}">${o.h.map((v, i) => v / tot > .02 ? `<i style="flex:${v};background:${BAND_COLOR[i]}"></i>` : '').join('')}</div><p class="small key">${o.h.map((v, i) => v / tot > .02 ? `<span><i style="background:${BAND_COLOR[i]}"></i>${BANDS[i]}</span>` : '').join('')}</p>` +
       (o.kind === 's' && !HOSTED ? `<p class="small warn">${avalancheLine()}</p>` : '') +
