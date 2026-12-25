@@ -534,14 +534,14 @@ $('cardBody').onclick = e => {
 
 // ---------- Find and filter ----------
 const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss').toLowerCase();
-let choosing = null;                                     // 'from' or 'to' while picking a route point
+let choosing = null;                                     // 'from', 'to', 'home' or 'tour' (where the tour starts) while picking a route point
 const strip = o => { const n = sum(o.h) || 1; return `<span class="strip" aria-hidden="true">${o.h.map((v, i) => v / n > .02 ? `<i style="flex:${v};background:${BAND_COLOR[i]}"></i>` : '').join('')}</span>`; };
 function results() {
   const q = plain($('q').value.trim());
   const all = [...guide.values()].filter(g => (g.label || g.name) && !(choosing && g.lift && small(g.row))).concat(pois).filter(o => q ? o.see ? plain(`${o.name} ${o.see.tag} ${sub(o)} ${o.text}`).includes(q) : o.stay ? q.split(/\s+/).every(w => plain(`${o.name} ${o.about} ${o.other}`).includes(w)) : plain(`${o.label || ''} ${o.name || ''} ${title(o)}`).includes(q) : inTab(o) && (choosing || tab !== 'runs' || passes(o)));
   const rank = o => o.see ? 0.5 : o.stay ? choosing === 'home' ? -1 : 3 : o.poi ? 2 : o.lift ? 1 : 0, exact = o => q && plain(o.label || '') === q ? 0 : 1;
   all.sort((a, b) => exact(a) - exact(b) || rank(a) - rank(b) || (a.label || a.name).localeCompare(b.label || b.name, 'de', {numeric: true}));
-  const quick = choosing && !q ? [...(choosing === 'to' ? [home ? `<li><button data-quick="home"><span class="badge" style="--c:#10202b">${icon('hut')}</span><span>${T('Home')}<span>${esc(home.name)}</span></span></button></li>` : '', `<li><button data-quick="sethome"><span class="badge" style="--c:#48606f">${icon('hut')}</span><span>${T(home ? 'Change home' : 'Set your home')}<span>${T('Your hotel, or the lift near it')}</span></span></button></li>`] : []), ...(choosing === 'from' && !HOSTED ? [`<li><button data-quick="gps">${`<span class="badge" style="--c:${COLOR.b}">${icon('loc')}</span>`}<span>${T('My position')}</span></button></li>`] : []), `<li><button data-quick="tap"><span class="badge" style="--c:#10202b">${icon('tap')}</span><span>${T('Tap a point on the map')}</span></button></li>`, ...START_POINTS.map(([n, l]) => `<li><button data-lift="${l}"><span class="badge sq" style="--c:${COLOR.L}">${l}</span><span>${n}</span></button></li>`)] : [];
+  const quick = choosing && !q ? [...(choosing === 'to' ? [home ? `<li><button data-quick="home"><span class="badge" style="--c:#10202b">${icon('hut')}</span><span>${T('Home')}<span>${esc(home.name)}</span></span></button></li>` : '', `<li><button data-quick="sethome"><span class="badge" style="--c:#48606f">${icon('hut')}</span><span>${T(home ? 'Change home' : 'Set your home')}<span>${T('Your hotel, or the lift near it')}</span></span></button></li>`] : []), ...(choosing === 'tour' && home ? [`<li><button data-quick="home"><span class="badge" style="--c:#10202b">${icon('hut')}</span><span>${T('Home')}<span>${esc(home.name)}</span></span></button></li>`] : []), ...((choosing === 'from' || choosing === 'tour') && !HOSTED ? [`<li><button data-quick="gps">${`<span class="badge" style="--c:${COLOR.b}">${icon('loc')}</span>`}<span>${T('My position')}</span></button></li>`] : []), `<li><button data-quick="tap"><span class="badge" style="--c:#10202b">${icon('tap')}</span><span>${T('Tap a point on the map')}</span></button></li>`, ...START_POINTS.map(([n, l]) => `<li><button data-lift="${l}"><span class="badge sq" style="--c:${COLOR.L}">${l}</span><span>${n}</span></button></li>`)] : [];
   $('q').placeholder = T(choosing === 'home' ? 'Type your hotel’s name' : 'Run, lift, hut or hotel');
   $('results').innerHTML = quick.join('') + (all.map(o => `<li><button data-key="${esc(o.key)}"${closed.has(o.key) ? ' class="off"' : ''}>${badge(o)}<span>${esc(title(o))}<span>${esc(sub(o))}${closed.has(o.key) ? ' · ' + T('Closed today') : o.poi && hutLine(o) ? ' · ' + hutLine(o) : ''}</span></span>${o.h ? strip(o) : ''}</button></li>`).join('') || `<li><p>${T(choosing === 'home' ? 'Nothing matches. Try part of the name, or clear the search and tap your hotel on the map.' : 'Nothing matches. Try a run number like 13, or the name of a lift, hut or hotel.')}</p></li>`);
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', !q && b.dataset.tab === tab);
@@ -568,7 +568,7 @@ $('openFilter').onclick = () => $('filter').showModal();
 $('fKinds').onclick = $('fTags').onclick = e => { const b = e.target.closest('button'); if (b) b.dataset.k ? setWhat(b.dataset.k) : toggleTag(b.dataset.t); };
 $('fClear').onclick = clearAll;
 $('fShow').onclick = () => { $('filter').close(); select(null); const L = lines.filter(l => !l.r.lift && passes(guide.get(l.key))); if (L.length && filtering()) fit(L.flatMap(l => l.pts), 100); };
-function openSearch(which = null) { choosing = which; tab = which ? 'lifts' : 'runs'; $('q').value = ''; $('searchTitle').textContent = T(which === 'from' ? 'Start from' : which === 'to' ? 'Go to' : which === 'home' ? 'Your hotel or lift' : 'Explore'); results(); $('jump').hidden = !!which; $('search').showModal(); $('results').scrollTop = 0; if (!which) $('search').focus(); }
+function openSearch(which = null) { choosing = which; tab = which ? 'lifts' : 'runs'; $('q').value = ''; $('searchTitle').textContent = T(which === 'from' ? 'Start from' : which === 'to' ? 'Go to' : which === 'home' ? 'Your hotel or lift' : which === 'tour' ? 'Tour starts from' : 'Explore'); results(); $('jump').hidden = !!which; $('search').showModal(); $('results').scrollTop = 0; if (!which) $('search').focus(); }
 $('openSearch').onclick = () => openSearch();
 $('q').oninput = () => { results(); $('results').scrollTop = 0; };
 $('q').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('q').blur(); } };
@@ -581,13 +581,19 @@ $('results').onclick = e => {
   $('search').close();
   if (!choosing) return select(b.dataset.key, true);
   const w = choosing; choosing = null;
-  if (b.dataset.quick === 'tap') { picking = w; routeSheet.hide(); tourSheet.hide(); toast(T(w === 'from' ? 'Tap your starting point' : w === 'home' ? 'Zoom in and tap your hotel' : 'Tap where you want to go'), 0); return; }
+  if (b.dataset.quick === 'tap') { picking = w; routeSheet.hide(); tourSheet.hide(); toast(T(w === 'from' || w === 'tour' ? 'Tap your starting point' : w === 'home' ? 'Zoom in and tap your hotel' : 'Tap where you want to go'), 0); return; }
+  if (w === 'tour' && b.dataset.quick) {
+    if (b.dataset.quick === 'home') setPlace(w, homePoint());
+    else { store.set('tourStart', tourStart = {gps: true}); if (watch == null || watch === -1) startGps(); if (!gpsPoint()) toast(T('Waiting for GPS. It works best with a clear view of the sky.')); }
+    return openTour();
+  }
   if (b.dataset.quick === 'home') { plan.to = homePoint(); return openRoute(); }
   if (b.dataset.quick === 'gps') { plan.from = gpsPoint() || {gps: true, waiting: true, name: T('My position')}; if (watch == null || watch === -1) startGps(); return openRoute(); }
   setPlace(w, endpoint(b.dataset.key || lines.find(l => l.r.lift && l.label === b.dataset.lift).key, w)); picked(w);
 };
-const picked = w => w === 'home' && plan.tour ? openTour() : openRoute();
+const picked = w => w === 'tour' || w === 'home' && plan.tour ? openTour() : openRoute();
 function setPlace(w, p) {
+  if (w === 'tour') { const s = reachable(p, false); store.set('tourStart', tourStart = {x: s.x, y: s.y, name: s.name}); return; }
   if (w !== 'home') { plan[w] = p; return; }
   home = {x: p.x, y: p.y, name: p.name}; store.set('home', home); homeAt = 0; warned = {}; plan.to = homePoint(); watchHome();
 }
@@ -713,15 +719,15 @@ $('swap').onclick = () => { [plan.from, plan.to] = [plan.to, plan.from]; if (pla
 $('levels').onclick = e => { const b = e.target.closest('button'); if (!b) return; plan.level = +b.dataset.l; store.set('level', plan.level); updateRoute(); };
 
 // ---------- Must-see tour ----------
-let skip = new Set(store.get('tourSkip') || []), tourTime = null, trip = null;   // trip: a started tour, {day, done, at, legs, i}
+let skip = new Set(store.get('tourSkip') || []), tourStart = store.get('tourStart'), tourTime = null, trip = null;   // trip: a started tour, {day, done, at, legs, i}
 { const s = store.get('trip'); if (s?.day === today()) trip = s; }
 const saveTrip = () => store.set('trip', trip);
 $('tourLevels').innerHTML = $('levels').innerHTML;
 $('tourStops').innerHTML = STOPS.map(s => `<li><button data-id="${s.id}"><span class="badge sq" style="--c:#10202b">${T(s.tag)}</span><span>${esc(T(s.name))}<span>${esc(T(s.text))}${s.level === 2 ? ' ' + T('Needs black runs.') : ''}</span></span><b></b></button></li>`).join('');
 const via = r => r.steps.filter(s => s.row?.label).map(s => s.row.lift || !/^\d/.test(s.row.label) ? s.row.label : T`run ${s.row.label}`).filter((v, i, a) => v !== a[i - 1]).join(', ');
 function tourPlan() {
-  const now = inDay(), at = tourTime ?? (now >= secs('08:00') && now < secs('15:00') ? now : secs('08:30')), isToday = at >= now - 300, gps = isToday && gpsPoint();
-  const base = () => { const p = home ? homePoint() : lines.find(l => l.label === 'C30').r.pts[0]; return {x: p.x, y: p.y, name: home ? p.name : T`${'Giggijochbahn'}, lower station`}; }, start = gps ? {...gps, gps: false} : isToday && trip?.at || base();
+  const now = inDay(), at = tourTime ?? (now >= secs('08:00') && now < secs('15:00') ? now : secs('08:30')), isToday = at >= now - 300, going = isToday && trip?.done.length, own = !going && tourStart, gps = (isToday || own?.gps) && gpsPoint();
+  const base = () => { const p = home ? homePoint() : lines.find(l => l.label === 'C30').r.pts[0]; return {x: p.x, y: p.y, name: home ? p.name : T`${'Giggijochbahn'}, lower station`}; }, start = own && !own.gps ? {...own} : gps ? {...gps, gps: false} : going && trip.at || base();
   const low = lines.find(l => l.label === 'A10').r.pts[0], end = home ? homePoint() : {x: low.x, y: low.y, name: T`${'Gaislachkoglbahn I'}, lower station`}, done = isToday && trip ? trip.done : [];
   const p = planTour(graph, ROWS_P, {start, end, leave: at, level: plan.level, board, closed: isToday ? new Set(closed) : new Set(), stops: STOPS.map(s => s.id).filter(id => !skip.has(id) && !done.includes(id))});
   return {...p, start, end: end, back: p.end, isToday, done};
@@ -737,6 +743,7 @@ function renderTour() {
   const ski = steps.filter(s => s.row && !s.row.lift).reduce((a, s) => a + s.len, 0), n = p.items.length, why = {level: T('Needs a harder run level'), closed: T('Cannot be reached: a lift or run is closed'), time: T('Does not fit in the time left')};
   $('tourTitle').innerHTML = `${T('Must-see tour')}<span>${n ? T`${n} stop${n > 1 ? 's' : ''} · ${hhmm(p.leave)} to ${hhmm(p.back)} · ${fmt(ski)} skiing` : T('No stop fits this plan')}</span>`;
   $('tourGo').disabled = !n; $('tourGo').textContent = T(p.done.length ? 'Continue the tour' : p.isToday ? 'Start the tour' : 'Show the way, stop by stop');
+  $('tourFrom').textContent = T`Starts at ${p.start.name.replace(T`${''}, lower station`, '')}`;
   $('tourHome').textContent = home ? T`Ends at ${p.end.name}` : T('Ends at Gaislachkoglbahn. Set hotel');
   if (document.activeElement !== $('tourTime')) $('tourTime').value = hhmm(p.leave);
   for (const b of $('tourLevels').children) b.setAttribute('aria-pressed', +b.dataset.l === plan.level);
@@ -785,18 +792,20 @@ $('tourStops').onclick = e => { const id = e.target.closest('button')?.dataset.i
 $('tourLevels').onclick = e => { const b = e.target.closest('button'); if (!b) return; plan.level = +b.dataset.l; store.set('level', plan.level); renderTour(); };
 $('tourTime').onchange = () => { const v = $('tourTime').value; if (v) { tourTime = secs(v); renderTour(); } };
 $('tourHome').onclick = () => openSearch('home');
+$('tourFrom').onclick = () => openSearch('tour');
 
 // ---------- Position ----------
 let me = null, watch = null, follow = false, offRoute = 0;
 function setFollow(v) { follow = v; $('gps').setAttribute('aria-pressed', v); }
 function onPos(p) {
   const c = p.coords, [x, y] = project(c.latitude, c.longitude), inside = c.latitude > BBOX.s && c.latitude < BBOX.n && c.longitude > BBOX.w && c.longitude < BBOX.e;
-  me = {x, y, inside, acc: c.accuracy, heading: c.speed > 1 && Number.isFinite(c.heading) ? c.heading : null};
+  const located = gpsPoint(); me = {x, y, inside, acc: c.accuracy, heading: c.speed > 1 && Number.isFinite(c.heading) ? c.heading : null};
   $('coords').textContent = T`Your position: ${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)} (within ${Math.round(c.accuracy)} m)` + (c.altitude ? T`, about ${Math.round(c.altitude)} m high` : '');
   $('share').hidden = !inside; $('share').dataset.at = `${c.latitude.toFixed(5)},${c.longitude.toFixed(5)}`;
   if (!inside) { toast(T('You are outside the Sölden map area.'), 4000); setFollow(false); if (plan.from?.waiting) { plan.from = null; renderRoute(); } frame(); return; }
   if (follow && !ptr.size) flyTo({x, y: y + sheetShift(), z: view.z < 14.5 ? 15.5 : view.z}, 600);
   if (plan.from?.waiting) { plan.from = gpsPoint(); openRoute(); }
+  else if (plan.tour && tourStart?.gps && !located) renderTour();
   else if (plan.route && plan.from.gps) track(x, y, c.accuracy);
   if (!plan.route) { const l = nearest(x, y, Math.max(25, Math.min(60, c.accuracy)) / M_PER_UNIT); toast(l ? (l.r.lift ? T`At lift ${title(guide.get(l.key))}` : T`On or near ${low(title(guide.get(l.key)))}`) + (c.altitude ? ', ' + T`${Math.round(c.altitude)} m` : '') : '', 0); }
   watchHome();
@@ -911,6 +920,10 @@ $('jump').onclick = e => { const p = PLACES[e.target.dataset.go]; if (p) { $('se
 // The map credit: five seconds on the first visit, then only in About. This is what OpenStreetMap's attribution guidelines ask for.
 if (!store.get('credited')) { $('credit').hidden = false; setTimeout(() => { $('credit').hidden = true; store.set('credited', true); }, 5000); }
 renderQuick(); resize(); goTo(...PLACES.soelden, 0);
+{                                                        // the relief fills the screen from the start, however tall it is
+  const a = Math.min(...relief.map(r => r.y0)), b = Math.max(...relief.map(r => r.y1)), fade = (b - a) * 70 / 1800, z = Math.max(view.z, 16 + Math.log2(H / (b - a - 2 * fade))), half = H / 2 / 2 ** (z - 16);
+  flyTo({y: Math.min(b - fade - half, Math.max(a + fade + half, view.y)), z}, 0);
+}
 if (WIDE.matches) {                                      // all runs in view, with the relief in the middle as far as they allow
   const pts = lines.flatMap(l => l.pts), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys);
   const z = 16 + Math.log2(Math.min((W - 70) / (b - a), (H - 170) / (d - c))), s = 2 ** (z - 16), half = (W / 2 - 35) / s, mid = (Math.min(...relief.map(r => r.x0)) + Math.max(...relief.map(r => r.x1))) / 2;

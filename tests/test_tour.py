@@ -24,6 +24,10 @@ with sync_playwright() as p:
     # choose stops: nothing moves when tapped
     pg.click('#tourTabs [data-tab=stops]');W8(200);J="[...document.querySelectorAll('#tourStops button')].map(b=>{const r=b.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(Math.round)}).join()+document.querySelector('#tour .body').scrollTop"
     a=pg.evaluate(J);pg.click('[data-id=elements]');W8(200);assert pg.evaluate(J)==a,'moved';assert '9 stops' in txt('#tourTitle');pg.screenshot(path=str(SHOTS/f'tour_stops_{W}.png'));pg.click('[data-id=elements]');pg.click('#tourTabs [data-tab=plan]')
+    # another starting point: a lift, then a hotel far from the runs, kept after a reload
+    assert 'Starts at Giggijochbahn' in txt('#tourFrom');pg.click('#tourFrom');W8(400);assert 'Tour starts from' in txt('#searchTitle');pg.click('#results [data-lift=A10]');W8(700);assert 'Gaislachkogl' in txt('#tourFrom') and pg.is_visible('#tour') and not pg.is_visible('#route');assert pg.evaluate("(l=>Math.hypot(plan.tour.start.x-l.x,plan.tour.start.y-l.y)<1&&plan.tour.items[0].way.steps[0].row.label==='A10')(lines.find(l=>l.label==='A10').r.pts[0])");print('  from A10:',txt('#tourTitle').replace('\n',' | '))
+    pg.click('#tourFrom');W8(400);pg.fill('#q','central');W8(200);pg.click('#results button:has-text("Das Central")');W8(700);assert 'Central' in txt('#tourFrom') and not pg.evaluate('home') and pg.evaluate('plan.tour.items.length>0');kept=txt('#tourFrom')
+    pg.reload();pg.wait_for_function('live');W8(500);pg.click('#openRoute');W8(500);pg.click('#openTour');W8(700);assert txt('#tourFrom')==kept;pg.evaluate("tourTime=secs('08:30')");pg.click('#tourFrom');W8(400);pg.click('#results [data-lift=C30]');W8(700);assert '10 stops' in txt('#tourTitle');pg.click('#tourLevels [data-l="1"]')
     # start in the afternoon: fewer stops, home by 16:30
     pg.fill('#tourTime','13:00');pg.dispatch_event('#tourTime','change');W8(200);b=pg.evaluate('plan.tour.back');assert b<=16.5*3600;print('  13:00:',txt('#tourTitle').replace('\n',' | '));pg.fill('#tourTime','08:30');pg.dispatch_event('#tourTime','change');W8(200)
     # go through every leg
