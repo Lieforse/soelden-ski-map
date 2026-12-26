@@ -19,7 +19,7 @@ with sync_playwright() as p:
     assert 'gurgl.com' in pg.evaluate("RESORT.site") and pg.evaluate("[STOPS.length,PASS_PLACES.length,$('fHide').querySelectorAll('[data-h=see],[data-h=pass]').length]")==[0,5,1]
     # No text about Sölden, except where both areas are named
     words=pg.evaluate("(()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),o=[];for(let n;n=w.nextNode();)if(/S.lden|007|BIG3|must-see|Giggijoch|glacier|E64/i.test(n.data)&&!n.parentElement.closest('script,.resorts,[hidden]'))o.push(n.data.trim());return o})()")
-    print(words);assert all('Sölden and Gurgl' in w or 'There is no must-see tour' in w or 'glacier melt' in w for w in words),words
+    print(words);assert all('each with its own map' in w or 'There is no must-see tour' in w or 'glacier melt' in w for w in words),words
     # Run 24 goes on over a piece of 22b, which is closed in this feed
     assert pg.evaluate("[lines.filter(l=>l.key==='R24b').length,lines.filter(l=>l.key==='R24b'&&l.cut).length,closed.has('R22bb')]")==[4,0,True]
     # Ski passes: the lowest prices are named as such

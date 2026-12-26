@@ -1,0 +1,54 @@
+W||3999,3292
+F|Gasthaus Wilde Grube|3972,3281
+F|Mutterberg Stadl|4117,3352
+F|Haubenrestaurant Schaufelspitz|2032,2098
+F|Zum Steinbock|2014,2095
+F|Zur Goldenen Gams|2238,2567
+W||1795,1601
+W||2815,2250
+F|Bödele Hütte|2820,2256
+F|Eiswürfel Bar|3261,2604
+W||2235,2573
+W||4348,3415
+F|SB Restaurant Gamsgarten|2254,2566
+W||2004,2108
+F|Cable Bar|3290,2604
+H|Hildesheimer Hütte|2202,1055
+F|Eisgrat Panoramarestaurant|2021,2102
+H|Dresdner Hütte|3227,2653
+F|Fernaustadl|3202,2656
+F|Jochdohle|1694,1520
+F|Eissee Schirmbar|2216,2562
+P|Schaufelspitze 3332|2034,1673
+P|Sonklarspitze - Cima di Malavalle 3444|4477,564
+P|Stubaier Wildspitze 3341|1222,1904
+P|Großer Trögler 2902|4267,2534
+P|Hundsheim 2822|4691,1832
+P|Schwarzwandspitz - Croda Nera di Malavalle 3358|4656,2
+P|Wilder Pfaff - Cima del Prete 3456|4464,1038
+P|Zuckerhütl 3508|3940,966
+P|Schussgrubenkogel 3211|1681,1173
+P|Hinterer Daunkopf 3225|1073,2967
+P|Hohes Eis 3392|4382,249
+P|Egesengrat 2631|3042,2844
+P|Kleiner Isidor 3189|1610,1440
+P|Westlicher Daunkogel 3301|754,2182
+P|Östlicher Daunkogel 3330|986,2091
+P|Hagelkögele 2697|826,177
+P|Gaiskogel 3128|2698,509
+P|Triebenkarkopf 2691|2894,237
+P|Scheiblehnwand 3185|3839,275
+P|Nördlicher Daunkogel 3075|1176,3531
+P|Vorderer Daunkopf 2879|1910,3069
+P|Aperer Pfaff 3353|3264,1349
+P|Hörndlen 2664|2181,403
+P|Pfaffenkogel 3366|3512,1120
+P|Kleiner Trögler 2885|4411,2619
+P|Beilspitze 2820|4058,2419
+P|Nördlicher Fernaukogel 2920|3775,2237
+P|Südlicher Fernaukogel 3098|3522,1930
+P|Pfaffenknollen 2529|4981,2915
+P|Fräulaskofel 2795|1102,1315
+P|Falkengrat 2950|2130,1076
+P|Großer Isidor 3210|1707,1578
+P|Zuckerhütl - Westgipfel 3498|3732,947

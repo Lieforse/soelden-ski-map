@@ -6,7 +6,27 @@ import {dirname} from 'node:path';
 export const load = name => new Function([`${name}/resort`, 'times'].map(f => readFileSync(new URL(`../docs/${f}.js`, import.meta.url), 'utf8').replace(/if \(typeof module.*/, '')).join('\n') + ';return {PASSES, PASS_LIST, PASS_FROM, PASS_SEASON_NAMES, goodPasses}')();
 const ROWS = {'from 11.00 am': 'From 11:00', 'from 12.00 am': 'From 12:00', 'from 12.00 noon': 'From 12:00', 'from 01.00 pm': 'From 13:00', 'from 1.00 pm': 'From 13:00', 'from 2.00 pm': 'From 14:00', '1 day': '1 day', '1,5 days from 11.00 am': '1.5 days, from 11:00', '2 days': '2 days', '3 days': '3 days', '4 days': '4 days', '5 days': '5 days', '5 in 7 days': 'Any 5 of 7 days', '6 days': '6 days', '6 in 8 days': 'Any 6 of 8 days', '7 days': '7 days'};
 const plain = s => s.replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ').trim();
-export function readPrices(html, read, {PASS_FROM, PASS_SEASON_NAMES, goodPasses}) {
+// Stubai: one table row per pass, columns adult, child, teenager, senior; the winter part comes first, then the spring part
+const STUBAI = {'valid from 8.00/8.30 a.m.': '1 day', 'valid from 11.00 a.m.': 'From 11:00', 'valid from 12.00 p.m.': 'From 12:00', 'valid from 1 p.m.': 'From 13:00', '1 1/2-day ski pass': '1.5 days, from 12:00', '2-day ski pass': '2 days', '2 1/2-day ski pass': '2.5 days, from 12:00', '3-day ski pass': '3 days', '4-day ski pass': '4 days', '5-day ski pass': '5 days', '5 days (out of 6)': 'Any 5 of 6 days', '6-day ski pass': '6 days', '7-day ski pass': '7 days'};
+function readStubai(html) {
+  const at = ['titlewinter', 'titlespring', 'titlewintersingle'].map((n, i) => html.search(new RegExp(`id="accordionItemHeader-${n}${i < 2 ? '\\d' : ''}`))), prices = {}, seasons = [], text = plain(html);
+  if (at.some((p, i) => p < 0 || p < at[i - 1])) throw new Error('Season headings not found');
+  for (const s of [0, 1]) {
+    const part = html.slice(at[s], at[s + 1]), m = plain(part.slice(part.indexOf('>') + 1)).match(/(\d\d)\.(\d\d)\.(\d{4}) - (\d\d)\.(\d\d)\.(\d{4})/); if (!m) throw new Error('Season dates not found');
+    seasons.push([`${m[3]}-${m[2]}-${m[1]}`, `${m[6]}-${m[5]}-${m[4]}`, s]);
+    for (const [table] of part.matchAll(/<table[\s\S]*?<\/table>/g)) {
+      const rows = [...table.matchAll(/<tr[\s\S]*?<\/tr>/g)].map(r => [...r[0].matchAll(/<t[dh][\s\S]*?<\/t[dh]>/g)].map(c => plain(c[0]))), head = rows[0], cols = [/adult/i, /teen/i, /child/i].map(n => head.findIndex(c => n.test(c)));
+      for (const r of rows) { const n = STUBAI[r[0]] || STUBAI[r[0]?.replace(/ ?\(1st day.*/, '')]; if (n) (prices[n] ||= [])[s] ||= cols.map(c => { const v = r[c]?.match(/^(\d+,\d\d) €$/); return v ? +v[1].replace(',', '.') : NaN; }); }
+    }
+  }
+  const born = {}; for (const [k, n] of [['youth', 'youths'], ['child', 'children']]) born[k] = text.match(new RegExp(`rate for ${n} born between (\\d{4}) - (\\d{4})`))?.slice(1).map(Number);
+  return {seasons, prices, born};
+}
+export function readPrices(html, read, own) {
+  if (!own.PASS_LIST.includes('stubaier-gletscher')) return readOetztal(html, read, own);
+  const out = {read, ...readStubai(html)}; if (!own.goodPasses(out)) throw new Error('The page changed, check it by hand: ' + JSON.stringify(out)); return out;
+}
+function readOetztal(html, read, {PASS_FROM, PASS_SEASON_NAMES, goodPasses}) {
   const at = PASS_SEASON_NAMES.map(n => html.search(new RegExp(`<h3[^>]*>\\s*${n}\\s*</h3>`))), iso = (d, m, y) => `20${y}-${m}-${d}`;
   if (at.some((p, i) => p < 0 || p < at[i - 1])) throw new Error('Season headings not found');
   const seasons = [], prices = {}, born = {};

@@ -20,7 +20,7 @@ const SNOW_CARD = {read: '2026-12-26', until: '2027-05-15', site: 'https://www.s
 // Ski pass prices are in <resort>/resort.js. A newer copy counts only if it is all there, and a child pays less than a youth, and a youth less than an adult
 function goodPasses(p) {
   const day = /^20\d\d-\d\d-\d\d$/;
-  return day.test(p?.read) && p.seasons?.length > 0 && p.seasons.every(([a, b, s]) => day.test(a) && day.test(b) && a <= b && PASS_SEASON_NAMES[s]) && ['youth', 'child', 'small'].every(k => p.born?.[k]?.length === 2 && p.born[k].every(Number.isInteger)) &&
-    Object.keys(PASSES.prices).every(n => p.prices?.[n]?.length === 3 && [...p.prices[n]].every(v => v?.length === 3 && v[0] > v[1] && v[1] > v[2] && v[2] > 10 && v[0] < 2000));
+  return day.test(p?.read) && p.seasons?.length > 0 && p.seasons.every(([a, b, s]) => day.test(a) && day.test(b) && a <= b && PASS_SEASON_NAMES[s]) && Object.keys(PASSES.born).every(k => p.born?.[k]?.length === 2 && p.born[k].every(Number.isInteger)) &&
+    Object.keys(PASSES.prices).every(n => p.prices?.[n]?.length === PASS_SEASON_NAMES.length && [...p.prices[n]].every(v => v?.length === 3 && v[0] > v[1] && v[1] > v[2] && v[2] > 10 && v[0] < 2000));
 }
 if (typeof module !== 'undefined') module.exports = {goodPasses};

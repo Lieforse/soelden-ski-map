@@ -560,11 +560,11 @@ function passText({desk, machine, only}) {
   const group = t => `<tr><th colspan="4">${T(t)}</th></tr>`;
   const hours = [desk && T`Desk: every day, ${desk[0]} to ${desk[1]}.`, only && T(only), machine && (machine[1] === '24:00' ? T('Ticket machine: day and night.') : T`Ticket machine: every day, ${machine[0]} to ${machine[1]}.`)].filter(Boolean).join(' ');
   return `<p>${hours}</p>` + (now ? `<h3>${T`${T(PASS_SEASON_NAMES[now[2]])}, until ${dated(now[1])}`}</h3>
-    <table><tr><th>${T('Euros')}</th><th>${T('Adult')}</th><th>${T('Youth')}</th><th>${T('Child')}</th></tr>${Object.keys(PASSES.prices).map((n, i, all) => `${!PASS_FROM.length ? '' : !i ? group('Obergurgl-Hochgurgl only, lowest prices') : PASS_FROM.includes(all[i - 1]) && !PASS_FROM.includes(n) ? group('Every ski area in the Ötztal') : ''}<tr><td>${T(n)}</td>${prices[n][now[2]].map(v => `<td>${eur(v)}</td>`).join('')}</tr>`).join('')}</table>
+    <table><tr><th>${T('Euros')}</th><th>${T('Adult')}</th><th>${T('Youth')}</th><th>${T('Child')}</th></tr>${Object.keys(PASSES.prices).map(n => `${PASS_GROUPS[n] ? group(PASS_GROUPS[n]) : ''}<tr><td>${T(n)}</td>${prices[n][now[2]].map(v => `<td>${eur(v)}</td>`).join('')}</tr>`).join('')}</table>
     ${PASS_NOTES.map(n => `<p class="small">${T(n)}</p>`).join('')}
-    <p class="small">${T`Youth: born ${years('youth')}. Child: born ${years('child')}. Bring a photo ID for these. Born ${years('small')}: 2 euros a day. From 75 years: child price.`}</p>` : `<p>${T('No prices for today in the app.')}</p>`) +
+    <p class="small">${T(PASS_AGES, ...Object.keys(PASSES.born).map(years))}</p>` : `<p>${T('No prices for today in the app.')}</p>`) +
     `<p class="small">${T`Prices as of ${dated(read)}, opening hours as of ${dated(PASS_READ)}. They can change.`} <a href="${PASS_LIST}">${T`All prices on ${RESORT.site}`}</a></p>` + (day > SNOW_CARD.until ? '' : `<h3>${T('Season pass for all of Tirol')}</h3>
-    <p>${T`Snow Card Tirol: more than 90 ski areas in Tirol, with Sölden and Obergurgl-Hochgurgl. Valid until ${dated(SNOW_CARD.until)}.`}</p>
+    <p>${T`Snow Card Tirol: more than 90 ski areas in Tirol, this one too. Valid until ${dated(SNOW_CARD.until)}.`}</p>
     <table><tr><th>${T('Euros')}</th><th>${T('Adult')}</th><th>${T('Youth')}</th><th>${T('Child')}</th></tr><tr><td>${T('Whole season')}</td>${SNOW_CARD.price.map(v => `<td>${eur(v)}</td>`).join('')}</tr></table>
     <p class="small">${T`Here youth means born ${SNOW_CARD.youth}, child born ${SNOW_CARD.child}. Born later: free. It is not sold online. Prices as of ${dated(SNOW_CARD.read)}.`} <a href="${SNOW_CARD.site}">${T('Points of sale and terms on snowcard.tirol.at')}</a></p>`);
 }
@@ -615,7 +615,7 @@ function results() {
   const rank = o => o.see ? 0.5 : o.pass && !q ? 1 : o.stay ? choosing === 'home' ? -1 : 3 : o.poi ? 2 : o.lift ? 1 : 0, exact = o => q && plain(o.label || '') === q ? 0 : 1;
   all.sort((a, b) => exact(a) - exact(b) || rank(a) - rank(b) || (a.label || a.name).localeCompare(b.label || b.name, 'de', {numeric: true}));
   const quick = choosing && !q ? [...(choosing === 'to' ? [home ? `<li><button data-quick="home"><span class="badge" style="--c:#10202b">${icon('hut')}</span><span>${T('Home')}<span>${esc(home.name)}</span></span></button></li>` : '', `<li><button data-quick="sethome"><span class="badge" style="--c:#48606f">${icon('hut')}</span><span>${T(home ? 'Change home' : 'Set your home')}<span>${T('Your hotel, or the lift near it')}</span></span></button></li>`] : []), ...(choosing === 'tour' && home ? [`<li><button data-quick="home"><span class="badge" style="--c:#10202b">${icon('hut')}</span><span>${T('Home')}<span>${esc(home.name)}</span></span></button></li>`] : []), ...((choosing === 'from' || choosing === 'tour') && !HOSTED ? [`<li><button data-quick="gps">${`<span class="badge" style="--c:${COLOR.b}">${icon('loc')}</span>`}<span>${T('My position')}</span></button></li>`] : []), `<li><button data-quick="tap"><span class="badge" style="--c:#10202b">${icon('tap')}</span><span>${T('Tap a point on the map')}</span></button></li>`, ...START_POINTS.map(([n, l]) => `<li><button data-lift="${l}"><span class="badge sq" style="--c:${COLOR.L}">${l.length > 4 ? icon('lift') : l}</span><span>${n}</span></button></li>`)] : [];
-  if (!choosing && q.length > 2) for (const k of OTHERS) if (plain(RESORTS[k].name + ' ' + RESORTS[k].words).includes(q)) quick.push(`<li><button data-place="${k}"><span class="badge" style="--c:#10202b">${icon('walk')}</span><span>${T(RESORTS[k].title)}<span>${T('Open the map of this ski area')}</span></span></button></li>`);
+  if (!choosing && q.length > 2) for (const k of OTHERS) if (plain(RESORTS[k].name + ' ' + RESORTS[k].words).includes(q)) quick.push(`<li><button data-place="${k}"><span class="badge" style="--c:#10202b">${icon('walk')}</span><span>${T`${RESORTS[k].name} ski map`}<span>${T('Open the map of this ski area')}</span></span></button></li>`);
   $('q').placeholder = T(choosing === 'home' ? 'Type your hotel’s name' : 'Run, lift, hut or hotel');
   $('results').innerHTML = quick.join('') + (all.map(o => `<li><button data-key="${esc(o.key)}"${closed.has(o.key) ? ' class="off"' : ''}>${badge(o)}<span>${esc(title(o))}<span>${esc(sub(o))}${closed.has(o.key) ? ' · ' + T('Closed today') : o.poi && hutLine(o) ? ' · ' + hutLine(o) : ''}</span></span>${o.h ? strip(o) : ''}</button></li>`).join('') || `<li><p>${T(choosing === 'home' ? 'Nothing matches. Try part of the name, or clear the search and tap your hotel on the map.' : 'Nothing matches. Try a run number like 13, or the name of a lift, hut or hotel.')}</p></li>`);
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', !q && b.dataset.tab === tab);
@@ -885,7 +885,7 @@ function onPos(p) {
   $('share').hidden = !inside; $('share').dataset.at = `${c.latitude.toFixed(5)},${c.longitude.toFixed(5)}`;
   const other = !inside && OTHERS.find(k => inResort(k, c.latitude, c.longitude));
   if (other) toast(T`You are in ${RESORTS[other].name}. Tap here to open its map.`, 0, () => { try { sessionStorage.setItem('locate', 1); } catch { /* blocked */ } openResort(other); });
-  else if (!inside) toast(T('You are outside the ' + RESORTS[PLACE].name + ' map area.'), 4000);
+  else if (!inside) toast(T`You are outside the map of ${RESORTS[PLACE].name}.`, 4000);
   if (!inside) { setFollow(false); if (plan.from?.waiting) { plan.from = null; renderRoute(); } frame(); return; }
   if (follow && !ptr.size) flyTo({...aboveSheet(x, y), z: view.z < 14.5 ? 15.5 : view.z}, 600);
   if (plan.from?.waiting) { plan.from = gpsPoint(); openRoute(); }
@@ -922,7 +922,7 @@ $('shareApp').hidden = HOSTED;
 $('shareApp').onclick = () => share($('shareApp'), $('appLink'), {title: document.title, url: location.origin + location.pathname + (PLACE === 'soelden' ? '' : '#' + PLACE)});
 $('share').onclick = () => {
   const [lat, lon] = $('share').dataset.at.split(','), url = `${location.origin}${location.pathname}#at=${lat},${lon},${Math.floor(Date.now() / 1000)}`;
-  share($('share'), $('shareLink'), {title: T('My position in ' + RESORTS[PLACE].name), url});
+  share($('share'), $('shareLink'), {title: T`My position, ${RESORTS[PLACE].name}`, url});
 };
 function openShared() {
   const other = linked(PLACE); if (other && other !== PLACE) return location.reload();   // resorts.js then opens the right map
@@ -997,7 +997,7 @@ $('openInfo').onclick = async () => {
   $('info').showModal();
   if (HOSTED) return;
   let ok = false;
-  try { ok = !!navigator.serviceWorker?.controller && !!(await caches.match('gurgl/terrain-3.jpg')); } catch { /* storage blocked */ }
+  try { ok = !!navigator.serviceWorker?.controller && !!(await caches.match(Object.keys(RESORTS).at(-1) + '/terrain-3.jpg')); } catch { /* storage blocked */ }
   $('offline').textContent = T(ok ? 'Saved on this phone. It works without signal.' : 'Not saved yet. Stay online for a minute, then reopen the app.');
 };
 // Drawn with the colours and line styles of draw() and pill(): change them together
@@ -1106,6 +1106,7 @@ $('in').onclick = () => zoomBy(W / 2, H / 2, 1); $('out').onclick = () => zoomBy
 // Another ski area is another map: the page loads again with it, like after a change of language
 function openResort(k) { if (k === PLACE) return; keepPlace(k); location.reload(); }
 for (const e of document.querySelectorAll('.resorts')) { e.innerHTML = Object.keys(RESORTS).map(k => `<button data-place="${k}" aria-pressed="${k === PLACE}">${RESORTS[k].name}</button>`).join(''); e.onclick = v => { const k = v.target.dataset.place; if (k === PLACE) v.target.closest('dialog').close(); else if (k) openResort(k); }; }
+$('jump').innerHTML = `<span>${T('Go to')}</span>` + RESORT.jump.map(([k, n]) => `<button data-go="${k}">${T(n)}</button>`).join('');
 $('jump').onclick = e => { const p = RESORT.go[e.target.dataset.go]; if (p) { $('search').close(); setFollow(false); goTo(...p); } };
 // The map credit: five seconds on the first visit, after the start guide, then only in About. This is what OpenStreetMap's attribution guidelines ask for.
 function credit() { if (store.get('credited')) return; $('credit').hidden = false; setTimeout(() => { $('credit').hidden = true; store.set('credited', true); }, 5000); }

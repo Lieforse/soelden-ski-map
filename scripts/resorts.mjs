@@ -21,6 +21,19 @@ export const RESORTS = {
       Steinmannbahn: 2.6, Festkoglbahn: 7.3, 'Hohe Mut Bahn I': 3.9, 'Hohe Mut Bahn II': 5.1, Gipfellift: 5, Mahdstuhllift: 2, Wiesenlift: 2},
     // The valley run of 12 is open or closed on its own, so it is a run of its own. A connection with only a name is a link.
     label: t => /Talabfahrt/.test(t.name) ? '12 Talabfahrt' : /^Verbindung/.test(t.name) ? '' : null
+  },
+  stubai: {
+    origin: [11.075, 46.945], box: [46.945, 11.085, 47.020, 11.175], lon: [11.085, 11.175], relief: [1228757, 5946200],
+    heights: {w: 11.050, e: 11.200, s: 46.940, n: 47.030, W: 2280, H: 2002},
+    routes: ['34', '35', '36', '37', '38', '39', '40'], skip: [411503401],      // the freeride tour to the Ötztal
+    stays: [46.945, 11.085, 47.020, 11.200], villages: [46.945, 11.085, 47.020, 11.200], border: true, ice: '(46.95,11.07,47.01,11.15)', iceNames: 'Daunkogelferner|Schaufelferner|Fernauferner|Gaißkarferner|Gaiskarferner|Windacher Ferner|Eisjochferner',
+    // Lifts by way number, named as on the resort's list
+    lifts: {26531292: 'Schaufeljoch', 27174762: 'Gaiskarferner', 27174763: 'Pfaffengrat', 27174764: 'Fernau', 27174766: 'Murmele', 27174767: 'Rotadl', 27174768: 'Eisjoch', 28620915: 'Daunferner I', 28825649: 'Gamsgarten I', 28825688: 'Wildspitz', 29208380: 'Daunscharte',
+      29380801: 'Kitzlift', 29422773: 'Fernau SL', 33263761: 'Daunferner II', 200813092: 'Daunjoch', 407273253: '3S Eisgrat I', 407293015: 'Übungslift Gamsgarten', 446323854: 'Gamsgarten II', 447819757: '3S Eisgrat II', 1554224659: 'Zoo-Shuttle', 1576684995: 'Zauberteppich Eisgrat'},
+    minutes: {}, down: ['3S Eisgrat I', '3S Eisgrat II', 'Gamsgarten I', 'Gamsgarten II', 'Schaufeljoch'],      // the resort sells rides up and down on its gondolas to all three mountain stations
+    until: {28620915: 4697316885},      // Daunferner I is drawn up to its old top at 3,201 m. The resort gives 3,116 m and 1,114 m of length: that is the point where run 7 starts, 3,121 m and 1,131 m
+    // Two upper pieces of route 35 are called “14 Wilde Grub'n”, and a short slope by the practice lift has the number of run 12, which is far away
+    label: t => { const n = t.name || t['piste:name']; return /Wilde Grub/.test(n) ? '35' : /Skiroute Fernau$/.test(n) ? '34' : n === 'Eisjoch' ? '5' : /^(Grubenschuss|Kitz|Big Family Slopestyle)$/.test(n) ? '' : null; }
   }
 };
 // border: a national border runs through the relief

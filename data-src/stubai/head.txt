@@ -1,0 +1,6 @@
+'use strict';
+// Runs, lifts and places: OpenStreetMap contributors, ODbL, 26 Dec 2026.
+// Heights: Land Tirol 5 m terrain model, data.tirol.gv.at.
+// Runs: colour|number|~ if two-way, + if the piece is another run's too (these come last)|points. b blue, r red, k black, s ski route, u not graded.
+// Lifts: L|ref|name|type|seats|minutes|~ if also ridden down|points.
+// Points are x,y in 1/50000 degree from 11.075 E, 46.945 N, then metres above sea: runs give the first point, then steps; lifts give both ends in full.

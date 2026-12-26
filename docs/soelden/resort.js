@@ -8,6 +8,13 @@ const RESORT = {
   areas: [['Sölden', 46.9675, 11.0095], ['Hochsölden', 46.9786, 10.9845], ['Rettenbach glacier', 46.9321, 10.93145], ['Tiefenbach glacier', 46.91842, 10.92709]],
   roots: ['C30', 'A10', 'B20', 'Innerwald I', 'Innerwald II', 'C38', 'E61', 'E66'],   // where a day can start: the valley stations, Hochsölden and the glacier car parks, which have roads
   guide: ['30', '8', '1', '6', '13'],                    // runs with space around them, for the start guide
+  dated: '25 Dec 2026', live: 'https://www.soelden.com/en/live-information/status?card=slopes',
+  gaps: 'Official run 5a and ski routes 60 and 63 are not drawn under those numbers. The last stretch down to the Seiterjöchl lift (E64) is missing, so routes can’t use that lift.',
+  credit: '',
+  uk: {
+    'Official run 5a and ski routes 60 and 63 are not drawn under those numbers. The last stretch down to the Seiterjöchl lift (E64) is missing, so routes can’t use that lift.': 'Офіційної траси 5a та лижних маршрутів 60 і 63 під цими номерами на карті немає. Бракує останньої ділянки до підйомника Seiterjöchl (E64), тож маршрути ним не користуються.'
+  },
+  jump: [['soelden', 'Sölden'], ['hoch', 'Hochsölden'], ['glacier', 'Glaciers']],
   ice: true, forecast: 'Forecast for Giggijoch', high: 'On the glacier at {0}: {1}. Strong wind can stop lifts.'
 };
 // Open or closed: the feed behind the resort's own interactive map
@@ -82,6 +89,8 @@ const PASS_SEASON_NAMES = ['Pre-season', 'Main season', 'Peak season'];
 const PASS_FROM = [], PASS_NOTES = [
   'Prices at the desk. Online it is cheaper if you buy at least 5 days ahead. The card costs 3 euros more, which you get back when you return it.',
   'Up to 2 days: Sölden only. From 3 days: every ski area in the Ötztal. From 6 days: 007 Elements is included.'];
+// Headings in the price table, above the pass they start with; and who pays less
+const PASS_GROUPS = {}, PASS_AGES = 'Youth: born {0}. Child: born {1}. Bring a photo ID for these. Born {2}: 2 euros a day. From 75 years: child price.';
 const PASSES = {read: '2026-12-26', born: {youth: [2007, 2011], child: [2012, 2018], small: [2019, 2022]},
   seasons: [['2026-11-12', '2026-12-04', 0], ['2026-12-05', '2026-12-18', 1], ['2026-12-19', '2027-01-06', 2], ['2027-01-07', '2027-01-29', 1], ['2027-01-30', '2027-02-26', 2], ['2027-02-27', '2027-04-18', 1]],
   prices: {

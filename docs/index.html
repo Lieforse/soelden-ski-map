@@ -19,7 +19,7 @@
 
 <header>
   <div class="top">
-    <button id="openSearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span data-only="soelden">Search Sölden</span><span data-only="gurgl">Search Gurgl</span></button>
+    <button id="openSearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span data-fill>Search {name}</span></button>
     <button id="openFilter" aria-label="Filters"><svg viewBox="0 0 24 24"><path d="M4 7h10m4 0h2M4 17h2m4 0h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span id="filterCount"></span></button>
     <button id="openInfo" aria-label="About this map"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/></svg></button>
   </div>
@@ -67,8 +67,7 @@
 <dialog id="search" data-title="Explore">
   <input id="q" type="search" placeholder="Run, lift, hut or hotel" autocomplete="off" aria-label="Search">
   <div class="resorts seg" role="group" aria-label="Ski area"></div>
-  <div id="jump" data-only="soelden"><span>Go to</span><button data-go="soelden">Sölden</button><button data-go="hoch">Hochsölden</button><button data-go="glacier">Glaciers</button></div>
-  <div id="jump" data-only="gurgl"><span>Go to</span><button data-go="ober">Obergurgl</button><button data-go="hoch">Hochgurgl</button></div>
+  <div id="jump"></div>
   <div id="tabs" class="seg"><button data-tab="runs">Runs</button><button data-tab="lifts">Lifts</button><button data-tab="places">Places</button></div>
   <button id="filterNote" hidden>Filters are on. Show all runs</button>
   <ul id="results"></ul>
@@ -105,28 +104,24 @@
   <button id="share" hidden>Share my position</button><p id="shareLink" class="small"></p>
   <h2>Open and closed</h2>
   <p id="liveInfo"></p>
-  <div id="liveAbout"><p data-only="soelden" data-t="status">With signal, the app reads the status behind the resort’s own <a href="https://winter.intermaps.com/soelden">interactive map</a> when you open it and every 5 minutes while it is on screen. Without signal it keeps the last one from today. Routes avoid what is closed.</p>
-<p data-only="gurgl" data-t="status-gurgl">With signal, the app reads the status behind the resort’s own <a href="https://winter.intermaps.com/obergurgl_hochgurgl">interactive map</a> when you open it and every 5 minutes while it is on screen. Without signal it keeps the last one from today. Routes avoid what is closed.</p>
+  <div id="liveAbout"><p data-fill data-t="status">With signal, the app reads the status behind the resort’s own <a href="{feed}">interactive map</a> when you open it and every 5 minutes while it is on screen. Without signal it keeps the last one from today. Routes avoid what is closed.</p>
   <p data-t="marks">The status is for the day: a lift can still be listed as open after its last ride. If you see something different on the mountain, change it on its card. Your mark wins, and resets the next day. Links and a few runs are not on the resort’s list, so their status is unknown.</p></div>
   <h2 data-only="soelden">Must-see tour</h2>
   <p data-only="soelden" data-t="tour">Tour visits the James Bond film places, the three BIG3 platforms and the runs the resort calls must-do, in the order that fits the most into your day. It counts lift opening and closing times, visits and the last entry at 007 Elements, and ends in the village by 16:30, which is our own limit. Visit times other than 007 Elements are our own guess.</p>
   <h2>Way home</h2>
   <p data-t="home">In Route, choose a destination and set your home: your hotel, or the lift near it. It stays on this phone. The app then works out when to leave to catch every lift. It can only warn you while it is open with your position on, not from your pocket.</p>
   <h2>What it can’t know</h2>
-  <p data-only="soelden" data-t="limits">How icy the runs are, or whether a slope is safe. The avalanche level is for the whole region, not for one slope. Signs on the mountain always come first. The resort also has a <a href="https://www.soelden.com/en/live-information/status?card=slopes">status page</a>.</p>
-  <p data-only="gurgl" data-t="limits-gurgl">How icy the runs are, or whether a slope is safe. The avalanche level is for the whole region, not for one slope. Signs on the mountain always come first. The resort also has a <a href="https://www.gurgl.com/en/live-information/status?card=slopes">status page</a>.</p>
+  <p data-fill data-t="limits">How icy the runs are, or whether a slope is safe. The avalanche level is for the whole region, not for one slope. Signs on the mountain always come first. The resort also has a <a href="{live}">status page</a>.</p>
   <h2>How runs are described</h2>
   <p data-t="measure">Gradients are measured every 10 m along each run on Tirol’s 5 m terrain model. “Steepest” is the average over the steepest 100 m. The model shows bare ground, so snow depth, grooming and glacier melt change the real slope a little. Run width is not in the data.</p>
   <ul class="small" id="tagInfo"></ul>
   <p data-only="soelden" class="small" data-t="run13">Run 13 is tagged newbie friendly on a published review, not on these limits: about 13% of it is steeper than 30%.</p>
   <h2>Known gaps</h2>
-  <p data-only="soelden" data-t="gaps">Official run 5a and ski routes 60 and 63 are not drawn under those numbers. The last stretch down to the Seiterjöchl lift (E64) is missing, so routes can’t use that lift.</p>
-  <p data-only="gurgl" data-t="gaps-gurgl">There is no must-see tour for Gurgl yet. The run by the Wiesenlift, which the resort also calls 6, is drawn without a number. The Weltcuphang and the small village railway in Hochgurgl (Snow Cab) are not on the resort’s list, so their status is unknown. The live status leaves out Plattachbahn II.</p>
-  <p data-only="soelden" class="small" data-t="credits">Runs, lifts, places and outlines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL, 25 December 2026. Run colours checked against soelden.com the same day. Open and closed: Bergbahnen Sölden through intermaps.com. Relief and heights: Land Tirol, <a href="https://data.tirol.gv.at">data.tirol.gv.at</a>.</p>
-  <p data-only="gurgl" class="small" data-t="credits-gurgl">Runs, lifts, places and outlines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL, 26 December 2026. Run colours checked against gurgl.com the same day. Open and closed: the resort’s interactive map on intermaps.com. Relief and heights: Land Tirol, <a href="https://data.tirol.gv.at">data.tirol.gv.at</a>. Relief in Italy: Autonomous Province of Bolzano, CC0.</p>
+  <p data-fill>{gaps}</p>
+  <p data-fill class="small" data-t="credits">Runs, lifts, places and outlines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL, {dated}. Run colours checked against {site} the same day. Open and closed: the resort’s interactive map on intermaps.com. Relief and heights: Land Tirol, <a href="https://data.tirol.gv.at">data.tirol.gv.at</a>. {credit}</p>
 </dialog>
 <dialog id="welcome" class="short" aria-labelledby="welcomeName">
-  <img src="icon-192.png" alt="" width="76" height="76"><h2 id="welcomeName" data-only="soelden">Sölden ski map</h2><h2 id="welcomeName" data-only="gurgl">Gurgl ski map</h2>
+  <img src="icon-192.png" alt="" width="76" height="76"><h2 id="welcomeName" data-fill>{name} ski map</h2>
   <p>Runs, lifts, routes and what is open today. Works without signal.</p>
   <div class="lang seg" role="group" aria-label="Language, мова"><button data-lang="en">English</button><button data-lang="uk">Українська</button></div>
   <button id="welcomeGo" class="primary">Show me around</button><button id="welcomeSkip" data-t="skip">Skip</button>
@@ -161,7 +156,7 @@
     <ul class="tips">
     <li><i data-icon="#iconTap"></i><span>Tap a run or a lift<span>See its status, length, steepness, who it suits and which lifts go there.</span></span></li>
     <li><i data-icon="#openSearch"></i><span>Search<span>Runs, lifts, huts and places to stay.</span></span></li>
-    <li><i data-icon="#iconFull"></i><span>Sölden and Gurgl<span>Two ski areas, each with its own map. Switch in Search or under About this map. Both work without signal.</span></span></li>
+    <li><i data-icon="#iconFull"></i><span data-fill>More than one ski area<span>{areas}, each with its own map. Switch in Search or under About this map. All of them work without signal.</span></span></li>
     <li><i data-icon="#openFilter"></i><span>Filters<span>By colour, or good for beginners, carving, snowboard, steep or long runs.</span></span></li>
     <li><i data-icon="#iconFood"></i><span>Food, huts and toilets<span>Zoom in to see them. Many huts show if they were open at the last check.</span></span></li>
     <li><i data-icon="#iconEuro"></i><span>Ski passes<span>Tap € on the map for the places, hours and prices.</span></span></li>

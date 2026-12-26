@@ -9,6 +9,14 @@ const RESORT = {
   areas: [['Obergurgl', 46.8700, 11.0275], ['Hochgurgl', 46.8995, 11.0505]],
   roots: ['Festkoglbahn', 'Roßkarbahn I', 'Hohe Mut Bahn I', 'Wiesenlift', 'Mahdstuhllift', 'Hochgurglbahn I', 'Hochgurglbahn II', 'Große Karbahn', 'Krumpwasserlift', 'Kirchenkarbahn I'],   // where a day can start: both villages, the valley station and the car park at Kirchenkar
   guide: ['37', '33', '4', '30', '26'],                  // runs with space around them, for the start guide
+  dated: '26 Dec 2026', live: 'https://www.gurgl.com/en/live-information/status?card=slopes',
+  gaps: 'There is no must-see tour for Gurgl yet. The run by the Wiesenlift, which the resort also calls 6, is drawn without a number. The Weltcuphang and the small village railway in Hochgurgl (Snow Cab) are not on the resort’s list, so their status is unknown. The live status leaves out Plattachbahn II.',
+  credit: 'Relief in Italy: Autonomous Province of Bolzano, CC0.',
+  uk: {
+    'There is no must-see tour for Gurgl yet. The run by the Wiesenlift, which the resort also calls 6, is drawn without a number. The Weltcuphang and the small village railway in Hochgurgl (Snow Cab) are not on the resort’s list, so their status is unknown. The live status leaves out Plattachbahn II.': 'Для Gurgl ще немає туру «Найцікавіше». Траса біля Wiesenlift, яку курорт теж називає 6, намальована без номера. Weltcuphang і маленької залізниці в селі Hochgurgl (Snow Cab) немає в списку курорту, тож їхній статус невідомий. У живому статусі бракує Plattachbahn II.',
+    'Relief in Italy: Autonomous Province of Bolzano, CC0.': 'Рельєф в Італії: Автономна провінція Больцано, CC0.'
+  },
+  jump: [['ober', 'Obergurgl'], ['hoch', 'Hochgurgl']],
   ice: false, forecast: 'Forecast for the top of Roßkarbahn', high: 'At the top of Wurmkogl, {0}: {1}. Strong wind can stop lifts.'
 };
 // Open or closed: the feed behind the resort's own interactive map
@@ -49,6 +57,8 @@ const PASS_LIVE = 'https://raw.githubusercontent.com/Lieforse/soelden-ski-map/pr
 const PASS_SEASON_NAMES = ['Pre-season', 'High season', 'Peak season'];
 const PASS_FROM = ['From 11:00', 'From 12:00', 'From 13:00', 'From 14:00', '1 day', '1.5 days, from 11:00', '2 days'], PASS_NOTES = [
   'Up to 2 days these are the lowest prices. The real price rises with demand: look at the screens at the desk or in the online shop. The card costs 3 euros more, which you get back when you return it.'];
+// Headings in the price table, above the pass they start with; and who pays less
+const PASS_GROUPS = {'From 11:00': 'Obergurgl-Hochgurgl only, lowest prices', '3 days': 'Every ski area in the Ötztal'}, PASS_AGES = 'Youth: born {0}. Child: born {1}. Bring a photo ID for these. Born {2}: 2 euros a day. From 75 years: child price.';
 const PASSES = {read: '2026-12-26', born: {youth: [2007, 2011], child: [2012, 2018], small: [2019, 2022]},
   seasons: [['2026-11-19', '2026-12-04', 0], ['2026-12-05', '2026-12-18', 1], ['2026-12-19', '2027-01-06', 2], ['2027-01-07', '2027-01-29', 1], ['2027-01-30', '2027-02-26', 2], ['2027-02-27', '2027-04-18', 1]],
   prices: {

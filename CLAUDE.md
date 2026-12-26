@@ -1,6 +1,6 @@
 # Sölden ski map: project notes
 
-Holds two ski areas since 26 Dec 2026: Sölden and Gurgl (Obergurgl-Hochgurgl). See “More than one ski area”.
+Holds several ski areas since 26 Dec 2026: Sölden, Gurgl (Obergurgl-Hochgurgl) and the Stubai Glacier. The owner also chose Pitztal Glacier with Rifflsee, Hochoetz-Kühtai and Nauders, one at a time. See “More than one ski area”.
 
 Offline PWA ski map of Sölden, Hochsölden and both glaciers, for the owner's own use on the mountain. Built in a claude.ai chat on 25 Dec 2026 and moved here with everything it produced.
 
@@ -41,14 +41,22 @@ Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working a
 - Switching is in Search (above “Go to”) and in About this map, or by typing the other area's name. It keeps the choice and reloads the page, like the language. Nothing was added on top of the map.
 - The GPS never switches by itself: standing in the other area shows a message to tap. A shared position opens the right map. `#gurgl` at the end of the address opens Gurgl; Share this app adds it there.
 - `SHARED` in `app.js` lists what counts for the whole app (guide seen, level, board, hidden). All else is kept per area: home, marks, status, weather, tour.
-- Both areas are saved for offline use, about 0.75 MB each. With many areas, save only the chosen ones.
-- Texts for one area only have `data-only` in `index.html`; the others are removed at the start. Empty `STOPS` or `PASS_PLACES` hide the tour and the ski passes.
-- To add one: `scripts/resorts.mjs`; then `fetch-data`, `fetch-relief`, `fetch-stays`, `fetch-areas`, `build-data` (all `.mjs`) and `style-terrain.py`, each with its name; then `docs/<name>/resort.js`, a line in `resorts.js`, texts, `sw.js`, tests. Heights of runs come from Tirol only, and the relief from Tirol and South Tyrol, so an area elsewhere needs another source.
+- All areas are saved for offline use, about 0.75 MB each, so nobody finds a map missing on the mountain. An update takes unchanged files from the copy on the phone (`keep` in `sw.js`).
+- Texts in `index.html` are the same for all areas: `{name}`, `{site}`, `{gaps}` and so on are filled in by `i18n.js` where there is `data-fill`. What is true for one area, with its Ukrainian text (`RESORT.uk`), stands in its `resort.js`. `data-only` is left for the Sölden tour and run 13. Empty `STOPS` or `PASS_PLACES` hide the tour and the ski passes.
+- To add one: `scripts/resorts.mjs`; then `fetch-data`, `fetch-relief`, `fetch-stays`, `fetch-areas`, `build-data` (all `.mjs`) and `style-terrain.py`, each with its name; then `docs/<name>/resort.js`, a line in `resorts.js`, `sw.js`, and an entry in `tests/tracks.test.cjs`, `areas.test.cjs`, `test_areas.py` and `test_cards.py`. Heights of runs come from Tirol only, and the relief from Tirol and South Tyrol, so an area elsewhere needs another source.
 
 ### Cross-border areas (owner's request)
 - National borders are drawn on every map that has one (`border: true` in `scripts/resorts.mjs`, then `fetch-areas.mjs`), with the country names (`countries` in `resort.js`).
 - When an area is added where one can ski across a border, the map must show **where that is possible** (the runs and lifts that cross) and **which ski pass each side needs**, from the resorts' own pages. Say so on the ski pass card and in the legend.
 - In Gurgl nothing crosses: `tests/gurgl.test.cjs` checks it, and the legend says it. The legend text is for that case only.
+
+### Stubai Glacier
+- Status feed `stubaier_gletscher`, no numbers for lifts, run numbers only in the title. On 26 Dec 2026 all 36 runs matched the map in number and colour. Its run lengths are about twice the drawn ones and even its lift lengths do not always fit the stations, so they are not used to judge the map. Its heights are good.
+- `until` in `scripts/resorts.mjs` ends the drag lift Daunferner I where run 7 starts: OpenStreetMap still draws the old, higher top, the resort gives the lower one, and run 7 has a point of the lift there.
+- `label` there corrects numbers that are wrong or missing in OpenStreetMap. The drag lift Windachferner is not in OpenStreetMap.
+- Lift times: the resort gives one time for the whole area. It names two sales points at the valley stations without hours. Its `robots.txt` asks for 10 seconds between pages.
+- Prices are read every day into the branch `prices-stubai`; two seasons, read by `readStubai`.
+- Avalanche region AT-07-22, checked for every point. Weather stations Eissee and Stubaier Wildspitze.
 
 ### Gurgl
 - The relief east of the border is made by `python3 scripts/fill-relief.py gurgl`, after `fetch-relief.mjs`: Land Tirol has nothing there. Heights are from South Tyrol's 2.5 m terrain model (Autonomous Province of Bolzano, CC0, read in its catalogue on 26 Dec 2026). The shading is learnt from the strip that both have (correlation 0.977). Read the position from the file itself: the server moves and turns the picture slightly.

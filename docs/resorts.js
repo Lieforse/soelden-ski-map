@@ -1,9 +1,10 @@
 'use strict';
 // One separate map per resort: run numbers repeat between resorts, and no lift connects them. This file picks the resort and loads its data.
-// A new resort: a line here, a folder with data.js, resort.js and the relief (see scripts/resorts.mjs), its texts in index.html (data-only), and its files in sw.js.
+// A new resort: a line here, a folder with data.js, resort.js and the relief (see scripts/resorts.mjs), and its files in sw.js. Texts in index.html are the same for all: {name} and the like are filled in by i18n.js.
 const RESORTS = {
-  soelden: {name: 'Sölden', title: 'Sölden ski map', map: 'Ski map of Sölden and Hochsölden', words: 'solden hochsolden', box: {s: 46.905, w: 10.875, n: 46.997, e: 11.029}},
-  gurgl: {name: 'Gurgl', title: 'Gurgl ski map', map: 'Ski map of Obergurgl and Hochgurgl', words: 'obergurgl hochgurgl', box: {s: 46.838, w: 10.985, n: 46.920, e: 11.105}}
+  soelden: {name: 'Sölden', words: 'solden hochsolden', box: {s: 46.905, w: 10.875, n: 46.997, e: 11.029}},
+  gurgl: {name: 'Gurgl', words: 'obergurgl hochgurgl', box: {s: 46.838, w: 10.985, n: 46.920, e: 11.105}},
+  stubai: {name: 'Stubai Glacier', words: 'stubaier gletscher stubaital neustift mutterberg eisgrat gamsgarten', box: {s: 46.945, w: 11.085, n: 47.020, e: 11.175}}
 };
 const inResort = (k, lat, lon) => { const b = RESORTS[k].box; return lat > b.s && lat < b.n && lon > b.w && lon < b.e; };
 const keepPlace = k => { try { localStorage.setItem('soelden.place', JSON.stringify(k)); } catch { /* private mode */ } };
@@ -15,6 +16,6 @@ const PLACE = (() => {
   const k = linked(last); if (k && k !== last) keepPlace(k);
   return k || last;
 })();
-document.title = RESORTS[PLACE].title; document.getElementById('map').setAttribute('aria-label', RESORTS[PLACE].map);
-for (const e of document.querySelectorAll('[data-only]')) if (e.dataset.only !== PLACE) e.remove();   // texts for the other resorts
+document.title = RESORTS[PLACE].name + ' ski map'; document.getElementById('map').setAttribute('aria-label', document.title);
+for (const e of document.querySelectorAll('[data-only]')) if (e.dataset.only !== PLACE) e.remove();   // texts for one resort only
 for (const f of ['data', 'resort']) document.write(`<script src="${PLACE}/${f}.js"><\/script>`);

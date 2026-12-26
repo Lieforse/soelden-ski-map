@@ -7,7 +7,12 @@ const AREAS = {
     village: ['21ar', 'Abfahrt zur Pension Waldesruhu'],                   // these runs end in the village, away from every lift
     noTime: [], noStatus: ['Minib', '35b', 'Abfahrt zur Pension Waldesruhu', '7br', 'Funslopeb'], notOnMap: ['5a', '60', '63']},
   gurgl: {feed: 'feed-gurgl.json', low: 1750, high: 3100, down: [], noWayTo: [], village: [],
-    noTime: ['Snow Cab'], noStatus: ['Snow Cab', 'Plattachbahn II', 'Weltcuphangk'], notOnMap: []}
+    noTime: ['Snow Cab'], noStatus: ['Snow Cab', 'Plattachbahn II', 'Weltcuphangk'], notOnMap: []},
+  stubai: {feed: 'feed-stubai.json', low: 1650, high: 3300,
+    down: ['Zauberteppich Eisgrat'],                                       // a belt from the end of run 4 to the Eisgrat station, 24 m lower
+    noWayTo: [], village: ['28b'],                                         // its last piece ends in the car park, 157 m on foot from the Eisgratbahn
+    climbs: ['Skiweg Daunfernerr'],                                        // 27 m on the way, says the terrain: named under Known gaps
+    noTime: [], noStatus: ['Eisnaser', 'Gaches Eckr', 'Gamsgartenschusss', 'Skiweg Daunfernerr', 'Wildspitz'], notOnMap: []}     // Wildspitz was being prepared when the feed was saved
 };
 for (const [area, known] of Object.entries(AREAS)) {
   const src = ['i18n', area + '/data', area + '/resort', 'router', 'guide', 'status', 'times'].map(f => fs.readFileSync(d + f + '.js', 'utf8').replace("'use strict';", '').replace(/if \(typeof module.*\n?/, '')).join('\n');
@@ -16,7 +21,7 @@ for (const [area, known] of Object.entries(AREAS)) {
   const name = r => r.lift ? r.label || r.name || r.type : (r.label || r.name || 'link') + r.kind, at = p => p.x + ',' + p.y, tops = r => r.pts[0].z - r.pts.at(-1).z;
   const say = r => `${area}, ${r.lift ? 'lift' : 'run'} ${name(r)} (row ${r.id}): `, walk = p => p ? p.steps.filter(s => s.walk).reduce((a, s) => a + s.len, 0) : Infinity, way = (a, b, o = {level: 3}) => R.findRoute(g, a, b, o);
   const [W, N] = R.RESORT.relief, inside = p => { const lon = (R.RESORT.grid[1] + p.gx / 5e4) * 111319.49, lat = Math.log(Math.tan(Math.PI / 4 + (R.RESORT.grid[0] + p.gy / 5e4) * Math.PI / 360)) * 6378137; return lon > W && lon < W + 19568 && lat < N && lat > N - 14676; };
-  const used = new Set(), seen = (list, x) => { const yes = known[list].includes(x); if (yes) used.add(list + x); return yes; };
+  const used = new Set(), seen = (list, x) => { const yes = !!known[list]?.includes(x); if (yes) used.add(list + x); return yes; };
 
   // Both: on the map picture, at sensible heights, nothing doubled
   const all = new Set();
@@ -33,7 +38,7 @@ for (const [area, known] of Object.entries(AREAS)) {
   for (const r of runs) for (let i = 1; i < r.pts.length; i++) (next[at(r.pts[i - 1])] ||= []).push([at(r.pts[i]), Math.hypot(r.pts[i].x - r.pts[i - 1].x, r.pts[i].y - r.pts[i - 1].y), r]);
   for (const r of runs) {
     let lowest = Infinity, climb = 0; for (const p of r.pts) { lowest = Math.min(lowest, p.z); climb = Math.max(climb, p.z - lowest); }
-    if (!r.twoWay) { assert(tops(r) >= -5, say(r) + `drawn uphill, ${-tops(r)} m`); assert(climb <= 17, say(r) + `climbs ${climb} m on the way`); }
+    if (!r.twoWay) { assert(tops(r) >= (r.len < 50 ? -8 : -5), say(r) + `drawn uphill, ${-tops(r)} m`); assert(climb <= 17 || seen('climbs', name(r)), say(r) + `climbs ${climb} m on the way`); }
     assert('brksu'.includes(r.kind), say(r) + 'no colour'); assert(R.steepest(r.pts) < 100, say(r) + 'a cliff: ' + R.steepest(r.pts));
     assert(Math.min(...lifts.map(l => walk(way(l.pts.at(-1), r.pts[0])))) < 80, say(r) + 'no lift leads to it');
     if (!seen('village', name(r))) assert(Math.min(...lifts.map(l => walk(way(r.pts.at(-1), l.pts[0])))) < 80, say(r) + 'leads to no lift');

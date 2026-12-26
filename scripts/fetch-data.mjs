@@ -57,7 +57,7 @@ export function processOsm(json, zat) {
     if (isLift(t)) {
       if (t.railway) { if (funicular) continue; funicular = true; }       // two parallel tracks
       const name = resort.lifts[e.id] || t.name || '';
-      rows.push(['L', t.ref || '', name, t.aerialway || 'funicular', t['aerialway:occupancy'] || '', resort.minutes[name] || Math.round((parseFloat(t['aerialway:duration']) || 0) * 10) / 10 || '', t.oneway === 'no' || t.railway ? '~' : '', [g[0], g[g.length - 1]].map(p => [...grid(p), Math.round(zat(p.lat, p.lon))].join(',')).join(' ')].join('|'));
+      rows.push(['L', t.ref || '', name, t.aerialway || 'funicular', t['aerialway:occupancy'] || '', resort.minutes[name] || Math.round((parseFloat(t['aerialway:duration']) || 0) * 10) / 10 || '', t.oneway === 'no' || t.railway || resort.down?.includes(name) ? '~' : '', [g[0], g[resort.until?.[e.id] ? e.nodes.indexOf(resort.until[e.id]) : g.length - 1]].map(p => [...grid(p), Math.round(zat(p.lat, p.lon))].join(',')).join(' ')].join('|'));
       continue;
     }
     const l = label(t), k = kindOf(t, l), tunnel = !!t.tunnel || /tunnel/i.test((t.name || '') + (t['piste:name'] || ''));
