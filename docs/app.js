@@ -970,14 +970,14 @@ async function checkStatus() {
 }
 
 // ---------- Info ----------
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), installed = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
 $('openInfo').onclick = async () => {
   $('info').showModal();
   if (HOSTED) return;
   let ok = false;
   try { ok = !!navigator.serviceWorker?.controller && !!(await caches.match('terrain-3.jpg')); } catch { /* storage blocked */ }
   $('offline').textContent = T(ok ? 'Saved on this phone. It works without signal.' : 'Not saved yet. Stay online for a minute, then reopen the app.');
-  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  $('iosHint').hidden = !ios || navigator.standalone === true;
+  $('iosHint').hidden = !IOS || installed;
 };
 // Drawn with the colours and line styles of draw() and pill(): change them together
 {
@@ -1000,6 +1000,31 @@ $('openInfo').onclick = async () => {
 }
 $('tagInfo').innerHTML = Object.values(TAGS).map(t => `<li><b>${T(t[0])}:</b> ${T(t[1])}</li>`).join('');
 
+// ---------- Start guide ----------
+// Opens by itself until it is finished or closed once. The install step comes early, because on iPhone the icon does not share settings with Safari.
+let guideAt = 0, installer = null;
+const guideSteps = [...document.querySelectorAll('#guide section')].filter(s => s.id !== 'install' || !(installed || HOSTED));
+function guideStep(n) {
+  if (n === guideSteps.length) return $('guide').close();
+  guideAt = n; const last = n === guideSteps.length - 1;
+  for (const s of document.querySelectorAll('#guide section')) s.hidden = s !== guideSteps[n];
+  $('guideBack').disabled = !n; $('guideSkip').style.visibility = last ? 'hidden' : ''; $('guideNext').textContent = T(last ? 'Open the map' : 'Next');
+  $('guideSteps').scrollTop = 0;
+}
+function openGuide() { guideStep(0); $('guide').showModal(); $('guide').focus(); }
+{
+  const svg = d => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, own = {'#iconSave': svg('M12 4v11m-5-5 5 5 5-5M5 20h14'), '#iconFull': svg('M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5'), '#iconTap': svg('M9 12V5.500a1.800 1.800 0 0 1 3.600 0V11l5 1.200a2 2 0 0 1 1.500 2.300L18 21h-7l-4.500-5.500a1.600 1.600 0 0 1 2.500-2z'), '#iconHome': svg(ICONS.hut), '#iconStar': svg('m12 3.500 2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z'), '#iconTick': svg('M12 7v5l3.500 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z')};
+  for (const i of document.querySelectorAll('[data-icon]')) i.innerHTML = own[i.dataset.icon] || document.querySelector(i.dataset.icon + ' svg').outerHTML;
+  $('guideLegend').innerHTML = [0, 1, 2, 3, 7].map(i => $('legend').children[i].outerHTML).join('');
+  const android = /Android/.test(navigator.userAgent);   // on a computer both ways are shown
+  for (const e of document.querySelectorAll(IOS ? '#guide .android' : android ? '#guide .ios' : '#none')) e.hidden = true;
+}
+$('guideNext').onclick = () => guideStep(guideAt + 1); $('guideBack').onclick = () => guideStep(guideAt - 1); $('guideSkip').onclick = () => $('guide').close();
+$('guide').addEventListener('close', () => { store.set('guided', true); credit(); });
+$('openGuide').onclick = () => { $('info').close(); openGuide(); };
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; $('installNow').hidden = false; });
+$('installNow').onclick = async () => { const e = installer; installer = null; $('installNow').hidden = true; await e?.prompt(); };   // the browser allows one try
+
 // ---------- Start ----------
 let toastTimer;
 function toast(msg, ms = 4000) { if (Date.now() < quietUntil) return; clearTimeout(toastTimer); const t = $('toast'); if (msg) t.textContent = msg; t.classList.toggle('on', !!msg); if (msg && ms) toastTimer = setTimeout(() => t.classList.remove('on'), ms); }
@@ -1008,8 +1033,8 @@ addEventListener('resize', resize);
 addEventListener('scroll', () => scrollTo(0, 0));        // the page is taller than the screen on iPhone (see --more): only the contents of a menu may scroll
 $('in').onclick = () => zoomBy(W / 2, H / 2, 1); $('out').onclick = () => zoomBy(W / 2, H / 2, -1);
 $('jump').onclick = e => { const p = PLACES[e.target.dataset.go]; if (p) { $('search').close(); setFollow(false); goTo(...p); } };
-// The map credit: five seconds on the first visit, then only in About. This is what OpenStreetMap's attribution guidelines ask for.
-if (!store.get('credited')) { $('credit').hidden = false; setTimeout(() => { $('credit').hidden = true; store.set('credited', true); }, 5000); }
+// The map credit: five seconds on the first visit, after the start guide, then only in About. This is what OpenStreetMap's attribution guidelines ask for.
+function credit() { if (store.get('credited')) return; $('credit').hidden = false; setTimeout(() => { $('credit').hidden = true; store.set('credited', true); }, 5000); }
 renderQuick(); resize(); goTo(...PLACES.soelden, 0);
 {                                                        // the relief fills the screen from the start, however tall it is
   const a = Math.min(...relief.map(r => r.y0)), b = Math.max(...relief.map(r => r.y1)), fade = (b - a) * 70 / 1800, z = Math.max(view.z, 16 + Math.log2(H / (b - a - 2 * fade))), half = H / 2 / 2 ** (z - 16);
@@ -1024,4 +1049,5 @@ for (const d of document.querySelectorAll('dialog')) d.addEventListener('click',
 if (HOSTED) { $('gps').hidden = $('live').hidden = $('liveAbout').hidden = true; $('liveInfo').textContent = T('This hosted copy can’t read the resort’s status. Mark closed lifts and runs on their cards, and routes avoid them for the day.'); }
 else { const check = () => { checkStatus(); checkWeather(); checkPrices(); }; showStatus(); check(); setInterval(check, 5 * 60000); addEventListener('online', check); document.addEventListener('visibilitychange', check); }
 if (!HOSTED && 'serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(e => console.warn('No offline support:', e.message)); navigator.storage?.persist?.().catch(() => {}); }
+if (store.get('guided') || location.hash.startsWith('#at=')) credit(); else openGuide();   // someone sent a position: show that first
 openShared();

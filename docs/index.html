@@ -88,10 +88,10 @@
 </dialog>
 
 <dialog id="info" data-title="About this map">
-  <div id="lang" class="seg" role="group" aria-label="Language, мова"><button data-lang="en">English</button><button data-lang="uk">Українська</button></div>
-  <button id="shareApp">Share this app</button><p id="appLink" class="small"></p>
+  <div id="lang" class="lang seg" role="group" aria-label="Language, мова"><button data-lang="en">English</button><button data-lang="uk">Українська</button></div>
+  <div class="pair"><button id="shareApp">Share this app</button><button id="openGuide">Start guide</button></div><p id="appLink" class="small"></p>
   <h2>What the map shows</h2>
-  <ul id="legend"></ul>
+  <ul class="legend" id="legend"></ul>
   <p class="small">Turn the map with two fingers, or by dragging with the right mouse button. The compass button turns it back to north.</p>
   <h2>Offline</h2>
   <p id="offline">Checking…</p>
@@ -117,6 +117,58 @@
   <h2>Known gaps</h2>
   <p data-t="gaps">Official run 5a and ski routes 60 and 63 are not drawn under those numbers. The last stretch down to the Seiterjöchl lift (E64) is missing, so routes can’t use that lift.</p>
   <p class="small" data-t="credits">Runs, lifts, places and outlines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL, 25 December 2026. Run colours checked against soelden.com the same day. Open and closed: Bergbahnen Sölden through intermaps.com. Relief and heights: Land Tirol, <a href="https://data.tirol.gv.at">data.tirol.gv.at</a>.</p>
+</dialog>
+<dialog id="guide" data-title="Start guide">
+  <div id="guideSteps">
+  <section>
+    <h2>Welcome to the Sölden ski map</h2>
+    <p>Runs, lifts and what is open today, for Sölden, Hochsölden and both glaciers.</p>
+    <div class="lang seg" role="group" aria-label="Language, мова"><button data-lang="en">English</button><button data-lang="uk">Українська</button></div>
+    <p class="small">The guide takes about a minute. You can skip it and open it again under About this map.</p>
+  </section>
+  <section id="install">
+    <h2>Put it on your home screen</h2>
+    <ul class="tips">
+    <li class="ios"><i data-icon="#iconSave"></i><span>It stays saved for the mountain<span>Safari can delete a saved website after 7 days without a visit. It does not do that to an app on the home screen.</span></span></li>
+    <li><i data-icon="#iconFull"></i><span>More map<span>It fills the screen, without the bars of the browser.</span></span></li>
+    <li><i data-icon="#iconTap"></i><span>One tap to open<span>It has its own icon, like any other app.</span></span></li>
+    </ul>
+    <div class="ios"><h3>On iPhone</h3>
+    <ol><li>Open this page in Safari. Tap the menu button next to the address, then Share. In some layouts Share is already on the bar.</li><li>Scroll down and tap Add to Home Screen.</li><li>Turn on Open as Web App, then tap Add.</li></ol>
+    <p>Do this before you set your home: the icon and Safari keep separate settings.</p></div>
+    <div class="android"><h3>On Android</h3>
+    <button id="installNow" class="primary" hidden>Install the app</button>
+    <ol><li>Open this page in Chrome and tap the three dots next to the address.</li><li>Tap Install and create shortcut, then Install.</li></ol></div>
+    <p>Then open the map from its new icon once while you are online.</p>
+  </section>
+  <section>
+    <h2>Read the map</h2>
+    <ul class="legend" id="guideLegend"></ul>
+    <ul class="tips">
+    <li><i data-icon="#iconTap"></i><span>Tap a run or a lift<span>See how steep and long it is, who it suits and which lifts go there.</span></span></li>
+    <li><i data-icon="#openFilter"></i><span>Filters<span>Show only the runs you like, or hide things from the map.</span></span></li>
+    <li><i data-icon="#north"></i><span>Turn it with two fingers<span>The compass appears then, and turns the map back to north.</span></span></li>
+    </ul>
+  </section>
+  <section>
+    <h2>Find your way</h2>
+    <ul class="tips">
+    <li><i data-icon="#openRoute"></i><span>Route<span>Choose where to go and the hardest run you want. Closed lifts and runs are avoided.</span></span></li>
+    <li><i data-icon="#iconHome"></i><span>Way home<span>Set your hotel or lift in Route. The app then tells you when to leave to catch every lift.</span></span></li>
+    <li><i data-icon="#iconStar"></i><span>Must-see tour<span>Film places, viewpoints and famous runs in one day, stop by stop. It is in Route too.</span></span></li>
+    <li><i data-icon="#gps"></i><span>Your position<span>Tap the arrow and allow location. It works without signal.</span></span></li>
+    </ul>
+  </section>
+  <section>
+    <h2>Before you go up</h2>
+    <ul class="tips">
+    <li><i data-icon="#iconTick"></i><span>What is open today<span>The bar at the bottom shows it, with the weather and avalanche level. It needs signal and shows when it was checked.</span></span></li>
+    <li><i data-icon="#iconSave"></i><span>Works without signal<span>Stay online for a minute the first time, so everything is saved.</span></span></li>
+    <li><i data-icon="#openInfo"></i><span>Signs come first<span>The map can’t know about ice or a slope closed a minute ago. Mountain rescue numbers are under About this map.</span></span></li>
+    </ul>
+  </section>
+  </div>
+  <div class="foot"><button id="guideSkip" data-t="skip">Skip</button><button id="guideBack">Back</button><button id="guideNext" class="primary">Next</button></div>
 </dialog>
 <script src="i18n.js"></script>
 <script src="data.js"></script>
