@@ -50,4 +50,34 @@ function latestLeave(find, now, end = 22 * 3600) {
   for (const s of r.steps) { if (s.row?.lift) { const last = lastRide(s.row, s.down), slack = last - t - boarding(s.row); if (!tight || slack < tight.slack) tight = {slack, last, lift: s.row, down: s.down}; } t += s.sec; }
   return {leave: lo, ...tight};
 }
-if (typeof module !== 'undefined') module.exports = {TIMES, lastRide, latestLeave};
+
+// Where ski passes are sold, from soelden.com (points of sale), read on PASS_READ. Positions: OpenStreetMap.
+// desk and machine: hours, every day. only: when the desk is open at all.
+const PASS_READ = '26 Dec 2026', PASS_LIST = 'https://www.soelden.com/en/activities/winter/skiing-snowboarding/skipasses-prices/winter';
+const PASS_PLACES = [
+  {name: 'Ski passes, Gaislachkoglbahn valley station', pos: [46.959759, 11.009165], desk: ['08:00', '16:30'], machine: ['07:00', '22:00']},
+  {name: 'Ski passes, Giggijochbahn valley station', pos: [46.972394, 11.008999], desk: ['08:00', '16:30'], machine: ['00:00', '24:00'], only: 'The desk opens only when the Giggijochbahn runs.'},
+  {name: 'Ski passes, tourist office Sölden', pos: [46.969244, 11.009169], machine: ['00:00', '24:00']},
+  {name: 'Ski passes, Hochsölden-Rotkogl middle station', pos: [46.976292, 10.982679], desk: ['09:00', '16:00'], only: 'The desk opens only when the Hochsölden lift runs.'},
+  {name: 'Ski passes, glacier road toll station', pos: [46.963447, 10.979358], desk: ['07:30', '16:30'], only: 'The desk opens only when the glacier road is open.'}
+];
+// Winter 2026/27 cash desk prices in euros: the resort's PDF of 5 Feb 2026, the same as on PASS_LIST. first day, last day, season
+const PASS_SEASONS = [['2026-11-12', '2026-12-04', 0], ['2026-12-05', '2026-12-18', 1], ['2026-12-19', '2027-01-06', 2], ['2027-01-07', '2027-01-29', 1], ['2027-01-30', '2027-02-26', 2], ['2027-02-27', '2027-04-18', 1]];
+const PASS_SEASON_NAMES = ['Pre-season', 'Main season', 'Peak season'];
+// name: [adult, youth, child] in pre-season, main season, peak season
+const PASS_PRICES = {
+  'From 11:00': [[75.5, 60, 41.5], [78.5, 63, 43], [80, 64, 44]],
+  'From 12:00': [[69.5, 55.5, 38], [72.5, 58, 40], [74, 59, 40.5]],
+  'From 13:00': [[63.5, 51, 35], [66, 53, 36.5], [67.5, 54, 37]],
+  '1 day': [[81, 65, 44.5], [84.5, 67.5, 46.5], [86.5, 69, 47.5]],
+  '1.5 days, from 11:00': [[148, 118.5, 81.5], [154.5, 123.5, 85], [157.5, 126, 86.5]],
+  '2 days': [[161, 129, 88.5], [168, 134.5, 92.5], [171.5, 137, 94]],
+  '3 days': [[236.5, 189, 130], [246.5, 197, 135.5], [251.5, 201, 138.5]],
+  '4 days': [[309, 247.5, 170], [322, 258, 177], [329, 263, 181]],
+  '5 days': [[384.5, 307.5, 211.5], [400.5, 320.5, 220.5], [409, 327, 225]],
+  'Any 5 of 7 days': [[405.5, 324.5, 223], [422.5, 338, 232.5], [431.5, 345, 237]],
+  '6 days': [[450, 360, 247.5], [469, 375, 258], [478.5, 383, 263]],
+  'Any 6 of 8 days': [[480.5, 384.5, 264], [501, 400.5, 275.5], [511, 409, 281]],
+  '7 days': [[498.5, 398.5, 274], [519.5, 415.5, 285.5], [530, 424, 291.5]]
+};
+if (typeof module !== 'undefined') module.exports = {TIMES, lastRide, latestLeave, PASS_SEASONS, PASS_PRICES};

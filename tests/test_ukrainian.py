@@ -36,7 +36,7 @@ with sync_playwright() as p:
     look('map')
     for k in ('R3k','R13b','C30','see-elements'): pg.evaluate(f"select([...guide.keys()].find(k=>guide.get(k).label==='{k}')||'{k}',true)");look('card_'+k)
     pg.evaluate("guide.forEach((o,k)=>select(k));pois.slice(0,60).forEach(o=>select(o.key));select(null)")
-    pg.click('#openInfo');look('info');pg.click('#info .close');pg.click('#openFilter');look('filter');pg.click('#filter .close')
+    pg.evaluate("select('pass0',true)");pg.evaluate('cardSheet.show(-1)');look('pass');pg.click('#card .close');pg.wait_for_timeout(400);pg.click('#openInfo');look('info');pg.click('#info .close');pg.click('#openFilter');look('filter');pg.evaluate("document.querySelector('#filter .body').scrollTop=9999");look('hide');pg.click('#filter .close')
     pg.click('#openSearch');look('search');pg.click('#search .close')
     pg.evaluate("wx.bulletin={from:0,to:4e12,ratings:[{level:4,word:'high',above:'2000',part:'all_day'}]};wx.stations=[{id:'g',name:'Giggijoch',z:2000,at:Date.now(),temp:-7,depth:80,change:12}];wx.forecast=[0,1].map(i=>({z:2500+i*700,hours:[...Array(24)].map((_,h)=>({t:Date.now()+h*36e5,temp:-5,sky:'Snow',gust:40,snow:.4}))}));showStatus();renderWeather()");pg.evaluate("$('live').onclick()");look('weather');pg.click('#weather .close')
     pg.evaluate("plan.from=endpoint([...guide.keys()].find(k=>guide.get(k).label==='C30'),'from');plan.to=endpoint('R6b','to');plan.level=3;openRoute()");look('route');print(W,pg.inner_text('#routeTitle').replace('\n',' | '));pg.click('#route .close');pg.wait_for_timeout(400)

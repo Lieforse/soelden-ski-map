@@ -17,7 +17,7 @@ with sync_playwright() as p:
     for i in range(cnt):
       l=pg.locator(sel).nth(i)
       J="e=>{const r=e.getBoundingClientRect(),q=e.closest('.body,#results');return [r.left,r.top,r.width].map(Math.round).concat(q?[Math.round(q.scrollLeft),Math.round(q.scrollTop)]:[])}"
-      l.scroll_into_view_if_needed();pg.wait_for_timeout(120)
+      l.evaluate("e=>e.scrollIntoView({block:'center'})");pg.wait_for_timeout(120)
       for k in range(times):
         a=l.evaluate(J);pg.touchscreen.tap(a[0]+a[2]/2,a[1]+20);pg.wait_for_timeout(520);n+=1
         if pg.locator(sel).count()<=i: bad.append((W,name,i,'gone'));break
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     o=pg.evaluate("[...document.querySelectorAll('button,input,h2')].filter(e=>e.checkVisibility({visibilityProperty:true,opacityProperty:true})&&!e.closest('.sheet .body,#results,#info')).filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.top<innerHeight&&(r.left<0||r.right>innerWidth||r.top<0)}).map(e=>e.id||e.textContent.slice(0,20))")
     if o: bad.append((W,name,'off screen',o))
   inside('home')
-  pg.tap('#openFilter');pg.wait_for_timeout(500);inside('filter');steady('#fKinds button','kind');steady('#fTags button','tag',1);pg.tap('#fClear');pg.tap('#filter .close');pg.wait_for_timeout(500)
+  pg.tap('#openFilter');pg.wait_for_timeout(500);inside('filter');steady('#fKinds button','kind');steady('#fTags button','tag',1);steady('#fHide button','hide',1);pg.tap('#fClear');pg.tap('#filter .close');pg.wait_for_timeout(500)
   pg.tap('#openSearch');pg.wait_for_timeout(500);inside('search');steady('#tabs button','tab',1);pg.tap('[data-tab=runs]');pg.evaluate("results_=document.getElementById('results');results_.scrollTop=400");pg.fill('#q','1');ck(pg.evaluate("document.getElementById('results').scrollTop")==0,'typing keeps old scroll');pg.fill('#q','13');pg.tap('#results button');pg.wait_for_timeout(1300)
   inside('card');steady('#card [data-act=closed]','closed');full=h(0)
   # pull content down closes / lowers; then tap other run keeps low

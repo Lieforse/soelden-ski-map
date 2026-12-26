@@ -6,7 +6,7 @@ const PLACES = {soelden: [46.9555, 10.9900, 13.1], hoch: [46.9730, 10.9800, 15],
 const START_POINTS = [['Giggijoch valley station (C30)', 'C30'], ['Gaislachkogl valley station (A10)', 'A10'], ['Hochsölden (C38)', 'C38'], ['Rettenbach glacier (E61)', 'E61'], ['Tiefenbach glacier (E66)', 'E66']].map(([n, l]) => [T(n), l]);
 // Relief images: west, south, east, north in web mercator metres
 const RELIEF = [[1208316.5, 5933959, 1218100.5, 5941297], [1218100.5, 5933959, 1227884.5, 5941297], [1208316.5, 5926621, 1218100.5, 5933959], [1218100.5, 5926621, 1227884.5, 5933959]];
-const COLOR = {b: '#0067c5', r: '#d5202a', k: '#15181b', s: '#d46200', u: '#5d6b74', L: '#6a2bb0', poi: '#0d7a55', stay: '#10202b', see: '#10202b', wc: '#48606f'};
+const COLOR = {b: '#0067c5', r: '#d5202a', k: '#15181b', s: '#d46200', u: '#5d6b74', L: '#6a2bb0', poi: '#0d7a55', stay: '#10202b', see: '#10202b', pass: '#10202b', wc: '#48606f'};
 const LIFT = {gondola: 'Gondola', chair_lift: 'Chairlift', 't-bar': 'T-bar', platter: 'Button lift', rope_tow: 'Rope tow', magic_carpet: 'Moving carpet', funicular: 'Funicular'}; each(LIFT);
 const OFF = '#8b989f', OFF_TEXT = '#66747d';              // closed
 const BANDS = ['under 10%', '10–20%', '20–30%', '30–45%', 'over 45%'].map(b => T(b)), BAND_COLOR = ['#9ccbe8', '#4b9bd1', '#f0a63a', '#d5522a', '#3a1420'];
@@ -109,6 +109,7 @@ for (const s of STOPS.filter(s => s.tag !== 'RUN' && s.at).reverse()) {
   const [a] = stopEnds(s, ROWS_P), [x, y] = s.pos ? project(...s.pos) : toWorldXY(a);
   pois.unshift({key: 'see-' + s.id, poi: true, see: s, x, y, kind: 'see', name: T(s.name), tags: [], text: T(s.text), src: s.src});
 }
+for (const [i, p] of PASS_PLACES.entries()) { const [x, y] = project(...p.pos); pois.unshift({key: 'pass' + i, poi: true, pass: p, x, y, kind: 'pass', name: T(p.name), tags: []}); }
 // Glaciers and villages, as outlined in OpenStreetMap
 const AREAS = AREAS_DATA.split('\n').map(row => {
   const [kind, , rings] = row.split('|'), path = new Path2D();
@@ -155,11 +156,18 @@ const unsure = k => !!live && !live.states[k] && !(k in marks);   // not on the 
 const statusLine = k => (!live ? T('No resort status today') : live.states[k] ? T`Resort, ${resortTime()}: ${T(live.states[k])}` : T('Not on the resort’s list')) + (k in marks ? T`. Your mark: ${T(marks[k] ? 'closed' : 'open')}` : '');
 
 // ---------- Filters ----------
+let selected = null, tapAt = null;
 const flt = {what: 'all', tags: new Set()};
 const filtering = () => flt.what !== 'all' || flt.tags.size > 0;
 let tab = 'runs';
 const inTab = o => tab === 'runs' ? !o.poi && !o.lift : tab === 'lifts' ? !!o.lift : !!o.poi && !o.stay && !o.see;
 const passes = o => o.stay ? false : o.poi ? !flt.tags.size && (flt.what === 'all' || flt.what === 'poi') : o.lift ? !flt.tags.size && (flt.what === 'all' || flt.what === 'L') : (flt.what === 'all' || flt.what === o.kind) && [...flt.tags].every(t => o.tags.includes(t));
+
+// What the user does not want to see. It only changes the map: routes, search and an opened item stay as they are.
+const HIDE = {L: 'Lifts', s: 'Ungroomed routes', off: 'Closed today#many', far: 'Open, but out of reach', pass: 'Ski pass sales', see: '007 and BIG3', poi: 'Food and huts', wc: 'Toilets#many', peak: 'Peaks', area: 'Glacier and village areas'}; each(HIDE);
+const hidden = new Set(store.get('hidden') || []);
+const seen = l => l.key === selected || feeders.includes(l.key) || !hidden.has(l.r.lift ? 'L' : l.kind) && !hidden.has(closed.has(l.key) ? 'off' : l.cut === Infinity && 'far');
+const poiSeen = p => p.key === selected || passes(p) && (flt.what === 'poi' || !hidden.has(p.kind));
 
 // ---------- Terrain ----------
 const relief = RELIEF.map(([w, s, e, n], i) => {
@@ -243,15 +251,15 @@ function draw() {
   }
   const on = l => passes(guide.get(l.key)), alpha = l => on(l) || l.key === selected ? (dim ? .3 : 1) : .16;
   ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(s, s); ctx.translate(-view.x, -view.y); ctx.lineJoin = ctx.lineCap = 'round';
-  for (const a of AREAS) { ctx.fillStyle = a.ice ? '#a5d3e24d' : '#7a6f661f'; ctx.fill(a.path, 'evenodd'); ctx.strokeStyle = a.ice ? '#5b8ea599' : '#7a6f6644'; ctx.lineWidth = 1 / s; ctx.stroke(a.path); }
+  if (!hidden.has('area')) for (const a of AREAS) { ctx.fillStyle = a.ice ? '#a5d3e24d' : '#7a6f661f'; ctx.fill(a.path, 'evenodd'); ctx.strokeStyle = a.ice ? '#5b8ea599' : '#7a6f6644'; ctx.lineWidth = 1 / s; ctx.stroke(a.path); }
   const rw = z < 13 ? 2.4 : z < 14 ? 3 : z < 15 ? 3.8 : 5, sel = lines.filter(l => l.key === selected);
   for (const l of lines) if (feeders.includes(l.key)) { ctx.strokeStyle = '#ffcf33'; ctx.lineWidth = 9 / s; ctx.stroke(l.path); }
   for (const l of sel) { ctx.strokeStyle = '#ffcf33'; ctx.lineWidth = (rw + 13) / s; ctx.stroke(l.path); }
-  const off = l => closed.has(l.key), live1 = lines.filter(l => !off(l));
+  const off = l => closed.has(l.key), vis = lines.filter(seen), live1 = vis.filter(l => !off(l));
   ctx.strokeStyle = OFF; ctx.setLineDash([3 / s, 5 / s]); ctx.lineWidth = 1.6 / s;            // closed: thin grey dots under everything that is open
-  for (const l of lines) if (off(l)) { ctx.globalAlpha = alpha(l); ctx.stroke(l.path); }
+  for (const l of vis) if (off(l)) { ctx.globalAlpha = alpha(l); ctx.stroke(l.path); }
   ctx.setLineDash([]);
-  for (const l of live1) if (l.far) { ctx.globalAlpha = alpha(l) * .55; ctx.strokeStyle = l.r.lift ? COLOR.L : COLOR[l.kind]; ctx.lineWidth = 1.5 / s; ctx.setLineDash(l.kind === 's' ? [9 / s, 8 / s] : []); ctx.stroke(l.far); }   // open, but not reachable: thin and pale
+  for (const l of live1) if (l.far && (l.key === selected || !hidden.has('far'))) { ctx.globalAlpha = alpha(l) * .55; ctx.strokeStyle = l.r.lift ? COLOR.L : COLOR[l.kind]; ctx.lineWidth = 1.5 / s; ctx.setLineDash(l.kind === 's' ? [9 / s, 8 / s] : []); ctx.stroke(l.far); }   // open, but not reachable: thin and pale
   for (const l of live1) if (l.cut < Infinity) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = '#fff'; ctx.lineWidth = (l.r.lift ? 4.5 : rw + 3) / s; ctx.stroke(l.near || l.path); }
   for (const l of live1) if (!l.r.lift && l.cut < Infinity) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = COLOR[l.kind]; ctx.lineWidth = rw / s; ctx.setLineDash(l.kind === 's' ? [9 / s, 8 / s] : []); ctx.stroke(l.near || l.path); }
   for (const l of live1) if (l.r.lift && !l.cut) { ctx.globalAlpha = alpha(l); ctx.strokeStyle = COLOR.L; ctx.lineWidth = (z < 13.5 ? 1.5 : 2.2) / s; ctx.stroke(l.path); }
@@ -277,27 +285,28 @@ function draw() {
   ctx.globalAlpha = 1;
   if (z >= 14 && !route) for (const l of live1) if (on(l)) arrows(l, COLOR[l.kind], 90 / s, 5);
   if (route) for (const st of plan.draw) if (st.label) { const [wx, wy] = at(st, st.len / 2), [x, y] = toScreen(wx, wy); pill(st.label, x, y, st.color, st.lift); }
-  for (const p of pois) if (p.see && (passes(p) || p.key === selected)) {
-    if (z < 13.4 && p.key !== selected && !plan.tour) continue;
-    const [x, y] = toScreen(p.x, p.y); if (!pill(p.see.tag, x, y, p.key === selected ? '#b98600' : COLOR.see, true)) continue;
+  for (const p of pois) if ((p.see || p.pass) && poiSeen(p)) {
+    if (z < 13.4 && p.key !== selected && !(plan.tour && p.see)) continue;
+    const [x, y] = toScreen(p.x, p.y); if (!pill(p.see?.tag || '€', x, y, p.key === selected ? '#b98600' : COLOR.see, true)) continue;
     if (z >= 15.2) { ctx.font = `600 13px ${FONT}`; const tw = ctx.measureText(p.name).width; if (free(x, y + 21, tw, 15)) haloText(p.name, x, y + 21, COLOR.see, `600 13px ${FONT}`); }
   }
-  if (z < 15.6) for (const [name, lat, lon] of AREA_NAMES) {
+  if (z < 15.6 && !hidden.has('area')) for (const [name, lat, lon] of AREA_NAMES) {
     const [x, y] = toScreen(...project(lat, lon)); ctx.font = `600 ${z < 13 ? 12 : 14}px ${FONT}`; const w = ctx.measureText(name).width;
     if (free(x, y, w + 4, 16)) { ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffffb3'; ctx.strokeText(name, x, y); ctx.fillStyle = '#4a5e6b'; ctx.fillText(name, x, y); }
   }
   // Labels. The selected item goes first so it always wins the space.
-  const order = [...sel, ...lines.filter(l => feeders.includes(l.key)), ...live1.filter(l => l.r.lift), ...live1.filter(l => !l.r.lift), ...lines.filter(l => off(l) && (z >= 13.4 || l.key === selected))].filter((l, i, all) => l.label && (on(l) || l.key === selected || feeders.includes(l.key)) && all.indexOf(l) === i);
+  const order = [...sel, ...lines.filter(l => feeders.includes(l.key)), ...live1.filter(l => l.r.lift), ...live1.filter(l => !l.r.lift), ...vis.filter(l => off(l) && (z >= 13.4 || l.key === selected))].filter((l, i, all) => l.label && (on(l) || l.key === selected || feeders.includes(l.key)) && all.indexOf(l) === i);
   if (!dim) for (const l of order) {
     const px = l.len * s;
     if (px < (l.r.lift && z < 13.4 ? 60 : 34) && l.key !== selected) continue;
     for (let i = 0, n = Math.min(4, Math.max(1, Math.floor(px / 420))); i < n; i++) {
+      if (l.len * (i + .5) / n < l.cut && !off(l) && l.key !== selected && hidden.has('far')) continue;
       const [wx, wy] = at(l, l.len * (i + .5) / n), [x, y] = toScreen(wx, wy);
       const w = pill((l.label.length > 14 ? l.label.slice(0, 13) + '…' : l.label) + (unsure(l.key) ? ' ?' : ''), x, y, COLOR[l.kind], l.r.lift, off(l), l.len * (i + .5) / n < l.cut);
       if (w && l.r.lift && z >= 14.2 && l.name && !i) { ctx.font = `600 13px ${FONT}`; const tw = ctx.measureText(l.name).width; if (free(x, y + 21, tw, 15)) haloText(l.name, x, y + 21, off(l) ? OFF_TEXT : COLOR.L, `600 13px ${FONT}`); }
     }
   }
-  if (z >= 14 || flt.what === 'poi') for (const p of pois) if (!p.see && (passes(p) || p.key === selected)) {
+  if (z >= 14 || flt.what === 'poi') for (const p of pois) if (!p.see && !p.pass && poiSeen(p)) {
     const [x, y] = toScreen(p.x, p.y);
     if (!free(x, y, z >= 14.8 ? 25 : 15, z >= 14.8 ? 25 : 15)) continue;
     const big = z >= 14.8 || p.key === selected;
@@ -305,7 +314,7 @@ function draw() {
     if (big) { ctx.save(); ctx.translate(x - 7, y - 7); ctx.scale(14 / 24, 14 / 24); ctx.lineWidth = 2.6; ctx.lineCap = ctx.lineJoin = 'round'; ctx.stroke(ICON2D[p.kind === 'wc' ? 'wc' : p.hut ? 'hut' : 'food']); ctx.restore(); }
     if (z >= 15.2) { ctx.font = `600 13px ${FONT}`; const tw = ctx.measureText(p.name).width; if (free(x, y + 21, tw, 15)) haloText(p.name, x, y + 21, COLOR[p.kind], `600 13px ${FONT}`); }
   }
-  if (z >= 13.4) for (const p of peaks) {
+  if (z >= 13.4 && !hidden.has('peak')) for (const p of peaks) {
     const [x, y] = toScreen(p.x, p.y), txt = p.name + (p.ele ? ` ${p.ele} m` : '');
     ctx.font = `600 12px ${FONT}`; const tw = ctx.measureText(txt).width;
     if (!free(x, y + 7, tw, 28)) continue;
@@ -392,8 +401,8 @@ function tap(px, py) {
     picked(which); return;
   }
   if (home) { const [hx, hy] = toWorldXY(home); if (Math.hypot(hx - x, hy - y) * s < 18) { plan.from ||= gpsPoint(); plan.to = homePoint(); return openRoute(); } }
-  for (const p of pois) if ((p.see || view.z >= 14 || flt.what === 'poi') && passes(p) && Math.hypot(p.x - x, p.y - y) * s < 18) return select(p.key);
-  const l = nearest(x, y, 20 / s, l => passes(guide.get(l.key)));
+  for (const p of pois) if ((p.see || p.pass ? view.z >= 13.4 || p.see && plan.tour : view.z >= 14 || flt.what === 'poi') && poiSeen(p) && Math.hypot(p.x - x, p.y - y) * s < 18) return select(p.key);
+  const l = nearest(x, y, 20 / s, l => seen(l) && passes(guide.get(l.key)));
   select(l ? l.key : null);
 }
 
@@ -470,16 +479,16 @@ const fmt = m => m < 950 ? T`${Math.round(m / 10) * 10} m` : T`${dec(m / 1000)} 
 const low = t => /^(Run|Unnumbered|Траса|Траси|Ненумерований)/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;   // a title inside a sentence
 const mins = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? T`${m} min` : T`${Math.floor(m / 60)} h ${m % 60} min`; };
 const title = o => o.poi ? o.name : o.lift ? o.name || o.label : /^\d/.test(o.label) ? T`Run ${o.label}` : o.label === 'Gaislachalm' ? T('Gaislachalm ungroomed routes') : o.label === 'Mini' ? T('Mini practice slope') : o.label || T('Unnumbered link');
-const badge = o => { const t = o.poi ? '' : o.lift ? o.label : /^\d/.test(o.label) ? o.label : ''; return `<span class="badge${o.lift ? ' sq' : ''}${closed.has(o.key) ? ' off' : ''}" style="--c:${COLOR[o.poi ? o.kind : o.lift ? 'L' : o.kind]}">${o.see ? o.see.tag : o.poi ? icon(o.kind === 'wc' ? 'wc' : o.hut ? 'hut' : 'food') : esc(t)}</span>`; };
+const badge = o => { const t = o.poi ? '' : o.lift ? o.label : /^\d/.test(o.label) ? o.label : ''; return `<span class="badge${o.lift ? ' sq' : ''}${closed.has(o.key) ? ' off' : ''}" style="--c:${COLOR[o.poi ? o.kind : o.lift ? 'L' : o.kind]}">${o.see ? o.see.tag : o.pass ? '€' : o.poi ? icon(o.kind === 'wc' ? 'wc' : o.hut ? 'hut' : 'food') : esc(t)}</span>`; };
 const liftMin = r => Math.max(1, Math.round(liftSeconds(r) / 60));
 function sub(o) {
   if (o.see) return o.see.tag === '007' ? 'James Bond, Spectre' : T('Viewing platform');
+  if (o.pass) return T(!o.pass.machine ? 'Ticket desk' : o.pass.desk ? 'Ticket desk and machine' : 'Ticket machine');
   if (o.stay) return o.about + (o.other ? T` · also ${o.other}` : '');
   if (o.poi) return o.kind === 'wc' ? T('Toilets') : o.hut ? T('Mountain hut') : T('Food and drinks');
   if (o.lift) { const r = o.row; return T`${LIFT[r.type]}, ${T(r.pts[1].z - r.pts[0].z >= 0 ? 'up' : 'down')} ${Math.abs(r.pts[1].z - r.pts[0].z)} m, about ${liftMin(r)} min`; }
   return `${COLOURS[o.kind]}, ${fmt(o.len)}` + (o.tags.some(t => t !== 'route' && t !== 'long') ? ' · ' + o.tags.filter(t => t !== 'route' && t !== 'long').map(t => TAGS[t][0]).slice(0, 2).join(', ') : '');
 }
-let selected = null, tapAt = null;
 // Ways up to a run: the lifts that lead to its highest starts
 function waysUp(o) {
   const main = o.rows.filter(r => r.len >= 150), list = main.length ? main : o.rows, top = Math.max(...list.map(r => r.pts[0].z)), best = new Map();
@@ -508,6 +517,17 @@ function select(key, fly) {
   tapAt = null;
   redraw();
 }
+// Hours of the desk and machine, and the prices that count today
+function passText({desk, machine, only}) {
+  const day = new Date().toLocaleDateString('sv'), now = PASS_SEASONS.find(([a, b]) => day >= a && day <= b), eur = n => n.toLocaleString(LOCALE, {minimumFractionDigits: 2});
+  const hours = [desk && T`Desk: every day, ${desk[0]} to ${desk[1]}.`, only && T(only), machine && (machine[1] === '24:00' ? T('Ticket machine: day and night.') : T`Ticket machine: every day, ${machine[0]} to ${machine[1]}.`)].filter(Boolean).join(' ');
+  return `<p>${hours}</p>` + (now ? `<h3>${T`${T(PASS_SEASON_NAMES[now[2]])}, until ${new Date(now[1] + 'T12:00').toLocaleDateString(LOCALE, {day: 'numeric', month: 'long'})}`}</h3>
+    <table><tr><th>${T('Euros')}</th><th>${T('Adult')}</th><th>${T('Youth')}</th><th>${T('Child')}</th></tr>${Object.entries(PASS_PRICES).map(([n, p]) => `<tr><td>${T(n)}</td>${p[now[2]].map(v => `<td>${eur(v)}</td>`).join('')}</tr>`).join('')}</table>
+    <p class="small">${T('Prices at the desk. Online it is cheaper if you buy at least 5 days ahead. The card costs 3 euros more, which you get back when you return it.')}</p>
+    <p class="small">${T('Up to 2 days: Sölden only. From 3 days: every ski area in the Ötztal. From 6 days: 007 Elements is included.')}</p>
+    <p class="small">${T('Youth: born 2007 to 2011. Child: born 2012 to 2018. Bring a photo ID for these. Born 2019 to 2022: 2 euros a day. From 75 years: child price.')}</p>` : `<p>${T('No prices for today in the app.')}</p>`) +
+    `<p class="small">${T`Read on ${T(PASS_READ)}, prices can change.`} <a href="${PASS_LIST}">${T('All prices on soelden.com')}</a></p>`;
+}
 function renderCard(o) {
   $('cardHead').innerHTML = `${badge(o)}<h2>${esc(title(o))}<span>${o.poi ? sub(o) : o.lift ? LIFT[o.row.type] : o.kind === 's' ? COLOURS.s : T`${COLOURS[o.kind]} run`}</span></h2>`;
   let h = '';
@@ -522,7 +542,7 @@ function renderCard(o) {
       (o.kind === 's' && !HOSTED ? `<p class="small warn">${avalancheLine()}</p>` : '') +
       (n ? `<p class="small">${esc(T(n[0]))}${n[1] ? ` (${esc(n[1])})` : ''}</p>` : '') + (o.check ? `<p class="small warn">${esc(o.check)}</p>` : '');
   }
-  h = `<div class="acts"><button class="primary" data-act="to">${T('Route here')}</button><button data-act="from">${T('Start here')}</button>${o.poi ? '' : `<button data-act="closed" aria-pressed="${closed.has(o.key)}">${T(closed.has(o.key) ? 'Closed today' : 'Mark closed')}</button>`}</div>${o.see ? `<p>${esc(o.text)}</p><p class="small">${T`Source: ${esc(o.src)}`}</p>` : o.poi && !o.stay && o.kind !== 'wc' && !HOSTED ? `<p class="small">${hutLine(o) ? T`${hutLine(o)}, when last checked` : T('Opening hours unknown: not on the resort’s list, or not loaded today')}</p>` : ''}${o.poi || HOSTED ? '' : `<p id="cardStatus" class="small">${statusLine(o.key)}</p>`}` + h;
+  h = `<div class="acts"><button class="primary" data-act="to">${T('Route here')}</button><button data-act="from">${T('Start here')}</button>${o.poi ? '' : `<button data-act="closed" aria-pressed="${closed.has(o.key)}">${T(closed.has(o.key) ? 'Closed today' : 'Mark closed')}</button>`}</div>${o.see ? `<p>${esc(o.text)}</p><p class="small">${T`Source: ${esc(o.src)}`}</p>` : o.pass ? passText(o.pass) : o.poi && !o.stay && o.kind !== 'wc' && !HOSTED ? `<p class="small">${hutLine(o) ? T`${hutLine(o)}, when last checked` : T('Opening hours unknown: not on the resort’s list, or not loaded today')}</p>` : ''}${o.poi || HOSTED ? '' : `<p id="cardStatus" class="small">${statusLine(o.key)}</p>`}` + h;
   $('cardBody').innerHTML = h;
 }
 // Status changed while a card is open: change the words, keep the buttons where they are
@@ -551,8 +571,8 @@ let choosing = null;                                     // 'from', 'to', 'home'
 const strip = o => { const n = sum(o.h) || 1; return `<span class="strip" aria-hidden="true">${o.h.map((v, i) => v / n > .02 ? `<i style="flex:${v};background:${BAND_COLOR[i]}"></i>` : '').join('')}</span>`; };
 function results() {
   const q = plain($('q').value.trim());
-  const all = [...guide.values()].filter(g => (g.label || g.name) && !(choosing && g.lift && small(g.row))).concat(pois).filter(o => q ? o.see ? plain(`${o.name} ${o.see.tag} ${sub(o)} ${o.text}`).includes(q) : o.stay ? q.split(/\s+/).every(w => plain(`${o.name} ${o.about} ${o.other}`).includes(w)) : plain(`${o.label || ''} ${o.name || ''} ${title(o)}`).includes(q) : inTab(o) && (choosing || tab !== 'runs' || passes(o)));
-  const rank = o => o.see ? 0.5 : o.stay ? choosing === 'home' ? -1 : 3 : o.poi ? 2 : o.lift ? 1 : 0, exact = o => q && plain(o.label || '') === q ? 0 : 1;
+  const all = [...guide.values()].filter(g => (g.label || g.name) && !(choosing && g.lift && small(g.row))).concat(pois).filter(o => q ? o.see ? plain(`${o.name} ${o.see.tag} ${sub(o)} ${o.text}`).includes(q) : o.stay ? q.split(/\s+/).every(w => plain(`${o.name} ${o.about} ${o.other}`).includes(w)) : plain(`${o.label || ''} ${o.name || ''} ${title(o)}${o.pass ? ' ski pass skipass skypass ticket kassa скіпас скипас квиток каса' : ''}`).includes(q) : inTab(o) && (choosing || tab !== 'runs' || passes(o)));
+  const rank = o => o.see ? 0.5 : o.pass && !q ? 1 : o.stay ? choosing === 'home' ? -1 : 3 : o.poi ? 2 : o.lift ? 1 : 0, exact = o => q && plain(o.label || '') === q ? 0 : 1;
   all.sort((a, b) => exact(a) - exact(b) || rank(a) - rank(b) || (a.label || a.name).localeCompare(b.label || b.name, 'de', {numeric: true}));
   const quick = choosing && !q ? [...(choosing === 'to' ? [home ? `<li><button data-quick="home"><span class="badge" style="--c:#10202b">${icon('hut')}</span><span>${T('Home')}<span>${esc(home.name)}</span></span></button></li>` : '', `<li><button data-quick="sethome"><span class="badge" style="--c:#48606f">${icon('hut')}</span><span>${T(home ? 'Change home' : 'Set your home')}<span>${T('Your hotel, or the lift near it')}</span></span></button></li>`] : []), ...(choosing === 'tour' && home ? [`<li><button data-quick="home"><span class="badge" style="--c:#10202b">${icon('hut')}</span><span>${T('Home')}<span>${esc(home.name)}</span></span></button></li>`] : []), ...((choosing === 'from' || choosing === 'tour') && !HOSTED ? [`<li><button data-quick="gps">${`<span class="badge" style="--c:${COLOR.b}">${icon('loc')}</span>`}<span>${T('My position')}</span></button></li>`] : []), `<li><button data-quick="tap"><span class="badge" style="--c:#10202b">${icon('tap')}</span><span>${T('Tap a point on the map')}</span></button></li>`, ...START_POINTS.map(([n, l]) => `<li><button data-lift="${l}"><span class="badge sq" style="--c:${COLOR.L}">${l}</span><span>${n}</span></button></li>`)] : [];
   $('q').placeholder = T(choosing === 'home' ? 'Type your hotel’s name' : 'Run, lift, hut or hotel');
@@ -567,19 +587,22 @@ const chip = (g, v) => `<button data-${g}="${v}" aria-pressed="${g === 'k' ? flt
 // The pills are built once and only change state, so the row never moves under the finger
 $('fKinds').innerHTML = ['b', 'r', 'k', 's', 'poi'].map(k => chip('k', k)).join('');
 $('fTags').innerHTML = Object.keys(TAGS).filter(t => t !== 'route').map(t => chip('t', t)).join('');
+$('fHide').innerHTML = Object.keys(HIDE).map(k => `<button data-h="${k}">${HIDE[k]}</button>`).join('');
 function renderQuick() {
-  const on = flt.tags.size + (flt.what !== 'all'), n = runCount();
+  for (const b of $('fHide').children) b.setAttribute('aria-pressed', hidden.has(b.dataset.h));
+  const on = flt.tags.size + (flt.what !== 'all') + hidden.size, n = runCount();
   for (const b of document.querySelectorAll('#fKinds button, #fTags button')) b.setAttribute('aria-pressed', b.dataset.k ? flt.what === b.dataset.k : flt.tags.has(b.dataset.t));
   $('openFilter').classList.toggle('on', on > 0); $('openFilter').setAttribute('aria-label', on ? T`Filters, ${on} on` : T('Filters')); $('filterCount').textContent = on || '';
   $('fHelp').textContent = T(flt.tags.size ? TAGS[[...flt.tags].at(-1)][1] : 'Pick one or more. Gradients are measured, not guessed.');
-  $('fShow').textContent = flt.what === 'poi' ? T('Show food and toilets') : filtering() ? n ? T`Show ${n} run${n === 1 ? '' : 's'}` : T('No runs match') : T('Show all runs'); $('fShow').disabled = !n && flt.what !== 'poi'; $('fClear').disabled = !filtering();
+  $('fShow').textContent = flt.what === 'poi' ? T('Show food and toilets') : filtering() ? n ? T`Show ${n} run${n === 1 ? '' : 's'}` : T('No runs match') : T(hidden.size ? 'Show the map' : 'Show all runs'); $('fShow').disabled = !n && flt.what !== 'poi'; $('fClear').disabled = !on;
 }
 const clearAll = () => { flt.what = 'all'; flt.tags.clear(); applied(); };
 function setWhat(k) { flt.what = flt.what === k ? 'all' : k; if (flt.what === 'L' || flt.what === 'poi') flt.tags.clear(); applied(); }
 function toggleTag(t) { flt.tags.has(t) ? flt.tags.delete(t) : flt.tags.add(t); if (flt.what === 'L' || flt.what === 'poi') flt.what = 'all'; applied(); }
 $('openFilter').onclick = () => $('filter').showModal();
 $('fKinds').onclick = $('fTags').onclick = e => { const b = e.target.closest('button'); if (b) b.dataset.k ? setWhat(b.dataset.k) : toggleTag(b.dataset.t); };
-$('fClear').onclick = clearAll;
+$('fHide').onclick = e => { const k = e.target.closest('button')?.dataset.h; if (!k) return; hidden.has(k) ? hidden.delete(k) : hidden.add(k); store.set('hidden', [...hidden]); renderQuick(); redraw(); };
+$('fClear').onclick = () => { hidden.clear(); store.set('hidden', []); clearAll(); };
 $('fShow').onclick = () => { $('filter').close(); select(null); const L = lines.filter(l => !l.r.lift && passes(guide.get(l.key))); if (L.length && filtering()) fit(L.flatMap(l => l.pts), 100); };
 function openSearch(which = null) { choosing = which; tab = which ? 'lifts' : 'runs'; $('q').value = ''; $('searchTitle').textContent = T(which === 'from' ? 'Start from' : which === 'to' ? 'Go to' : which === 'home' ? 'Your hotel or lift' : which === 'tour' ? 'Tour starts from' : 'Explore'); results(); $('jump').hidden = !!which; $('search').showModal(); $('results').scrollTop = 0; if (!which) $('search').focus(); }
 $('openSearch').onclick = () => openSearch();
@@ -622,7 +645,7 @@ const gpsPoint = () => me && me.inside ? {...toMetres(me.x, me.y), gps: true, na
 function endpoint(key, which) {
   const o = item(key);
   if (o.see) return {...stopEnds(o.see, ROWS_P)[0], name: o.name, key};
-  if (o.poi) { const p = {...toMetres(o.x, o.y), name: o.name, key}; return o.stay && which !== 'home' ? reachable(p, which === 'to') : p; }
+  if (o.poi) { const p = {...toMetres(o.x, o.y), name: o.name, key}; return (o.stay || o.pass) && which !== 'home' ? reachable(p, which === 'to') : p; }
   if (o.lift) { const [a, b] = o.row.pts, low = a.z <= b.z ? a : b; return {x: low.x, y: low.y, name: T`${title(o)}, lower station`, key}; }
   const main = o.rows.filter(r => r.len >= 150), r = (main.length ? main : o.rows).reduce((a, b) => b.pts[0].z > a.pts[0].z ? b : a);
   // As a destination, the first 200 m of any upper start will do, since lifts often join just below it
@@ -638,8 +661,8 @@ function homePoint() {
   return {...reachable(home, true), home: true};
 }
 function reachable(p, end) {                             // too far from any run or lift: use the nearest lift
-  if (snap(graph, p, end, () => true).length) return p;
   const far = l => Math.hypot(l.pts[0].x - p.x, l.pts[0].y - p.y), l = graph.lifts.filter(l => !small(l)).reduce((a, b) => far(b) < far(a) ? b : a);
+  if (snap(graph, p, end, () => true).length && (end || findRoute(graph, p, {x: l.pts[1].x, y: l.pts[1].y}, {level: 3}))) return p;   // next to the end of a run, but with no lift near, is no start
   return {x: l.pts[0].x, y: l.pts[0].y, name: T`${title(guide.get(l.key))}, ${fmt(far(l))} from ${p.name}`};
 }
 const wayHome = from => latestLeave(leave => findRoute(graph, from, homePoint(), {level: plan.level, closed, board, leave, last: lastRide}), inDay());
@@ -938,6 +961,7 @@ $('openInfo').onclick = async () => {
     [`<path d="M10 9h64" stroke="#fff" stroke-width="9"/><path d="M10 9h64" stroke="${COLOR.L}" stroke-width="2"/><path d="M10 9h64" stroke="${COLOR.L}" stroke-width="6" stroke-dasharray="0 12.8"/>` + [10, 74].map(x => `<circle cx="${x}" cy="9" r="4.5" fill="#fff" stroke="${COLOR.L}" stroke-width="2.5"/>`).join('') +
       `<path d="M10 25h64" stroke="#10202b" stroke-width="12"/><path d="M10 25h64" stroke="#fff" stroke-width="9"/><path d="M10 25h64" stroke="${COLOR.b}" stroke-width="5.5"/>` + ['#fff', COLOR.b].map((c, i) => `<path d="m38 20 6 5-6 5" stroke="${c}" stroke-width="${i ? 2.6 : 6.5}"/>`).join(''), 'Your route or tour', 'Beads with rings: take a lift. Thick line with arrows: ski'],
     [`<circle cx="42" cy="17" r="13" fill="#10202b" stroke="#fff" stroke-width="2.5"/><path transform="translate(34 8.7) scale(.67)" d="${ICONS.hut}" stroke="#fff" stroke-width="2.4"/>`, 'Your home', 'Set it in Route. Tap it for the way home'],
+    [label('€', COLOR.pass, '#fff', '#fff', true), 'Ski pass sales', 'Tap it for hours and prices. Zoom in to see them'],
     [label('007', COLOR.see, '#fff', '#fff', true), 'Film place or viewpoint', 'Tap it to read more. Zoom in to see them'],
   ].map(([svg, a, b]) => `<li><svg viewBox="0 0 84 34" aria-hidden="true">${svg}</svg><span>${T(a)}<span>${T(b)}</span></span></li>`).join('');
 }

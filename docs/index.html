@@ -66,15 +66,16 @@
 <dialog id="search" data-title="Explore">
   <input id="q" type="search" placeholder="Run, lift, hut or hotel" autocomplete="off" aria-label="Search">
   <div id="jump"><span>Go to</span><button data-go="soelden">Sölden</button><button data-go="hoch">Hochsölden</button><button data-go="glacier">Glaciers</button></div>
-  <div id="tabs" class="seg"><button data-tab="runs">Runs</button><button data-tab="lifts">Lifts</button><button data-tab="places">Food &amp; WC</button></div>
+  <div id="tabs" class="seg"><button data-tab="runs">Runs</button><button data-tab="lifts">Lifts</button><button data-tab="places">Places</button></div>
   <button id="filterNote" hidden>Filters are on. Show all runs</button>
   <ul id="results"></ul>
 </dialog>
 
 <dialog id="filter" class="short" data-title="Filters">
-  <h3>Show on the map</h3><div id="fKinds" class="wrap"></div>
+  <h3>Show only</h3><div id="fKinds" class="wrap"></div>
   <h3>Good for</h3><div id="fTags" class="wrap"></div>
   <p id="fHelp" class="small"></p>
+  <h3>Hide from the map</h3><div id="fHide" class="wrap"></div>
   <div class="foot"><button id="fClear" disabled>Clear</button><button id="fShow" class="primary"></button></div>
 </dialog>
 

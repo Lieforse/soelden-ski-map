@@ -91,6 +91,13 @@ Look at the screenshots in `build/shots/` too. A passing run once missed a butto
 
 - The route switch uses `flatZones` in `router.js`: each metre of a long flat counts as 1.5 s more. Over 1,800 test routes the longest flat got shorter on 630 and never longer.
 
+## Ski passes
+- `PASS_PLACES`, `PASS_SEASONS` and `PASS_PRICES` in `times.js`: read by hand from soelden.com on 26 Dec 2026 (points of sale page, winter price PDF, and the winter price page, which agree). **Winter 2026/27 only: read them again for another season.** Outside those dates the app shows no price. Positions are from OpenStreetMap.
+- About 70 partner shops in the valley also sell passes, but no list of them was found, so they are not shown. A ticket shop OSM has at the Gaislachkogl summit is not on the resort's list, so it is left out.
+
+## Hiding things
+- “Hide from the map” in Filters (`HIDE` in `app.js`) is kept in `localStorage` and counted on the filter button, so it is not forgotten. It changes only the map: routes, search and an opened item stay. Clear brings everything back.
+
 ## Way home
 - `times.js` holds lift times read by hand from soelden.com on 25 Dec 2026, since phones cannot read that page. **They change during the season: read them again and update `TIMES_READ` too.** A lift without a time counts as not running.
 - Home is set with its own button in the Route panel (the owner could not find it when it was only in the destination list), or from the tour. It is a point the owner picks (hotel or lift), kept only in `localStorage`. The app takes off 10 minutes because route times are estimates.
