@@ -1017,18 +1017,18 @@ const ANDROID = /Android/.test(navigator.userAgent), guideIcon = {};
 }
 let walk = null, installer = null;
 const boxOf = q => () => document.querySelector(q).getBoundingClientRect();
-const tips = rows => `<ul class="tips">${rows.map(([i, s]) => `<li><i>${guideIcon[i] || document.querySelector(i + ' svg').outerHTML}</i><span>${T(s)}</span></li>`).join('')}</ul>`;
+const tips = rows => `<ul class="tips">${rows.map(([i, a, b]) => `<li><i>${guideIcon[i] || document.querySelector(i + ' svg').outerHTML}</i><span>${T(a)}<span>${T(b)}</span></span></li>`).join('')}</ul>`;
 function walkStops() {
   // an open run with space around it
   const run = ['30', '8', '1', '6', '13'].map(n => lines.filter(l => l.label === n && !closed.has(l.key) && !l.cut).sort((a, b) => b.len - a.len)[0]).find(Boolean) || lines.find(l => l.label === '13'), [x, y] = at(run, run.len / 2);
   const stops = [
-    {title: 'Tap a run or a lift', text: `<p>${T('Bold lines are open, thin grey dashes are closed. Purple square labels are lifts. Zoom in for huts, toilets and ski pass sales (€).')}</p>`, round: true,
+    {title: 'Tap a run or a lift', text: `<p>${T('Bold lines are open, thin grey dashes are closed. Purple squares are lifts. Zoom in for huts, toilets and ski passes (€).')}</p>`, round: true,
       enter() { select(null); flyTo({x, y: y + H * .12 / 2 ** (Math.min(15.5, 16 + Math.log2(380 / run.len)) - 16), z: Math.min(15.5, 16 + Math.log2(380 / run.len)), r: 0}); }, spot() { const [a, b] = toScreen(...labelled.get(run) || [x, y]); return new DOMRect(a - 26, b - 26, 52, 52); }},
-    {title: 'All about it', text: `<p>${T('Plan a route there, or mark it closed yourself. Further down: steepness, who it suits and the lifts to its top.')}</p>`, enter() { select(run.key); cardSheet.show(WIDE.matches ? -1 : 0); }, spot: boxOf('#card')},
-    {title: 'Search, filters and help', text: tips([['#openSearch', 'Runs, lifts, huts and hotels'], ['#openFilter', 'Runs for beginners, carving or snowboard, and what to hide'], ['#openInfo', 'All signs, emergency numbers, sharing and language']]), enter() { select(null); }, spot: boxOf('.top')},
-    {title: 'Today and your way', text: tips([['#iconTick', 'Left: what is open, weather and avalanche level. Tap it for more'], ['#openRoute', 'Right: plan a route']]), spot: boxOf('#dock')},
-    {title: 'Plan your route', text: `<p>${T('Choose the start and the end. What is closed is avoided. Your way home and the must-see tour are here too.')}</p>`, enter() { walk.routed = true; openRoute(); }, spot: boxOf('#route')},
-    {title: 'You on the map', text: tips([['#gps', 'Shows where you are, also without signal'], ['#north', 'Turn the map with two fingers. The compass turns it back']]), enter() { if (walk.routed) closeRoute(); flyTo({...walk.view, r: .6}); }, spot: boxOf('#fabs')},
+    {title: 'Everything about a run', text: `<p>${T('Plan a route there, or mark it closed yourself. Further down: steepness, who it suits and the lifts to its top.')}</p>`, enter() { select(run.key); cardSheet.show(WIDE.matches ? -1 : 0); }, at: '#card', spot: boxOf('#card')},
+    {title: 'Find anything', text: tips([['#openSearch', 'Search', 'Runs, lifts, huts and hotels'], ['#openFilter', 'Filters', 'Runs for beginners, carving or snowboard, and what to hide'], ['#openInfo', 'About this map', 'All signs, emergency numbers, sharing and language']]), enter() { select(null); }, at: '.top', spot: boxOf('.top')},
+    {title: 'Your day', text: tips([['#iconTick', 'What is open today', 'Weather and avalanche level too. Tap it for more'], ['#openRoute', 'Route', 'The way to any run, lift, hut or hotel']]), at: '#dock', spot: boxOf('#dock')},
+    {title: 'Plan your route', text: `<p>${T('Closed lifts and runs are avoided. Your way home and the must-see tour are here too.')}</p>`, enter() { walk.routed = true; openRoute(); }, at: '#route', spot: boxOf('#route')},
+    {title: 'You on the map', text: tips([['#gps', 'Your position', 'Works without signal too'], ['#north', 'Compass', 'Turn the map with two fingers, then tap this for north']]), enter() { if (walk.routed) closeRoute(); flyTo({...walk.view, r: .6}); }, at: '#fabs', spot: boxOf('#fabs'), pad: 7, radius: '36px'},
   ];
   return document.body.classList.contains('routing') ? stops.filter(s => s.title !== 'Plan your route') : stops;   // a planned route stays as it is
 }
@@ -1040,19 +1040,19 @@ function startWalk() {
 function walkOn() {
   const s = walk.stops[++walk.n]; if (!s) return endWalk(true);
   walk.still = 0; walk.box = ''; $('bubble').classList.remove('on'); s.enter?.();
-  $('coachTitle').textContent = T(s.title); $('coachText').innerHTML = s.text; $('spot').classList.toggle('round', !!s.round);
-  $('coachCount').textContent = T`${walk.n + 1} of ${walk.stops.length}`; $('coachNext').textContent = T(walk.n === walk.stops.length - 1 ? 'Done#walk' : 'Next');
+  $('coachTitle').textContent = T(s.title); $('coachText').innerHTML = s.text; $('spot').classList.toggle('round', !!s.round); $('spot').style.borderRadius = s.round ? '50%' : s.radius || getComputedStyle(document.querySelector(s.at)).borderRadius;
+  $('coachCount').ariaLabel = T`${walk.n + 1} of ${walk.stops.length}`; $('coachCount').innerHTML = walk.stops.map((_, i) => `<i${i === walk.n ? ' class="on"' : ''}></i>`).join(''); $('coachSkip').style.visibility = walk.n === walk.stops.length - 1 ? 'hidden' : ''; $('coachNext').textContent = T(walk.n === walk.stops.length - 1 ? 'Done#walk' : 'Next');
 }
 // Follows the lit part while it moves. The bubble comes when it stands still: beside, above or below it.
 function light() {
   if (!walk) return; requestAnimationFrame(light);
-  const r = walk.stops[walk.n].spot(), key = [r.left, r.top, r.width, r.height, W, H].map(Math.round).join();
+  const s = walk.stops[walk.n], r = s.spot(), key = [r.left, r.top, r.width, r.height, W, H].map(Math.round).join();
   if (key !== walk.box) { walk.box = key; walk.still = 0; } else if (++walk.still > 8) return;
-  const b = $('bubble'), w = b.offsetWidth, h = b.offsetHeight, min = document.querySelector('.top').getBoundingClientRect().top, side = r.height > H * .5 && r.right + w + 24 < W;
-  const up = r.top - 14 - h, y = side ? r.top : up >= min ? up : r.bottom + 14 + h <= H - 12 ? r.bottom + 14 : min, x = side ? r.right + 14 : Math.max(12, Math.min(W - w - 12, r.left + r.width / 2 - w / 2));
-  const top = !side && y === min && r.top < min + h ? min + h + 14 : Math.max(4, r.top - 4), left = Math.max(4, r.left - 4);   // no room: the bubble covers the top of a tall panel
-  Object.assign($('spot').style, {left: left + 'px', top: top + 'px', width: Math.min(W - 4, r.right + 4) - left + 'px', height: Math.min(H - 4, r.bottom + 4) - top + 'px'});
-  b.style.left = x + 'px'; b.style.top = y + 'px';
+  const b = $('bubble'), w = b.offsetWidth, h = b.offsetHeight, pad = s.pad || 0, gap = 14 + pad, min = document.querySelector('.top').getBoundingClientRect().top;
+  const at = r.height > H * .5 && r.right + w + 24 < W ? 'beside' : r.top - gap - h >= min ? 'above' : r.bottom + gap + h <= H - 12 ? 'below' : 'over';   // over: no room, so it covers the top of a tall panel
+  const x = at === 'beside' ? r.right + gap : Math.max(12, Math.min(W - w - 12, r.left + r.width / 2 - w / 2)), y = at === 'beside' ? r.top : at === 'above' ? r.top - gap - h : at === 'below' ? r.bottom + gap : min;
+  b.dataset.at = at; b.style.setProperty('--tip', Math.max(28, Math.min(w - 28, r.left + r.width / 2 - x)) + 'px'); b.style.left = x + 'px'; b.style.top = y + 'px';
+  Object.assign($('spot').style, {left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + 2 * pad + 'px', height: r.height + 2 * pad + 'px'});
   if (walk.still === 8) { b.classList.add('on'); b.focus({preventScroll: true}); }
 }
 function endWalk(done) {

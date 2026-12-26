@@ -1,6 +1,7 @@
 # The start guide: a short walk over the real screen, in both languages. Can be skipped, opens once, leaves everything as it was
 from common import SHOTS, serve, launch
 from playwright.sync_api import sync_playwright
+from PIL import Image
 s=serve('docs',8367);errs=[];U='http://127.0.0.1:8367/'
 IP='Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1'
 AN='Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'
@@ -13,7 +14,12 @@ with sync_playwright() as p:
   B=lambda pg,q:pg.evaluate("q=>{const r=document.querySelector(q).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]}",q)
   def stop(pg,name,W,H):
     pg.wait_for_function("$('bubble').classList.contains('on')&&+getComputedStyle($('bubble')).opacity===1",timeout=6000);n=pg.evaluate('walk.n+1');pg.screenshot(path=str(SHOTS/f'guide_{name}_{n}.png'))
-    b=B(pg,'#bubble');q=B(pg,'#spot');assert b[0]>=0 and b[1]>=0 and b[2]<=W and b[3]<=H,(name,n,b);assert q[2]-q[0]>40 and q[3]-q[1]>40 and q[2]<=W and q[3]<=H,(name,n,q)
+    b=B(pg,'#bubble');q=B(pg,'#spot');q[3]=min(q[3],H);assert b[0]>=0 and b[1]>=0 and b[2]<=W and b[3]<=H,(name,n,b);assert q[2]-q[0]>40 and q[3]-q[1]>40 and q[2]<=W and q[3]<=H,(name,n,q)
+    if pg.evaluate("$('bubble').dataset.at")=='over': q=[q[0],b[3],q[2],q[3]];assert q[3]-q[1]>200
+    im=Image.open(SHOTS/f'guide_{name}_{n}.png').convert('RGB')                              # nothing white hangs out of the bubble
+    for x,y in ((b[0]+30,b[3]+5),(b[2]-30,b[3]+5),(b[0]-5,(b[1]+b[3])/2),(b[2]+5,(b[1]+b[3])/2)):
+      if y>b[3] and abs(x-b[0]-pg.evaluate("parseFloat($('bubble').style.getPropertyValue('--tip'))"))<14: continue   # the bubble's arrow
+      if 0<x<W and 0<y<H and not(q[0]<=x<=q[2] and q[1]<=y<=q[3]): assert max(im.getpixel((int(x*2),int(y*2))))<200,(name,n,x,y,im.getpixel((int(x*2),int(y*2))))
     assert b[3]<=q[1] or b[1]>=q[3] or b[2]<=q[0] or b[0]>=q[2],('bubble over the lit part',name,n,b,q);x=wide(pg,'#bubble');assert not x,(name,n,x)
     return b,q
   for w,h,loc in ((360,640,'en-GB'),(390,844,'en-GB'),(1280,800,'en-GB'),(360,640,'uk-UA'),(360,740,'uk-UA')):

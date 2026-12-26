@@ -117,10 +117,11 @@
   <p data-t="gaps">Official run 5a and ski routes 60 and 63 are not drawn under those numbers. The last stretch down to the Seiterjöchl lift (E64) is missing, so routes can’t use that lift.</p>
   <p class="small" data-t="credits">Runs, lifts, places and outlines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL, 25 December 2026. Run colours checked against soelden.com the same day. Open and closed: Bergbahnen Sölden through intermaps.com. Relief and heights: Land Tirol, <a href="https://data.tirol.gv.at">data.tirol.gv.at</a>.</p>
 </dialog>
-<dialog id="welcome" class="short" data-title="Welcome">
-  <p>Runs, lifts, routes and what is open today, for Sölden, Hochsölden and both glaciers. It works without signal too.</p>
+<dialog id="welcome" class="short" aria-labelledby="welcomeName">
+  <img src="icon-192.png" alt="" width="76" height="76"><h2 id="welcomeName">Sölden ski map</h2>
+  <p>Runs, lifts, routes and what is open today. Works without signal.</p>
   <div class="lang seg" role="group" aria-label="Language, мова"><button data-lang="en">English</button><button data-lang="uk">Українська</button></div>
-  <div class="foot"><button id="welcomeSkip" data-t="skip">Skip</button><button id="welcomeGo" class="primary">Show me around</button></div>
+  <button id="welcomeGo" class="primary">Show me around</button><button id="welcomeSkip" data-t="skip">Skip</button>
 </dialog>
 
 <dialog id="install" data-title="Put it on your home screen">
@@ -130,12 +131,12 @@
     <li><i data-icon="#iconTap"></i><span>One tap to open<span>It has its own icon, like any other app.</span></span></li>
     </ul>
     <div class="ios"><h3>On iPhone</h3>
-    <ol><li>Open this page in Safari. Tap the menu button next to the address, then Share. In some layouts Share is already on the bar.</li><li>Scroll down and tap Add to Home Screen.</li><li>Turn on Open as Web App, then tap Add.</li></ol>
-    <p>Do this before you set your home: the icon and Safari keep separate settings.</p></div>
+    <ol class="steps"><li><span>Open this page in Safari. Tap the menu button next to the address, then Share. In some layouts Share is already on the bar.</span></li><li><span>Scroll down and tap Add to Home Screen.</span></li><li><span>Turn on Open as Web App, then tap Add.</span></li></ol>
+    <p class="note">Do this before you set your home: the icon and Safari keep separate settings.</p></div>
     <div class="android"><h3>On Android</h3>
     <button id="installNow" class="primary" hidden>Install the app</button>
-    <ol><li>Open this page in Chrome and tap the three dots next to the address.</li><li>Tap Install and create shortcut, then Install.</li></ol></div>
-    <p>Then open the map from its new icon once while you are online.</p>
+    <ol class="steps"><li><span>Open this page in Chrome and tap the three dots next to the address.</span></li><li><span>Tap Install and create shortcut, then Install.</span></li></ol></div>
+    <p class="note">Then open the map from its new icon once while you are online.</p>
 </dialog>
 
 <dialog id="features" data-title="All features">
@@ -189,7 +190,7 @@
 
 <div id="coach" role="dialog" aria-modal="true" aria-labelledby="coachTitle" hidden>
   <div id="spot"></div>
-  <div id="bubble" tabindex="-1"><h2 id="coachTitle"></h2><div id="coachText"></div><div class="foot"><button id="coachSkip" data-t="skip">Skip</button><span id="coachCount"></span><button id="coachNext" class="primary"></button></div></div>
+  <div id="bubble" tabindex="-1"><h2 id="coachTitle"></h2><div id="coachText"></div><div class="foot"><button id="coachSkip" data-t="skip">Skip</button><span id="coachCount" role="img"></span><button id="coachNext" class="primary"></button></div></div>
 </div>
 <script src="i18n.js"></script>
 <script src="data.js"></script>
