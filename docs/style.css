@@ -32,6 +32,7 @@ header>*{pointer-events:auto}
 #fabs>*{pointer-events:auto;box-shadow:var(--shadow);background:var(--glass)}
 #fabs.away{opacity:0}#fabs.away>*{pointer-events:none}
 .zoom{border-radius:26px;display:grid;overflow:hidden}.zoom button{background:none;border-radius:0;width:52px;display:grid;place-items:center;padding:0}.zoom button+button{border-top:1px solid var(--line)}
+#north{width:48px;height:48px;margin-right:4px;border-radius:50%;display:grid;place-items:center;padding:0;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}#north.on{opacity:1;visibility:visible}
 #gps{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;padding:0}#fabs #gps[aria-pressed=true]{background:var(--blue);color:#fff}
 .zoom,#gps{transition:transform .42s var(--spring),opacity .2s,background-color .18s}.routing .zoom,.carded .zoom{opacity:0;pointer-events:none!important;visibility:hidden;transform:scale(.9)}
 #dock{position:fixed;left:12px;right:12px;bottom:var(--low);display:flex;padding:6px;border-radius:32px;background:var(--glass);box-shadow:var(--shadow);max-width:576px}

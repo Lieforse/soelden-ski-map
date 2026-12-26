@@ -34,10 +34,14 @@ const toWorldXY = p => project(46.905 + p.y / GY / 5e4, 10.875 + p.x / GX / 5e4)
 const toMetres = (wx, wy) => { const lon = (wx / S16 + OX) * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (wy / S16 + OY)))) * 180 / Math.PI; return {x: (lon - 10.875) * 5e4 * GX, y: (lat - 46.905) * 5e4 * GY}; };
 
 let W = 0, H = 0, dpr = 1, queued = false, sceneDirty = true;
-const view = {x: 0, y: 0, z: 13};
+const view = {x: 0, y: 0, z: 13, r: 0};   // r: how far the map is turned clockwise, 0 is north up
 const scale = () => 2 ** (view.z - 16);
-const toScreen = (x, y) => [(x - view.x) * scale() + W / 2, (y - view.y) * scale() + H / 2];
-const toWorld = (px, py) => [(px - W / 2) / scale() + view.x, (py - H / 2) / scale() + view.y];
+const turn = (x, y, r) => { const c = Math.cos(r), s = Math.sin(r); return [x * c - y * s, x * s + y * c]; };
+const unturn = (x, y) => turn(x, y, -(cam?.r ?? view.r));   // a way on the screen as a way on the map, at the angle the map is turning to
+const wrap = r => Math.atan2(Math.sin(r), Math.cos(r));
+const toScreen = (x, y) => { const [a, b] = turn((x - view.x) * scale(), (y - view.y) * scale(), view.r); return [a + W / 2, b + H / 2]; };
+const toWorld = (px, py) => { const [a, b] = turn((px - W / 2) / scale(), (py - H / 2) / scale(), -view.r); return [a + view.x, b + view.y]; };
+const pan = (dx, dy) => { [view.x, view.y] = toWorld(W / 2 - dx, H / 2 - dy); };
 const [LIM_W, LIM_N] = project(BBOX.n, BBOX.w), [LIM_E, LIM_S] = project(BBOX.s, BBOX.e);
 // redraw(): something on the map changed. frame(): only the camera or the position dot moved.
 function frame() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
@@ -51,14 +55,15 @@ const clampTo = v => ({x: Math.min(LIM_E, Math.max(LIM_W, v.x)), y: Math.min(LIM
 let cam = null;
 const stopCam = () => { cam = null; };
 function flyTo(to, ms) {
+  const r = to.r ?? cam?.r ?? view.r;                    // a move does not stop the map from turning back
   to = clampTo({x: to.x ?? view.x, y: to.y ?? view.y, z: to.z ?? view.z});
-  const from = {...view}, px = Math.hypot(to.x - from.x, to.y - from.y) * 2 ** (Math.min(from.z, to.z) - 16);
+  to.r = r; const from = {...view}, dr = wrap(r - from.r), px = Math.hypot(to.x - from.x, to.y - from.y) * 2 ** (Math.min(from.z, to.z) - 16);
   if (calm.matches || ms === 0) { Object.assign(view, to); cam = null; redraw(); return; }
   // Long trips lift up a little on the way
   const dip = Math.min(1.6, Math.max(0, Math.log2(px / Math.max(W, 1)) * .7));
-  cam = {t0: performance.now(), ms: ms || Math.min(900, 380 + px * .25), step(k) {
+  cam = {r, t0: performance.now(), ms: ms || Math.min(900, 380 + px * .25), step(k) {
     const e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
-    view.x = from.x + (to.x - from.x) * e; view.y = from.y + (to.y - from.y) * e; view.z = from.z + (to.z - from.z) * e - dip * Math.sin(Math.PI * e);
+    view.x = from.x + (to.x - from.x) * e; view.y = from.y + (to.y - from.y) * e; view.z = from.z + (to.z - from.z) * e - dip * Math.sin(Math.PI * e); view.r = k < 1 ? from.r + dr * e : r;
   }};
   frame();
 }
@@ -71,7 +76,7 @@ function zoomBy(px, py, dz) {
 function glide(vx, vy) {                                 // keep moving after a flick
   if (calm.matches || Math.hypot(vx, vy) < .12) return frame();
   let last = 0; const T = 1100, tau = 300;
-  cam = {t0: performance.now(), ms: T, step(k) { const d = tau * (1 - Math.exp(-k * T / tau)), m = d - last; last = d; view.x -= vx * m / scale(); view.y -= vy * m / scale(); clampView(); }};
+  cam = {t0: performance.now(), ms: T, step(k) { const d = tau * (1 - Math.exp(-k * T / tau)), m = d - last; last = d; pan(vx * m, vy * m); clampView(); }};
   frame();
 }
 function goTo(lat, lon, z, ms) { const [x, y] = project(lat, lon); flyTo({x, y, z}, ms); }
@@ -80,9 +85,11 @@ const WIDE = matchMedia('(min-width:900px) and (min-height:600px)'), COLUMN = 44
 function fit(pts, bottom = 120, top = 130) {
   const side = WIDE.matches && sheets.some(s => s.height) ? COLUMN : 0;
   if (WIDE.matches) { bottom = 20; top = side ? 20 : 120; }
+  pts = pts.map(p => turn(p[0], p[1], cam?.r ?? view.r));
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys), h = Math.max(140, H - top - bottom - 30);
   const z = Math.min(16.5, 16 + Math.log2(Math.min((W - side - 70) / (b - a || 1), h / (d - c || 1))));
-  flyTo({x: (a + b) / 2 - side / 2 / 2 ** (z - 16), y: (c + d) / 2 + (bottom - top) / 2 / 2 ** (z - 16), z});
+  const [x, y] = unturn((a + b) / 2 - side / 2 / 2 ** (z - 16), (c + d) / 2 + (bottom - top) / 2 / 2 ** (z - 16));
+  flyTo({x, y, z});
 }
 
 // ---------- Data ----------
@@ -205,21 +212,21 @@ function pin(p, letter) {
   ctx.fillStyle = '#10202b'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke();
   ctx.fillStyle = '#fff'; ctx.font = `700 14px ${FONT}`; ctx.fillText(letter, x, y - 21.5);
 }
-// The map is drawn once onto a larger hidden canvas. While moving, that picture is shifted and scaled.
-const EDGE = 150, shot = {x: 0, y: 0, z: 0, w: 0, h: 0};
+// The map is drawn once onto a larger hidden canvas. While moving, that picture is shifted, scaled and turned.
+const EDGE = 150, shot = {x: 0, y: 0, z: 0, r: 0, w: 0, h: 0};
 const moving = () => cam || ptr.size > 0;
 function paint(now) {
   queued = false;
   if (cam) { const c = cam, k = Math.min(1, Math.max(0, (now - c.t0) / c.ms)); c.step(k); if (cam === c && k >= 1) cam = null; }
-  const k = 2 ** (view.z - shot.z), ox = (shot.x - view.x) * scale(), oy = (shot.y - view.y) * scale();
-  const covers = (shot.w / 2) * k + Math.min(ox, -ox) >= W / 2 && (shot.h / 2) * k + Math.min(oy, -oy) >= H / 2;
-  if (sceneDirty || !covers || Math.abs(view.z - shot.z) > .45 || (!moving() && (view.x !== shot.x || view.y !== shot.y || view.z !== shot.z))) {
+  const covers = [[0, 0], [W, 0], [0, H], [W, H]].every(c => { const [x, y] = toWorld(...c), k = 2 ** (shot.z - 16), [a, b] = turn((x - shot.x) * k, (y - shot.y) * k, shot.r); return Math.abs(a) <= shot.w / 2 && Math.abs(b) <= shot.h / 2; });
+  if (sceneDirty || !covers || Math.abs(view.z - shot.z) > .45 || (!moving() && (view.x !== shot.x || view.y !== shot.y || view.z !== shot.z || view.r !== shot.r))) {
     const w = W, h = H; W += EDGE * 2; H += EDGE * 2;
-    draw(); Object.assign(shot, {x: view.x, y: view.y, z: view.z, w: W, h: H}); W = w; H = h; sceneDirty = false;
+    draw(); Object.assign(shot, {x: view.x, y: view.y, z: view.z, r: view.r, w: W, h: H}); W = w; H = h; sceneDirty = false;
   }
   const q = 2 ** (view.z - shot.z), sw = shot.w * q, sh = shot.h * q;
   screen2d.setTransform(dpr, 0, 0, dpr, 0, 0);
-  screen2d.drawImage(sceneCanvas, W / 2 + (shot.x - view.x) * scale() - sw / 2, H / 2 + (shot.y - view.y) * scale() - sh / 2, sw, sh);
+  screen2d.save(); screen2d.translate(...toScreen(shot.x, shot.y)); screen2d.rotate(view.r - shot.r); screen2d.drawImage(sceneCanvas, -sw / 2, -sh / 2, sw, sh); screen2d.restore();
+  $('north').classList.toggle('on', Math.abs(wrap(view.r)) > .001); $('north').firstElementChild.style.transform = `rotate(${view.r}rad)`;
   const c = ctx; ctx = screen2d; overlay(now); ctx = c;
   if (cam || reveal < 1) frame();
 }
@@ -237,7 +244,7 @@ function overlay(now) {
   if (me) {
     const [x, y] = toScreen(me.x, me.y);
     ctx.beginPath(); ctx.arc(x, y, Math.max(10, me.acc / M_PER_UNIT * scale()), 0, 7); ctx.fillStyle = '#0067c52e'; ctx.fill();
-    if (me.heading != null) { ctx.save(); ctx.translate(x, y); ctx.rotate(me.heading * Math.PI / 180); ctx.beginPath(); ctx.moveTo(0, -25); ctx.lineTo(9, -9); ctx.lineTo(-9, -9); ctx.closePath(); ctx.fillStyle = '#0067c5'; ctx.fill(); ctx.restore(); }
+    if (me.heading != null) { ctx.save(); ctx.translate(x, y); ctx.rotate(me.heading * Math.PI / 180 + view.r); ctx.beginPath(); ctx.moveTo(0, -25); ctx.lineTo(9, -9); ctx.lineTo(-9, -9); ctx.closePath(); ctx.fillStyle = '#0067c5'; ctx.fill(); ctx.restore(); }
     ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fillStyle = '#0067c5'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#fff'; ctx.stroke();
   }
 }
@@ -245,12 +252,14 @@ function draw() {
   const s = scale(), z = view.z, route = plan.route, dim = !!route;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1;
   ctx.fillStyle = '#e2e9ee'; ctx.fillRect(0, 0, W, H); ctx.imageSmoothingQuality = 'high';
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(view.r); ctx.translate(-W / 2, -H / 2);
   for (const r of relief) if (r.img.complete && r.img.naturalWidth) {
-    const [ax, ay] = toScreen(r.x0, r.y0), [bx, by] = toScreen(r.x1, r.y1), x = Math.round(ax), y = Math.round(ay);
-    ctx.drawImage(r.img, x, y, Math.round(bx) - x, Math.round(by) - y);
+    const px = v => Math.round((v - view.x) * s + W / 2), py = v => Math.round((v - view.y) * s + H / 2), x = px(r.x0), y = py(r.y0), lap = view.r ? 1 : 0;   // turned pictures overlap a little, or a seam shows
+    ctx.drawImage(r.img, x, y, px(r.x1) - x + lap, py(r.y1) - y + lap);
   }
+  ctx.restore();
   const on = l => passes(guide.get(l.key)), alpha = l => on(l) || l.key === selected ? (dim ? .3 : 1) : .16;
-  ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(s, s); ctx.translate(-view.x, -view.y); ctx.lineJoin = ctx.lineCap = 'round';
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(view.r); ctx.scale(s, s); ctx.translate(-view.x, -view.y); ctx.lineJoin = ctx.lineCap = 'round';
   if (!hidden.has('area')) for (const a of AREAS) { ctx.fillStyle = a.ice ? '#a5d3e24d' : '#7a6f661f'; ctx.fill(a.path, 'evenodd'); ctx.strokeStyle = a.ice ? '#5b8ea599' : '#7a6f6644'; ctx.lineWidth = 1 / s; ctx.stroke(a.path); }
   const rw = z < 13 ? 2.4 : z < 14 ? 3 : z < 15 ? 3.8 : 5, sel = lines.filter(l => l.key === selected);
   for (const l of lines) if (feeders.includes(l.key)) { ctx.strokeStyle = '#ffcf33'; ctx.lineWidth = 9 / s; ctx.stroke(l.path); }
@@ -332,34 +341,40 @@ function arrows(l, color, step, k) {
     if (d < l.cut) continue;
     const [wx, wy, a] = at(l, d), [x, y] = toScreen(wx, wy);
     if (x < 0 || y < 0 || x > W || y > H) continue;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(-k + 1, -k); ctx.lineTo(k - 2, 0); ctx.lineTo(-k + 1, k);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a + view.r); ctx.beginPath(); ctx.moveTo(-k + 1, -k); ctx.lineTo(k - 2, 0); ctx.lineTo(-k + 1, k);
     ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; ctx.lineWidth = k + .5; ctx.stroke(); ctx.strokeStyle = color; ctx.lineWidth = 2.6; ctx.stroke(); ctx.restore();
   }
 }
 
 // ---------- Touch, mouse, wheel ----------
 const ptr = new Map(); let moved = 0, pinched = false, tapTimer = 0, lastXY = [0, 0], picking = null, trail = [];
+let twist = 0, turning = false, spin = false;            // two fingers turn the map only after a clear twist, so zooming does not tilt it; spin: the right mouse button
+function hold(px, py, wx, wy) { const [x, y] = toWorld(px, py); view.x += wx - x; view.y += wy - y; clampView(); frame(); }   // this map point stays under the finger
+function turnAt(px, py, dr) { const at = toWorld(px, py); view.r = wrap(view.r + dr); hold(px, py, ...at); }
 function zoomAt(px, py, dz) {
-  const [wx, wy] = toWorld(px, py);
-  view.z = Math.min(18.5, Math.max(11.5, view.z + dz));
-  view.x = wx - (px - W / 2) / scale(); view.y = wy - (py - H / 2) / scale(); clampView(); frame();
+  const at = toWorld(px, py);
+  view.z = Math.min(18.5, Math.max(11.5, view.z + dz)); hold(px, py, ...at);
 }
 canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId); stopCam();
-  if (!ptr.size) { moved = 0; pinched = false; trail = []; }
-  ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size > 1) pinched = true;
+  if (!ptr.size) { moved = 0; pinched = turning = false; trail = []; spin = e.button === 2 || e.ctrlKey; }
+  ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size > 1) { pinched = true; twist = 0; }
 });
 canvas.addEventListener('pointermove', e => {
   const p = ptr.get(e.pointerId); if (!p) return;
   const n = [e.clientX, e.clientY];
-  if (ptr.size === 1) {
+  if (spin) { moved += Math.abs(n[0] - p[0]); turnAt(W / 2, H / 2, (n[0] - p[0]) * .01); }
+  else if (ptr.size === 1) {
     moved += Math.hypot(n[0] - p[0], n[1] - p[1]);
-    if (moved > 6 || pinched) { view.x -= (n[0] - p[0]) / scale(); view.y -= (n[1] - p[1]) / scale(); setFollow(false); }
+    if (moved > 6 || pinched) { pan(n[0] - p[0], n[1] - p[1]); setFollow(false); }
     trail.push([e.timeStamp, ...n]); while (trail.length > 2 && e.timeStamp - trail[0][0] > 90) trail.shift();
   } else {
     const o = [...ptr].find(([id]) => id !== e.pointerId)[1], d0 = Math.hypot(p[0] - o[0], p[1] - o[1]), d1 = Math.hypot(n[0] - o[0], n[1] - o[1]);
-    view.x -= (n[0] - p[0]) / 2 / scale(); view.y -= (n[1] - p[1]) / 2 / scale(); trail = [];
-    if (d0 > 10 && d1 > 10) zoomAt((n[0] + o[0]) / 2, (n[1] + o[1]) / 2, Math.log2(d1 / d0));
+    pan((n[0] - p[0]) / 2, (n[1] - p[1]) / 2); trail = [];
+    if (d0 > 10 && d1 > 10) {
+      const mid = [(n[0] + o[0]) / 2, (n[1] + o[1]) / 2], dr = wrap(Math.atan2(n[1] - o[1], n[0] - o[0]) - Math.atan2(p[1] - o[1], p[0] - o[0]));
+      zoomAt(...mid, Math.log2(d1 / d0)); if (turning) turnAt(...mid, dr); else turning = Math.abs(twist += dr) > .2;
+    }
     setFollow(false);
   }
   ptr.set(e.pointerId, n); clampView(); frame();
@@ -367,6 +382,8 @@ canvas.addEventListener('pointermove', e => {
 function up(e) {
   if (!ptr.delete(e.pointerId) || ptr.size) return;
   if (e.type === 'pointercancel') return frame();
+  if ((turning || spin) && view.r && Math.abs(view.r) < .14) return flyTo({r: 0}, 250);   // almost north: finish it
+  if (spin) return frame();
   if (moved > 6 || pinched) {
     const a = trail[0], b = trail[trail.length - 1];
     if (a && b && b[0] - a[0] > 10 && e.timeStamp - b[0] < 60) glide((b[1] - a[1]) / (b[0] - a[0]), (b[2] - a[2]) / (b[0] - a[0])); else frame();
@@ -378,6 +395,7 @@ function up(e) {
   clearTimeout(tapTimer); lastXY = [px, py]; tapTimer = setTimeout(() => { tapTimer = 0; tap(px, py); }, 210);
 }
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, {passive: false});
 let wheelEnd;
 canvas.addEventListener('wheel', e => { e.preventDefault(); stopCam(); zoomAt(e.clientX, e.clientY, -e.deltaY * (e.ctrlKey ? .01 : .002)); clearTimeout(wheelEnd); wheelEnd = setTimeout(frame, 120); }, {passive: false});
@@ -509,9 +527,9 @@ function select(key, fly) {
     renderCard(o); routeSheet.hide(); tourSheet.hide(); cardSheet.show(low ? 0 : -1);   // one panel at a time
     document.body.classList.add('carded');
     const pts = o.poi ? [[o.x, o.y]] : lines.filter(l => l.key === key).flatMap(l => l.pts), b = cardSheet.height;
-    if (fly) { setFollow(false); if (o.poi) flyTo(WIDE.matches ? {x: o.x - COLUMN / 2, y: o.y, z: 16} : {x: o.x, y: o.y + b / 2, z: 16}); else fit(pts, b); }
+    if (fly) { setFollow(false); if (o.poi) { const [dx, dy] = WIDE.matches ? unturn(-COLUMN / 2, 0) : unturn(0, b / 2); flyTo({x: o.x + dx, y: o.y + dy, z: 16}); } else fit(pts, b); }
     else { // keep what was tapped clear of the panel
-      if (tapAt && tapAt[1] > H - b - 40) flyTo({y: view.y + (tapAt[1] - (H - b) * .55) / scale()}, 350);
+      if (tapAt && tapAt[1] > H - b - 40) { const [dx, dy] = unturn(0, (tapAt[1] - (H - b) * .55) / scale()); flyTo({x: view.x + dx, y: view.y + dy}, 350); }
     }
   } else { const had = cardSheet.height; cardSheet.hide(); document.body.classList.remove('carded'); if (had && document.body.classList.contains('routing')) plan.tour ? tourSheet.show(1) : routeSheet.show(plan.route ? 1 : -1); }
   tapAt = null;
@@ -849,7 +867,7 @@ function onPos(p) {
   $('coords').textContent = T`Your position: ${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)} (within ${Math.round(c.accuracy)} m)` + (c.altitude ? T`, about ${Math.round(c.altitude)} m high` : '');
   $('share').hidden = !inside; $('share').dataset.at = `${c.latitude.toFixed(5)},${c.longitude.toFixed(5)}`;
   if (!inside) { toast(T('You are outside the Sölden map area.'), 4000); setFollow(false); if (plan.from?.waiting) { plan.from = null; renderRoute(); } frame(); return; }
-  if (follow && !ptr.size) flyTo({x, y: y + sheetShift(), z: view.z < 14.5 ? 15.5 : view.z}, 600);
+  if (follow && !ptr.size) flyTo({...aboveSheet(x, y), z: view.z < 14.5 ? 15.5 : view.z}, 600);
   if (plan.from?.waiting) { plan.from = gpsPoint(); openRoute(); }
   else if (plan.tour && tourStart?.gps && !located) renderTour();
   else if (plan.route && plan.from.gps) track(x, y, c.accuracy);
@@ -865,6 +883,7 @@ function track(x, y, acc) {
   if (acc < 40 && ++offRoute >= 2) { offRoute = 0; nowStep = -1; compute(true); toast(T(plan.route ? 'You left the route, so it was planned again from here.' : 'You left the route, and no new one was found.'), 6000); }
 }
 const sheetShift = () => WIDE.matches ? 0 : Math.max(0, ...sheets.map(s => s.height)) / 2 / 2 ** ((view.z < 14.5 ? 15.5 : view.z) - 16);
+const aboveSheet = (x, y) => { const [dx, dy] = unturn(0, sheetShift()); return {x: x + dx, y: y + dy}; };
 function startGps() {
   if (!navigator.geolocation) return toast(T('This browser has no location access.'), 5000);
   if (!me) toast(T('Finding your position…'), 0);
@@ -894,7 +913,8 @@ function openShared() {
   select(null); closeRoute(); plan.to = {...toMetres(x, y), name: T`Shared position, ${when}`}; goTo(lat, lon, 15.5); toast(T`Shared position from ${when}. Tap Route to go there.`, 12000);
 }
 addEventListener('hashchange', openShared);
-$('gps').onclick = () => { setFollow(true); if (me) flyTo({x: me.x, y: me.y + sheetShift(), z: Math.max(view.z, 15)}); if (watch == null) startGps(); };
+$('gps').onclick = () => { setFollow(true); if (me) flyTo({...aboveSheet(me.x, me.y), z: Math.max(view.z, 15)}); if (watch == null) startGps(); };
+$('north').onclick = () => flyTo({r: 0}, 350);
 document.addEventListener('visibilitychange', () => {      // save battery in the pocket
   if (document.hidden && watch != null && watch !== -1) { navigator.geolocation.clearWatch(watch); watch = -1; }
   else if (!document.hidden && watch === -1) startGps();

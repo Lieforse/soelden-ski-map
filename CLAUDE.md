@@ -45,6 +45,7 @@ Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working a
 - On a route or tour a lift is a thin cable with beads and station rings, a run is a thick outlined line with arrows. They looked alike before and the owner could not tell them apart.
 - The app calls ski routes “ungroomed routes” (“Ungroomed” on buttons), because the owner did not know the term. The explanations say that the signs call them ski routes; keep that.
 - Ski routes are always orange dashes, also when they cannot be reached (the owner was confused by solid ones). Grey dashes mean closed.
+- The owner asked for a map that turns: two fingers (after a clear twist of about 11°, so zooming does not tilt it) or a drag with the right mouse button. The compass (`#north`) shows only while the map is turned, above the position button; under 8° it goes back to north by itself. `view.r` is the angle. Anything that moves the map by screen pixels goes through `pan` or `unturn`. Labels stay upright. The app always starts with north up.
 - The legend at the top of About this map (`legend` in `app.js`) is drawn with the same colours and line styles as `draw()` and `pill()`. The owner asked for it. Change them together.
 
 ## Languages

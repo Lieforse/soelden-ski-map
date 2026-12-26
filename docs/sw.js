@@ -1,11 +1,11 @@
 // Offline copy of the app. Run node scripts/stamp-sw.mjs after changing anything in docs/
-const VERSION = 'app-12b902d1707377ae', KEEP = [VERSION];
+const VERSION = 'app-8dbd4f1b89c53031', KEEP = [VERSION];
 // Written by scripts/stamp-sw.mjs. A new file needs a line here first, with any value.
 const FILES = {
-  "index.html": "8098bb6a52468f23",
-  "style.css": "2d7eb03a0189f3c4",
-  "app.js": "b46791571f4c87fd",
-  "i18n.js": "27e18e8a09263db2",
+  "index.html": "577a885b822ca47c",
+  "style.css": "3b806ab8b9883751",
+  "app.js": "3dbb3a05f9028492",
+  "i18n.js": "d21fd0e0b8161f42",
   "data.js": "8a36af51d641356f",
   "router.js": "ab54697461741fe0",
   "guide.js": "5d72f6dfe5dbc939",
