@@ -9,7 +9,7 @@ function parseRows(text) {
     let x = 0, y = 0, z = 0, len = 0;
     const pts = f.pop().split(' ').map(s => { const [a, b, c] = s.split(',').map(Number); if (lift) x = y = z = 0; return {gx: x += a, gy: y += b, z: z += c, x: x * GX, y: y * GY}; });
     pts.forEach((p, i) => { if (i) len += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y); p.d = len; });
-    const o = {id, lift, pts, len, label: f[1], twoWay: f[f.length - 1] === '~'};
+    const o = {id, lift, pts, len, label: f[1], twoWay: f[f.length - 1] === '~', shared: f[f.length - 1] === '+'};
     if (lift) Object.assign(o, {name: f[2], type: f[3], seats: +f[4] || 0, min: +f[5] || 0, kind: 'L', key: 'L' + id});
     else {
       o.kind = f[0]; o.key = o.label ? 'R' + o.label + f[0] : 'W' + id;

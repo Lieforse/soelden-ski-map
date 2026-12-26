@@ -86,11 +86,15 @@ Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working a
 ## Tests
 All of them side by side, under a minute: `PYTHON=python3 bash tests/run_all.sh` (logs in `build/logs/`). One at a time:
 
+    node tests/tracks.test.cjs           # every run and lift in both areas, see below
+    python3 tests/test_cards.py          # opens the card of every run and lift, in both languages
     node tests/route.test.cjs            # about 3,700 routes: difficulty limit, gaps, uphill, long walks
     pip install playwright               # uses installed Chrome
     python3 tests/test_controls.py       # slow, about 2 min: taps every control at 3 sizes, fails if one moves
     python3 tests/test_offline_gps.py    # server killed, offline reload, route following
     python3 tests/test_gestures.py ; python3 tests/test_closed_and_panels.py ; python3 tests/test_reach.py ; python3 tests/test_scroll.py ; python3 tests/test_ukrainian.py
+
+`tests/tracks.test.cjs` (owner's request) checks every run and lift one by one: place, height, direction, colour and number against the resort's list, status, times, ride speed, the numbers on the card, that a lift leads to it, that it leads on, that the planner uses it and stops using it when it is closed. Known exceptions stand at its top with the reason; it also fails when one is no longer needed. A new area needs an entry there.
 
 Look at the screenshots in `build/shots/` too. A passing run once missed a button pushed off screen.
 
@@ -98,6 +102,7 @@ Look at the screenshots in `build/shots/` too. A passing run once missed a butto
 - Runs, lifts, places: OpenStreetMap through Overpass, ODbL, 25 Dec 2026. The owner wants no credit on the map: it shows for five seconds on the first visit, then stays in About this map. That is the least OpenStreetMap's attribution guidelines (1.5.2) allow, so do not remove either.
 - Heights and relief: Land Tirol, data.tirol.gv.at. 5 m terrain model through its WCS server, sampled every 10 m. Check the licence wording there before changing the credit.
 - Colours: compared with the status page on soelden.com. Official ski routes are coded `s` even where OSM shows them as red or black.
+- OpenStreetMap gives a piece that two runs share only one number. When that run closed, the other broke in two (the owner saw it on run 24 in Gurgl). `sharedPieces` in `fetch-data.mjs` adds such pieces, up to 120 m, to the run too. They come last in `rows.txt`, because lifts are known by their row number (`L41`), also in the marks kept on phones; the map draws them first, under the other run. `tests/tracks.test.cjs` fails if it happens again.
 - Format is explained at the top of `docs/soelden/data.js`. Runs are drawn downhill; checked against the terrain.
 - Two run notes come from reviews, with the source shown in `guide.js`. Run 13 is tagged newbie friendly on a review, not on the measured limits, and the app says so.
 - Refresh: `node scripts/fetch-data.mjs soelden` writes `data-src/soelden/new/`. Relief: Land Tirol's map service, layer `Image_Schummerung_multi_DGM`, with `Hoehenschichtlinien_20m` for the contour lines. On 26 Dec 2026 it gave the same 235 runs and lifts for Sölden. Still diff its output first. Then copy files over, run `build-data.mjs soelden` and `stamp-sw.mjs`, test.

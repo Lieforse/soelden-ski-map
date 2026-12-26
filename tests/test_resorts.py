@@ -20,6 +20,8 @@ with sync_playwright() as p:
     # No text about Sölden, except where both areas are named
     words=pg.evaluate("(()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),o=[];for(let n;n=w.nextNode();)if(/S.lden|007|BIG3|must-see|Giggijoch|glacier|E64/i.test(n.data)&&!n.parentElement.closest('script,.resorts,[hidden]'))o.push(n.data.trim());return o})()")
     print(words);assert all('Sölden and Gurgl' in w or 'There is no must-see tour' in w or 'glacier melt' in w for w in words),words
+    # Run 24 goes on over a piece of 22b, which is closed in this feed
+    assert pg.evaluate("[lines.filter(l=>l.key==='R24b').length,lines.filter(l=>l.key==='R24b'&&l.cut).length,closed.has('R22bb')]")==[4,0,True]
     # Ski passes: the lowest prices are named as such
     pg.clock.set_fixed_time('2026-12-26T10:00:00+01:00');pg.click('#openSearch');pg.fill('#q','skipass');pg.wait_for_timeout(200);assert pg.inner_text('#results').count('Ski passes,')==5;pg.click('#results button:has-text("Festkoglbahn")');pg.wait_for_timeout(900);t=pg.inner_text('#cardBody')
     rows=[' '.join(r.split()) for r in pg.locator('#card tr').all_inner_texts()];print(rows)

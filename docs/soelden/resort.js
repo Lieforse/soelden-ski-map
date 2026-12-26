@@ -101,6 +101,7 @@ const PASSES = {read: '2026-12-26', born: {youth: [2007, 2011], child: [2012, 20
   }};
 // Things that cannot be measured, with who says so
 const NOTES = {
+  R21ar: ['It ends in the village centre by the post office, not at a lift. The nearest one, the Zentrum Shuttle, is about 350 m away.', 'OpenStreetMap'],
   R31k: ['World Cup race slope, and officially the steepest in Sölden.', 'soelden.com'],
   R13b: ['Described as wide and friendly, good for beginners and for carving.', 'snowplaza.nl', ['easy', 'carve']],
   R14k: ['Wide for a black run.', 'Sölden blog'],

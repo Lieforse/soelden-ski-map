@@ -99,7 +99,7 @@ const lines = ROWS_P.map(r => {
   const pts = r.pts.map(toWorldXY), path = new Path2D(); let len = 0;
   pts.forEach((p, i) => i ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1]));
   return {r, pts, path, kind: r.kind, key: r.key, label: r.label || r.name || '', name: r.name || '', cum: pts.map((p, i) => i ? len += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), len};
-});
+}).sort((a, b) => b.r.shared - a.r.shared);           // a shared piece lies under the run it belongs to first
 const pois = [], peaks = [];
 PLACES_DATA.split('\n').forEach((row, id) => {
   const [type, name, p] = row.split('|'), [gx, gy] = p.split(',').map(Number), [x, y] = toWorldXY({x: gx * GX, y: gy * GY});
