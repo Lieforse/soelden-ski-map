@@ -89,13 +89,12 @@
 
 <dialog id="info" data-title="About this map">
   <div id="lang" class="lang seg" role="group" aria-label="Language, мова"><button data-lang="en">English</button><button data-lang="uk">Українська</button></div>
-  <div class="pair"><button id="shareApp">Share this app</button><button id="openGuide">Start guide</button></div><p id="appLink" class="small"></p>
+  <div class="pair"><button id="shareApp">Share this app</button><button id="openGuide">Start guide</button><button id="openFeatures">All features</button><button id="openInstall">Put it on your home screen</button></div><p id="appLink" class="small"></p>
   <h2>What the map shows</h2>
   <ul class="legend" id="legend"></ul>
   <p class="small">Turn the map with two fingers, or by dragging with the right mouse button. The compass button turns it back to north.</p>
   <h2>Offline</h2>
   <p id="offline">Checking…</p>
-  <p id="iosHint" data-t="ios" hidden>On iPhone, tap Share, then “Add to Home Screen”, and open the map from that icon once while online. Safari and the icon keep separate storage.</p>
   <h2>Emergency</h2>
   <p data-t="rescue">Mountain rescue in Austria: <a href="tel:140">140</a>. European emergency number: <a href="tel:112">112</a>.</p>
   <p id="coords">Turn on your position to see coordinates to read out.</p>
@@ -118,16 +117,13 @@
   <p data-t="gaps">Official run 5a and ski routes 60 and 63 are not drawn under those numbers. The last stretch down to the Seiterjöchl lift (E64) is missing, so routes can’t use that lift.</p>
   <p class="small" data-t="credits">Runs, lifts, places and outlines © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL, 25 December 2026. Run colours checked against soelden.com the same day. Open and closed: Bergbahnen Sölden through intermaps.com. Relief and heights: Land Tirol, <a href="https://data.tirol.gv.at">data.tirol.gv.at</a>.</p>
 </dialog>
-<dialog id="guide" data-title="Start guide">
-  <div id="guideSteps">
-  <section>
-    <h2>Welcome to the Sölden ski map</h2>
-    <p>Runs, lifts and what is open today, for Sölden, Hochsölden and both glaciers.</p>
-    <div class="lang seg" role="group" aria-label="Language, мова"><button data-lang="en">English</button><button data-lang="uk">Українська</button></div>
-    <p class="small">A few short pages show everything the app can do. You can skip them and open them again under About this map.</p>
-  </section>
-  <section id="install">
-    <h2>Put it on your home screen</h2>
+<dialog id="welcome" class="short" data-title="Welcome">
+  <p>Runs, lifts, routes and what is open today, for Sölden, Hochsölden and both glaciers. It works without signal too.</p>
+  <div class="lang seg" role="group" aria-label="Language, мова"><button data-lang="en">English</button><button data-lang="uk">Українська</button></div>
+  <div class="foot"><button id="welcomeSkip" data-t="skip">Skip</button><button id="welcomeGo" class="primary">Show me around</button></div>
+</dialog>
+
+<dialog id="install" data-title="Put it on your home screen">
     <ul class="tips">
     <li class="ios"><i data-icon="#iconSave"></i><span>It stays saved for the mountain<span>Safari can delete a saved website after 7 days without a visit. It does not do that to an app on the home screen.</span></span></li>
     <li><i data-icon="#iconFull"></i><span>More map<span>It fills the screen, without the bars of the browser.</span></span></li>
@@ -140,10 +136,11 @@
     <button id="installNow" class="primary" hidden>Install the app</button>
     <ol><li>Open this page in Chrome and tap the three dots next to the address.</li><li>Tap Install and create shortcut, then Install.</li></ol></div>
     <p>Then open the map from its new icon once while you are online.</p>
-  </section>
+</dialog>
+
+<dialog id="features" data-title="All features">
   <section>
     <h2>Read the map</h2>
-    <ul class="legend" id="guideLegend"></ul>
     <ul class="tips">
     <li><i data-icon="#north"></i><span>Turn it with two fingers<span>The compass appears then, and turns the map back to north.</span></span></li>
     <li><i data-icon="#iconHide"></i><span>Hide what you don’t need<span>Lifts, closed runs, huts, peaks and more, under Filters.</span></span></li>
@@ -188,9 +185,12 @@
     <li><i data-icon="#openInfo"></i><span>Signs come first<span>The map can’t know about ice or a slope closed a minute ago.</span></span></li>
     </ul>
   </section>
-  </div>
-  <div class="foot"><button id="guideSkip" data-t="skip">Skip</button><button id="guideBack">Back</button><button id="guideNext" class="primary">Next</button></div>
 </dialog>
+
+<div id="coach" role="dialog" aria-modal="true" aria-labelledby="coachTitle" hidden>
+  <div id="spot"></div>
+  <div id="bubble" tabindex="-1"><h2 id="coachTitle"></h2><div id="coachText"></div><div class="foot"><button id="coachSkip" data-t="skip">Skip</button><span id="coachCount"></span><button id="coachNext" class="primary"></button></div></div>
+</div>
 <script src="i18n.js"></script>
 <script src="data.js"></script>
 <script src="router.js"></script>

@@ -248,6 +248,7 @@ function overlay(now) {
     ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fillStyle = '#0067c5'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#fff'; ctx.stroke();
   }
 }
+const labelled = new Map();                               // where the label of each drawn line is
 function draw() {
   const s = scale(), z = view.z, route = plan.route, dim = !!route;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1;
@@ -286,7 +287,7 @@ function draw() {
   }
   ctx.restore();
 
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; boxes = [];
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; boxes = []; labelled.clear();
   const house = home && toScreen(...toWorldXY(home)); if (house) free(...house, 32, 32);   // keeps its space free; drawn last
   if (route) for (const st of plan.draw) if (st.lift) for (const p of [st.pts[0], st.pts.at(-1)]) { const [x, y] = toScreen(p[0], p[1]); ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = COLOR.L; ctx.stroke(); }
   if (route) for (const st of plan.draw) if (!st.walk && !st.lift) arrows(st, st.color, 70 / s, 6);
@@ -312,6 +313,7 @@ function draw() {
       if (l.len * (i + .5) / n < l.cut && !off(l) && l.key !== selected && hidden.has('far')) continue;
       const [wx, wy] = at(l, l.len * (i + .5) / n), [x, y] = toScreen(wx, wy);
       const w = pill((l.label.length > 14 ? l.label.slice(0, 13) + '…' : l.label) + (unsure(l.key) ? ' ?' : ''), x, y, COLOR[l.kind], l.r.lift, off(l), l.len * (i + .5) / n < l.cut);
+      if (w) labelled.set(l, [wx, wy]);
       if (w && l.r.lift && z >= 14.2 && l.name && !i) { ctx.font = `600 13px ${FONT}`; const tw = ctx.measureText(l.name).width; if (free(x, y + 21, tw, 15)) haloText(l.name, x, y + 21, off(l) ? OFF_TEXT : COLOR.L, `600 13px ${FONT}`); }
     }
   }
@@ -348,7 +350,10 @@ function arrows(l, color, step, k) {
 
 // ---------- Touch, mouse, wheel ----------
 const ptr = new Map(); let moved = 0, pinched = false, tapTimer = 0, lastXY = [0, 0], picking = null, trail = [];
-let twist = 0, turning = false, spin = false;            // two fingers turn the map only after a clear twist, so zooming does not tilt it; spin: the right mouse button
+// Two fingers turn the map only after a clear twist, and an even clearer one once they zoom. The first limit is MapLibre's:
+// 25 px along the circle between the fingers, so more when they are close, but 17° at least. While zooming it is 40° (our own choice).
+let twist = 0, gap = 0, least = 0, zooming = false, turning = false, spin = false;   // spin: the right mouse button
+const twistNeeded = () => Math.max(50 / least, zooming ? .7 : .3);
 function hold(px, py, wx, wy) { const [x, y] = toWorld(px, py); view.x += wx - x; view.y += wy - y; clampView(); frame(); }   // this map point stays under the finger
 function turnAt(px, py, dr) { const at = toWorld(px, py); view.r = wrap(view.r + dr); hold(px, py, ...at); }
 function zoomAt(px, py, dz) {
@@ -358,7 +363,7 @@ function zoomAt(px, py, dz) {
 canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId); stopCam();
   if (!ptr.size) { moved = 0; pinched = turning = false; trail = []; spin = e.button === 2 || e.ctrlKey; }
-  ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size > 1) { pinched = true; twist = 0; }
+  ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size > 1) { pinched = true; turning = zooming = false; twist = gap = 0; }
 });
 canvas.addEventListener('pointermove', e => {
   const p = ptr.get(e.pointerId); if (!p) return;
@@ -373,7 +378,8 @@ canvas.addEventListener('pointermove', e => {
     pan((n[0] - p[0]) / 2, (n[1] - p[1]) / 2); trail = [];
     if (d0 > 10 && d1 > 10) {
       const mid = [(n[0] + o[0]) / 2, (n[1] + o[1]) / 2], dr = wrap(Math.atan2(n[1] - o[1], n[0] - o[0]) - Math.atan2(p[1] - o[1], p[0] - o[0]));
-      zoomAt(...mid, Math.log2(d1 / d0)); if (turning) turnAt(...mid, dr); else turning = Math.abs(twist += dr) > .2;
+      gap ||= least = d0; least = Math.min(least, d1); zooming ||= Math.abs(Math.log2(d1 / gap)) > .3;
+      zoomAt(...mid, Math.log2(d1 / d0)); if (turning) turnAt(...mid, dr); else turning = Math.abs(twist += dr) > twistNeeded();
     }
     setFollow(false);
   }
@@ -382,7 +388,7 @@ canvas.addEventListener('pointermove', e => {
 function up(e) {
   if (!ptr.delete(e.pointerId) || ptr.size) return;
   if (e.type === 'pointercancel') return frame();
-  if ((turning || spin) && view.r && Math.abs(view.r) < .14) return flyTo({r: 0}, 250);   // almost north: finish it
+  if ((pinched || spin) && view.r && Math.abs(view.r) < .14) return flyTo({r: 0}, 250);   // almost north: finish it
   if (spin) return frame();
   if (moved > 6 || pinched) {
     const a = trail[0], b = trail[trail.length - 1];
@@ -444,7 +450,7 @@ function sheet(el, {snaps, onClose, onDrag, onBack}) {
   // At its smallest size a drag anywhere moves the panel. At any other size the content scrolls, with room for the part below the screen edge.
   const settle = v => { const l = list(), f = full(); shown = v; move(v, true); el.classList.toggle('low', v < f - 4 && v === l[0]); body.style.paddingBottom = v < f - 4 && v > l[0] ? `${f - v + 20}px` : ''; syncFabs(); };
   let watcher = null;
-  const guard = () => { try { watcher?.destroy(); watcher = null; if (open && window.CloseWatcher) { watcher = new CloseWatcher(); watcher.onclose = () => { watcher = null; (onBack || onClose)(); }; } } catch { /* back gesture not supported */ } };
+  const guard = () => { try { watcher?.destroy(); watcher = null; if (open && window.CloseWatcher) { watcher = new CloseWatcher(); watcher.onclose = () => { watcher = null; if (walk) endWalk(); else (onBack || onClose)(); }; } } catch { /* back gesture not supported */ } };
   const near = v => list().reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
   const api = {
     show(i = -1) {
@@ -977,7 +983,6 @@ $('openInfo').onclick = async () => {
   let ok = false;
   try { ok = !!navigator.serviceWorker?.controller && !!(await caches.match('terrain-3.jpg')); } catch { /* storage blocked */ }
   $('offline').textContent = T(ok ? 'Saved on this phone. It works without signal.' : 'Not saved yet. Stay online for a minute, then reopen the app.');
-  $('iosHint').hidden = !IOS || installed;
 };
 // Drawn with the colours and line styles of draw() and pill(): change them together
 {
@@ -1001,27 +1006,71 @@ $('openInfo').onclick = async () => {
 $('tagInfo').innerHTML = Object.values(TAGS).map(t => `<li><b>${T(t[0])}:</b> ${T(t[1])}</li>`).join('');
 
 // ---------- Start guide ----------
-// Opens by itself until it is finished or closed once. The install step comes early, because on iPhone the icon does not share settings with Safari.
-let guideAt = 0, installer = null;
-const guideSteps = [...document.querySelectorAll('#guide section')].filter(s => s.id !== 'install' || !(installed || HOSTED));
-function guideStep(n) {
-  if (n === guideSteps.length) return $('guide').close();
-  guideAt = n; const last = n === guideSteps.length - 1;
-  for (const s of document.querySelectorAll('#guide section')) s.hidden = s !== guideSteps[n];
-  $('guideTitle').textContent = T`${T('Start guide')}, ${n + 1} of ${guideSteps.length}`; $('guideBack').disabled = !n; $('guideSkip').style.visibility = last ? 'hidden' : ''; $('guideNext').textContent = T(last ? 'Open the map' : 'Next');
-  $('guideSteps').scrollTop = 0;
-}
-function openGuide() { guideStep(0); $('guide').showModal(); $('guide').focus(); }
+// A short walk over the real screen: one part is lit, a bubble says what it is, and a tap on the lit part or on Next goes on.
+// It opens by itself until it is skipped or finished once.
+const ANDROID = /Android/.test(navigator.userAgent), guideIcon = {};
 {
   const svg = d => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, own = {'#iconHide': svg('M4 4l16 16M10 6.200A9.500 9.500 0 0 1 21 12a13 13 0 0 1-2.500 3.300M6.500 7.500A13 13 0 0 0 3 12a9.500 9.500 0 0 0 11.500 5.700'), '#iconFood': svg(ICONS.food), '#iconEuro': svg('M18 6.500a7.200 7.200 0 1 0 0 11M3.500 10.300H13M3.500 13.700H13'), '#iconBoard': svg('M3 8l5 6h13M3 19h18'), '#iconSnow': svg('M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9'), '#iconShut': svg('M5.700 5.700l12.600 12.600M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'), '#iconCall': svg('M6 3h4l1.500 5L9 9.500a12 12 0 0 0 5.500 5.500l1.500-2.500 5 1.500v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z'), '#iconShare': svg('M12 15V4M8 8l4-4 4 4M5 12v8h14v-8'), '#iconSave': svg('M12 4v11m-5-5 5 5 5-5M5 20h14'), '#iconFull': svg('M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5'), '#iconTap': svg('M9 12V5.500a1.800 1.800 0 0 1 3.600 0V11l5 1.200a2 2 0 0 1 1.500 2.300L18 21h-7l-4.500-5.500a1.600 1.600 0 0 1 2.500-2z'), '#iconHome': svg(ICONS.hut), '#iconStar': svg('m12 3.500 2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z'), '#iconTick': svg('M12 7v5l3.500 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z')};
   for (const i of document.querySelectorAll('[data-icon]')) i.innerHTML = own[i.dataset.icon] || document.querySelector(i.dataset.icon + ' svg').outerHTML;
-  $('guideLegend').innerHTML = [0, 1, 2, 3, 4, 7].map(i => $('legend').children[i].outerHTML).join('');
-  const android = /Android/.test(navigator.userAgent);   // on a computer both ways are shown
-  for (const e of document.querySelectorAll(IOS ? '#guide .android' : android ? '#guide .ios' : '#none')) e.hidden = true;
+  Object.assign(guideIcon, own);
+  for (const e of document.querySelectorAll(IOS ? '#install .android' : ANDROID ? '#install .ios' : '#none')) e.hidden = true;   // on a computer both ways are shown
 }
-$('guideNext').onclick = () => guideStep(guideAt + 1); $('guideBack').onclick = () => guideStep(guideAt - 1); $('guideSkip').onclick = () => $('guide').close();
-$('guide').addEventListener('close', () => { store.set('guided', true); credit(); });
-$('openGuide').onclick = () => { $('info').close(); openGuide(); };
+let walk = null, installer = null;
+const boxOf = q => () => document.querySelector(q).getBoundingClientRect();
+const tips = rows => `<ul class="tips">${rows.map(([i, s]) => `<li><i>${guideIcon[i] || document.querySelector(i + ' svg').outerHTML}</i><span>${T(s)}</span></li>`).join('')}</ul>`;
+function walkStops() {
+  // an open run with space around it
+  const run = ['30', '8', '1', '6', '13'].map(n => lines.filter(l => l.label === n && !closed.has(l.key) && !l.cut).sort((a, b) => b.len - a.len)[0]).find(Boolean) || lines.find(l => l.label === '13'), [x, y] = at(run, run.len / 2);
+  const stops = [
+    {title: 'Tap a run or a lift', text: `<p>${T('Bold lines are open, thin grey dashes are closed. Purple square labels are lifts. Zoom in for huts, toilets and ski pass sales (€).')}</p>`, round: true,
+      enter() { select(null); flyTo({x, y: y + H * .12 / 2 ** (Math.min(15.5, 16 + Math.log2(380 / run.len)) - 16), z: Math.min(15.5, 16 + Math.log2(380 / run.len)), r: 0}); }, spot() { const [a, b] = toScreen(...labelled.get(run) || [x, y]); return new DOMRect(a - 26, b - 26, 52, 52); }},
+    {title: 'All about it', text: `<p>${T('Plan a route there, or mark it closed yourself. Further down: steepness, who it suits and the lifts to its top.')}</p>`, enter() { select(run.key); cardSheet.show(WIDE.matches ? -1 : 0); }, spot: boxOf('#card')},
+    {title: 'Search, filters and help', text: tips([['#openSearch', 'Runs, lifts, huts and hotels'], ['#openFilter', 'Runs for beginners, carving or snowboard, and what to hide'], ['#openInfo', 'All signs, emergency numbers, sharing and language']]), enter() { select(null); }, spot: boxOf('.top')},
+    {title: 'Today and your way', text: tips([['#iconTick', 'Left: what is open, weather and avalanche level. Tap it for more'], ['#openRoute', 'Right: plan a route']]), spot: boxOf('#dock')},
+    {title: 'Plan your route', text: `<p>${T('Choose the start and the end. What is closed is avoided. Your way home and the must-see tour are here too.')}</p>`, enter() { walk.routed = true; openRoute(); }, spot: boxOf('#route')},
+    {title: 'You on the map', text: tips([['#gps', 'Shows where you are, also without signal'], ['#north', 'Turn the map with two fingers. The compass turns it back']]), enter() { if (walk.routed) closeRoute(); flyTo({...walk.view, r: .6}); }, spot: boxOf('#fabs')},
+  ];
+  return document.body.classList.contains('routing') ? stops.filter(s => s.title !== 'Plan your route') : stops;   // a planned route stays as it is
+}
+function startWalk() {
+  setFollow(false); walk = {n: -1, view: {...view}, from: plan.from, to: plan.to}; walk.stops = walkStops();
+  for (const e of document.body.children) if (e !== $('coach')) e.inert = true;
+  $('coach').hidden = false; walkOn(); requestAnimationFrame(light);
+}
+function walkOn() {
+  const s = walk.stops[++walk.n]; if (!s) return endWalk(true);
+  walk.still = 0; walk.box = ''; $('bubble').classList.remove('on'); s.enter?.();
+  $('coachTitle').textContent = T(s.title); $('coachText').innerHTML = s.text; $('spot').classList.toggle('round', !!s.round);
+  $('coachCount').textContent = T`${walk.n + 1} of ${walk.stops.length}`; $('coachNext').textContent = T(walk.n === walk.stops.length - 1 ? 'Done#walk' : 'Next');
+}
+// Follows the lit part while it moves. The bubble comes when it stands still: beside, above or below it.
+function light() {
+  if (!walk) return; requestAnimationFrame(light);
+  const r = walk.stops[walk.n].spot(), key = [r.left, r.top, r.width, r.height, W, H].map(Math.round).join();
+  if (key !== walk.box) { walk.box = key; walk.still = 0; } else if (++walk.still > 8) return;
+  const b = $('bubble'), w = b.offsetWidth, h = b.offsetHeight, min = document.querySelector('.top').getBoundingClientRect().top, side = r.height > H * .5 && r.right + w + 24 < W;
+  const up = r.top - 14 - h, y = side ? r.top : up >= min ? up : r.bottom + 14 + h <= H - 12 ? r.bottom + 14 : min, x = side ? r.right + 14 : Math.max(12, Math.min(W - w - 12, r.left + r.width / 2 - w / 2));
+  const top = !side && y === min && r.top < min + h ? min + h + 14 : Math.max(4, r.top - 4), left = Math.max(4, r.left - 4);   // no room: the bubble covers the top of a tall panel
+  Object.assign($('spot').style, {left: left + 'px', top: top + 'px', width: Math.min(W - 4, r.right + 4) - left + 'px', height: Math.min(H - 4, r.bottom + 4) - top + 'px'});
+  b.style.left = x + 'px'; b.style.top = y + 'px';
+  if (walk.still === 8) { b.classList.add('on'); b.focus({preventScroll: true}); }
+}
+function endWalk(done) {
+  const w = walk; walk = null; $('coach').hidden = true; $('bubble').classList.remove('on');
+  for (const e of document.body.children) e.inert = false;
+  if (w.routed && document.body.classList.contains('routing')) closeRoute();
+  select(null); Object.assign(plan, w.routed ? {from: w.from, to: w.to} : {}); flyTo(w.view); store.set('guided', true);
+  if (done && (IOS || ANDROID) && !installed && !HOSTED) openMenu('install'); else credit();
+}
+function openMenu(id) { $('info').close(); $(id).showModal(); $(id).focus(); }
+$('coach').onclick = e => { const r = $('spot').getBoundingClientRect(); if (e.target.closest('#bubble') || !$('bubble').classList.contains('on')) return; if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) walkOn(); };
+$('coachNext').onclick = walkOn; $('coachSkip').onclick = () => endWalk(); $('coach').onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); endWalk(); } };
+let showing = false;
+$('welcomeGo').onclick = () => { showing = true; $('welcome').close(); startWalk(); }; $('welcomeSkip').onclick = () => $('welcome').close();
+$('welcome').addEventListener('close', () => { if (!showing) { store.set('guided', true); credit(); } showing = false; });
+$('install').addEventListener('close', credit);
+$('openGuide').onclick = () => { $('info').close(); startWalk(); };
+$('openFeatures').onclick = () => openMenu('features'); $('openInstall').onclick = () => openMenu('install'); $('openInstall').hidden = installed || HOSTED;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; $('installNow').hidden = false; });
 $('installNow').onclick = async () => { const e = installer; installer = null; $('installNow').hidden = true; await e?.prompt(); };   // the browser allows one try
 
@@ -1049,5 +1098,5 @@ for (const d of document.querySelectorAll('dialog')) d.addEventListener('click',
 if (HOSTED) { $('gps').hidden = $('live').hidden = $('liveAbout').hidden = true; $('liveInfo').textContent = T('This hosted copy can’t read the resort’s status. Mark closed lifts and runs on their cards, and routes avoid them for the day.'); }
 else { const check = () => { checkStatus(); checkWeather(); checkPrices(); }; showStatus(); check(); setInterval(check, 5 * 60000); addEventListener('online', check); document.addEventListener('visibilitychange', check); }
 if (!HOSTED && 'serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(e => console.warn('No offline support:', e.message)); navigator.storage?.persist?.().catch(() => {}); }
-if (store.get('guided') || location.hash.startsWith('#at=')) credit(); else openGuide();   // someone sent a position: show that first
+if (store.get('guided') || location.hash.startsWith('#at=')) credit(); else openMenu('welcome');   // someone sent a position: show that first
 openShared();

@@ -15,6 +15,9 @@ with sync_playwright() as p:
   north=lambda:ev("select(null);view.r=0;goTo(46.965,10.985,14.2,0)")
   north();W8(200);assert not on();gps=pg.locator('#gps').bounding_box()
   z=ev('view.z');two(0,7,60,120);assert deg()==0 and ev('view.z')>z+.7,('zooming tilted the map',deg())
+  # a pinch that wobbles, fingers close together, and a small twist: none of them turns the map
+  for g in ((0,33,60,150),(0,-33,150,60),(0,38,40,40),(0,15,90,90)): north();two(*g);assert deg()==0,('turned too early',g,deg())
+  north();two(0,75,60,100);assert abs(deg())>20,('a clear twist while zooming',deg())
   north();m=ev("toWorld(195,400)");two(0,80);d=deg();q=ev("m=>toScreen(...m)",m);assert 55<d<80 and on() and hypot(q[0]-195,q[1]-400)<3,(d,q);assert pg.locator('#gps').bounding_box()==gps
   pg.screenshot(path=str(SHOTS)+'/rotate.png')
   e=ev("(()=>{let w=0;for(const p of lines.flatMap(l=>l.pts)){const q=toWorld(...toScreen(...p));w=Math.max(w,Math.hypot(q[0]-p[0],q[1]-p[1]))}return w})()");assert e<1e-6,e
@@ -30,7 +33,7 @@ with sync_playwright() as p:
   ev("select(null)");W8(500);pg.tap('#gps');W8(1500);q=ev("toScreen(me.x,me.y)");assert hypot(q[0]-195,q[1]-422)<3,q
   pg.tap('#north');W8(80);ev("flyTo({z:15},300)");W8(700);assert deg()==0 and not on(),deg()
   # almost north goes to north; twice round is fine
-  two(0,17);assert deg()==0 and not on(),deg()
+  two(0,22);assert deg()==0 and not on(),deg()
   two(0,170);two(0,170);assert on();pg.tap('#north');W8(600);assert deg()==0 and not on()
   assert not errs,errs;c.close()
   c=br.new_context(viewport=dict(width=1280,height=800),locale='en-GB',service_workers='block');pg=c.new_page();pg.on('pageerror',lambda e:errs.append(str(e)));pg.goto(U);pg.wait_for_timeout(1000);ev=pg.evaluate
