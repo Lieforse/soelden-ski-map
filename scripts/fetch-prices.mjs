@@ -2,6 +2,7 @@
 // Run every day by .github/workflows/prices.yml. Stops with an error if anything on the page is not as expected.
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname} from 'node:path';
+import {inflateSync} from 'node:zlib';
 // The app's own copy and its check, from docs/<name>/resort.js and docs/times.js
 export const load = name => new Function([`${name}/resort`, 'times'].map(f => readFileSync(new URL(`../docs/${f}.js`, import.meta.url), 'utf8').replace(/if \(typeof module.*/, '')).join('\n') + ';return {PASSES, PASS_LIST, PASS_FROM, PASS_SEASON_NAMES, goodPasses}')();
 const ROWS = {'from 11.00 am': 'From 11:00', 'from 12.00 am': 'From 12:00', 'from 12.00 noon': 'From 12:00', 'from 01.00 pm': 'From 13:00', 'from 1.00 pm': 'From 13:00', 'from 2.00 pm': 'From 14:00', '1 day': '1 day', '1,5 days from 11.00 am': '1.5 days, from 11:00', '2 days': '2 days', '3 days': '3 days', '4 days': '4 days', '5 days': '5 days', '5 in 7 days': 'Any 5 of 7 days', '6 days': '6 days', '6 in 8 days': 'Any 6 of 8 days', '7 days': '7 days'};
@@ -22,7 +23,27 @@ function readStubai(html) {
   const born = {}; for (const [k, n] of [['youth', 'youths'], ['child', 'children']]) born[k] = text.match(new RegExp(`rate for ${n} born between (\\d{4}) - (\\d{4})`))?.slice(1).map(Number);
   return {seasons, prices, born};
 }
+// Pitztal: a PDF made with Excel, one for each winter. A line of the table is the text at one height, in the order from left to right
+const PITZTAL = {'from 2.00 pm': 'From 14:00', 'from 1.00 pm': 'From 13:00', 'from 11.00 am': 'From 11:00', 1: '1 day'};
+export function pdfLines(buf) {
+  const rows = {}; let page = 0;
+  for (let i = 0; (i = buf.indexOf('stream', i)) >= 0; i += 6) {
+    if (buf.toString('latin1', i - 3, i) === 'end') continue;
+    let s; try { s = inflateSync(buf.subarray(buf.indexOf('\n', i) + 1)).toString('latin1'); } catch { continue; }
+    if (!/\bBT\b/.test(s)) continue; page++;
+    for (const [, x, y, body] of s.matchAll(/1 0 0 1 ([\d.]+) ([\d.]+) Tm([\s\S]*?)\bET\b/g)) (rows[`${page} ${y}`] ||= []).push([+x, [...body.matchAll(/\(((?:\\.|[^\\)])*)\)/g)].map(m => m[1].replace(/\\(.)/g, '$1')).join('')]);
+  }
+  return Object.values(rows).map(r => r.sort((a, b) => a[0] - b[0]).map(c => c[1].trim()).filter(Boolean));
+}
+function readPitztal(buf) {
+  const lines = pdfLines(buf), text = lines.map(l => l.join(' ')).join(' | '), prices = {}, born = {}, day = d => d.split('.').reverse().join('-');
+  const head = lines.find(l => l[0] === 'Ski pass days'), when = text.match(/Pitztal Glacier \/\/ ([\d.]{10}) - ([\d.]{10})/); if (head?.join() !== 'Ski pass days,Adult,Youth,Children' || !when) throw new Error('Price table or season not found');
+  for (const l of lines) { const n = l[0]?.replace('*', ''), m = n?.match(/^(\d+) in (\d+)$/), k = m ? `Any ${m[1]} of ${m[2]} days` : PITZTAL[n]; if (k && l.length === 4) prices[k] ||= [l.slice(1).map(v => /^\d+,\d\d$/.test(v) ? +v.replace(',', '.') : NaN)]; }
+  for (const [k, n] of [['youth', 'YOUTH'], ['child', 'CHILD']]) born[k] = text.match(new RegExp(`${n} RATE: born between (\\d{4}) and (\\d{4})`))?.slice(1).map(Number);
+  return {seasons: [[day(when[1]), day(when[2]), 0]], prices, born};
+}
 export function readPrices(html, read, own) {
+  if (Buffer.isBuffer(html)) { const out = {read, ...readPitztal(html)}; for (const n in out.prices) if (!own.PASSES.prices[n]) delete out.prices[n]; if (!own.goodPasses(out)) throw new Error('The list changed, check it by hand: ' + JSON.stringify(out)); return out; }
   if (!own.PASS_LIST.includes('stubaier-gletscher')) return readOetztal(html, read, own);
   const out = {read, ...readStubai(html)}; if (!own.goodPasses(out)) throw new Error('The page changed, check it by hand: ' + JSON.stringify(out)); return out;
 }
@@ -47,7 +68,7 @@ function readOetztal(html, read, {PASS_FROM, PASS_SEASON_NAMES, goodPasses}) {
 }
 if (process.argv[2]) {
   let html; const [, , name, file, saved] = process.argv, own = load(name), {PASSES, PASS_LIST} = own;
-  if (saved) html = readFileSync(saved, 'utf8'); else { const r = await fetch(PASS_LIST, {headers: {'User-Agent': 'ski-map-data-refresh'}, signal: AbortSignal.timeout(60000)}); if (!r.ok) throw new Error(`${PASS_LIST}: ${r.status}`); html = await r.text(); }
+  if (saved) html = readFileSync(saved, saved.endsWith('.pdf') ? null : 'utf8'); else { const r = await fetch(PASS_LIST, {headers: {'User-Agent': 'ski-map-data-refresh'}, signal: AbortSignal.timeout(60000)}); if (!r.ok) throw new Error(`${PASS_LIST}: ${r.status}`); html = await r.text(); const pdf = html.match(/href="([^"]*price_winter[^"]*\.pdf)"/); if (name === 'pitztal') { if (!pdf) throw new Error('No price list on the page'); const f = await fetch(new URL(pdf[1], PASS_LIST), {headers: {'User-Agent': 'ski-map-data-refresh'}, signal: AbortSignal.timeout(60000)}); if (!f.ok) throw new Error(`${pdf[1]}: ${f.status}`); html = Buffer.from(await f.arrayBuffer()); } }
   const out = readPrices(html, new Date().toLocaleDateString('sv', {timeZone: 'Europe/Vienna'}), own);
   mkdirSync(dirname(file), {recursive: true}); writeFileSync(file, JSON.stringify(out) + '\n');
   const same = k => JSON.stringify(Object.entries(out[k]).sort()) === JSON.stringify(Object.entries(PASSES[k]).sort());

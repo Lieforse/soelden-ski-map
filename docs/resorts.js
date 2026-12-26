@@ -2,9 +2,10 @@
 // One separate map per resort: run numbers repeat between resorts, and no lift connects them. This file picks the resort and loads its data.
 // A new resort: a line here, a folder with data.js, resort.js and the relief (see scripts/resorts.mjs), and its files in sw.js. Texts in index.html are the same for all: {name} and the like are filled in by i18n.js.
 const RESORTS = {
-  soelden: {name: 'Sölden', words: 'solden hochsolden', box: {s: 46.905, w: 10.875, n: 46.997, e: 11.029}},
+  soelden: {name: 'Sölden', words: 'solden hochsolden', box: {s: 46.905, w: 10.905, n: 46.997, e: 11.029}},
   gurgl: {name: 'Gurgl', words: 'obergurgl hochgurgl', box: {s: 46.838, w: 10.985, n: 46.920, e: 11.105}},
-  stubai: {name: 'Stubai Glacier', words: 'stubaier gletscher stubaital neustift mutterberg eisgrat gamsgarten', box: {s: 46.945, w: 11.085, n: 47.020, e: 11.175}}
+  stubai: {name: 'Stubai Glacier', words: 'stubaier gletscher stubaital neustift mutterberg eisgrat gamsgarten', box: {s: 46.945, w: 11.085, n: 47.020, e: 11.175}},
+  pitztal: {name: 'Pitztal Glacier', words: 'pitztaler gletscher rifflsee mandarfen mittelberg st leonhard wildspitze', box: {s: 46.905, w: 10.830, n: 46.985, e: 10.905}}
 };
 const inResort = (k, lat, lon) => { const b = RESORTS[k].box; return lat > b.s && lat < b.n && lon > b.w && lon < b.e; };
 const keepPlace = k => { try { localStorage.setItem('soelden.place', JSON.stringify(k)); } catch { /* private mode */ } };

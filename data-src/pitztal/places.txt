@@ -1,0 +1,30 @@
+F|Hotel Restaurant Berghof Steinbock|2534,3122
+F|Kristall|2749,1585
+F|Wildspitze|2742,1588
+F|Cafe 3440|1863,883
+W||2249,3675
+F|WNDRLX|2517,3112
+F|Siglu|2263,3659
+W||2313,3168
+F|Pitztaler Burgerstadl Mandarfen|2201,3775
+F|Almbar Hexenkessel|2205,3941
+F|Restaurant-Cafe s'Pfandl|2199,3954
+F|Gasthaus Riffelseerestaurant|1440,3607
+F|Taschach Alpe|2089,3077
+F|Gletscherstube|3273,2609
+H|Riffelseehütte|1624,3312
+W||1093,3654
+P|Mittagskogel 3159|2340,1927
+P|Puitkogel 3345|3810,4323
+P|Hinterer Brunnenkogel 3438|1816,881
+P|Sonnenkogel 3170|3822,3939
+P|Grabkogel 3052|3224,1703
+P|Hoher Kogel 3042|357,4232
+P|Zuragkogel 2891|944,4055
+P|Brandkogel 2677|1319,4026
+P|Steinkogel 2635|1311,4325
+P|Rechter Fernerkogel 3298|3085,622
+P|Mitterkamm 3219|1855,1533
+P|Mitterkopf 3347|1454,1303
+P|Vorderer Brunnenkogel 3396|1593,1213
+P|Brunnenkarkopf 3246|1106,724

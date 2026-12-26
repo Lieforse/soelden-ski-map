@@ -115,6 +115,8 @@ function buildGraph(rows) {
     if (lone(a.n)) link(a, r, 60);
     if (lone(b.n)) link(b, r, 90);
   }
+  // Longer ways on foot that are known to exist: from the lower station of a lift to the start of a run at x,y
+  for (const [name, x, y] of RESORT.walks || []) { const p = lifts.find(l => l.name === name).pts[0], q = runs.map(r => r.pts[0]).find(q => q.gx === x && q.gy === y); walks.push([p.n, q.n, Math.hypot(p.x - q.x, p.y - q.y)]); }
   const done = new Set();
   for (const [a, b, d] of walks) for (const [u, v] of [[a, b], [b, a]]) {
     const k = u + '>' + v, climb = nodes[v].z - nodes[u].z;
@@ -183,7 +185,8 @@ function findRoute(g, from, to, opt) {
   const push = (n, d) => { heap.push([d, n]); let i = heap.length - 1; while (i) { const q = (i - 1) >> 1; if (heap[q][0] <= heap[i][0]) break; [heap[q], heap[i]] = [heap[i], heap[q]]; i = q; } };
   const pop = () => { const top = heap[0], e = heap.pop(); if (heap.length) { heap[0] = e; let i = 0; for (;;) { let m = i, l = 2 * i + 1; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (l + 1 < heap.length && heap[l + 1][0] < heap[m][0]) m = l + 1; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
   // Newcomers: count steep blue pitches as slower, so gentler variants win
-  const cost = e => e.sec * (opt.level === 0 && e.row && !e.row.lift && e.len > 15 && e.steep ? 1.8 : 1) + (opt.board && e.flat ? e.flat * 1.5 : 0);
+  // A gondola is ridden down only if that saves 10 minutes (our own limit), or to catch the last lifts on the way home
+  const cost = e => e.sec * (opt.level === 0 && e.row && !e.row.lift && e.len > 15 && e.steep ? 1.8 : 1) + (opt.board && e.flat ? e.flat * 1.5 : 0) + (e.down && e.row.type === 'gondola' && !opt.last ? 600 : 0);
   const missed = (e, d) => opt.last && e.row?.lift && opt.leave + d + boarding(e.row) > opt.last(e.row, e.down);
   const relax = (n, d, p) => { if (d < dist[n]) { dist[n] = d; prev[n] = p; push(n, d); } };
   const joinCost = h => h.d < 12 ? h.d / 2 : walkSeconds(h.d, 0);

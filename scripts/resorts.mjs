@@ -34,6 +34,19 @@ export const RESORTS = {
     until: {28620915: 4697316885},      // Daunferner I is drawn up to its old top at 3,201 m. The resort gives 3,116 m and 1,114 m of length: that is the point where run 7 starts, 3,121 m and 1,131 m
     // Two upper pieces of route 35 are called “14 Wilde Grub'n”, and a short slope by the practice lift has the number of run 12, which is far away
     label: t => { const n = t.name || t['piste:name']; return /Wilde Grub/.test(n) ? '35' : /Skiroute Fernau$/.test(n) ? '34' : n === 'Eisjoch' ? '5' : /^(Grubenschuss|Kitz|Big Family Slopestyle)$/.test(n) ? '' : null; }
+  },
+  pitztal: {
+    origin: [10.825, 46.895], box: [46.905, 10.830, 46.985, 10.905], lon: [10.830, 10.9049], relief: [1200036, 5939706],
+    heights: {w: 10.800, e: 10.930, s: 46.895, n: 46.988, W: 1976, H: 2068},
+    routes: [],
+    // The emergency run from the glacier to the valley: not on the resort's list, and tour guides warn of avalanches there. The freeride descents, which are not marked runs, and a piece that leads nowhere
+    skip: [23510278, 1235253819, 1235253820, 1552084808, 1419236941, 1419236942, 815460281, 49833032],
+    stays: [46.905, 10.830, 46.985, 10.905], villages: [46.905, 10.830, 46.985, 10.905], ice: '(46.90,10.83,46.935,10.91)', iceNames: 'Mittelbergferner|Brunnenkogelferner|Karlesferner|Hangender Ferner|Taschachferner',
+    // Lifts by way number, named as on the resort's list
+    lifts: {23511343: 'Brunnenkogel', 23511348: 'Gletscherseebahn', 29006419: 'Sunna Alm Bahn', 95648828: 'Förderband', 133135170: 'Dorflift Mandarfen'},
+    minutes: {}, down: ['Rifflseebahn', 'Wildspitzbahn'],      // rides up and down are sold for both
+    // The link from the Hirschtal has the number of a hiking path. The first piece below the Wildspitzbahn belongs to 28 (red) and 26 (black)
+    label: t => t['piste:type'] && t.highway === 'path' && t.sac_scale ? '' : t.ref === '26' && t['piste:difficulty'] === 'intermediate' ? '28' : t.name === 'Notwegabfahrt' ? '' : t.ref || t['piste:ref'] || null
   }
 };
 // border: a national border runs through the relief

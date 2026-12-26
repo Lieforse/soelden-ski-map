@@ -1,6 +1,6 @@
 # Sölden ski map: project notes
 
-Holds several ski areas since 26 Dec 2026: Sölden, Gurgl (Obergurgl-Hochgurgl) and the Stubai Glacier. The owner also chose Pitztal Glacier with Rifflsee, Hochoetz-Kühtai and Nauders, one at a time. See “More than one ski area”.
+Holds several ski areas since 26 Dec 2026: Sölden, Gurgl (Obergurgl-Hochgurgl), the Stubai Glacier and the Pitztal Glacier with Rifflsee. The owner also chose Hochoetz-Kühtai and Nauders, one at a time. See “More than one ski area”.
 
 Offline PWA ski map of Sölden, Hochsölden and both glaciers, for the owner's own use on the mountain. Built in a claude.ai chat on 25 Dec 2026 and moved here with everything it produced.
 
@@ -57,6 +57,14 @@ Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working a
 - Lift times: the resort gives one time for the whole area. It names two sales points at the valley stations without hours. Its `robots.txt` asks for 10 seconds between pages.
 - Prices are read every day into the branch `prices-stubai`; two seasons, read by `readStubai`.
 - Avalanche region AT-07-22, checked for every point. Weather stations Eissee and Stubaier Wildspitze.
+
+### Pitztal Glacier and Rifflsee
+- Status feed `pitztaler_gletscher`. On 26 Dec 2026 every numbered run on the resort's list but 8 was on the map. Run 23 is blue on the resort's status page and in OpenStreetMap, red in its feed: blue here.
+- Left out on purpose (`skip` in `scripts/resorts.mjs`): the emergency run from the glacier to the valley, which is not on the resort's list and is known for avalanches, and freeride descents. The planner must not send anyone there.
+- The two parts are joined by run 1 to the Gletscherexpress and by a ski track back to Mandarfen (the resort's FAQ says so). The track starts 183 m on foot from the station: `walks` in `resort.js`.
+- Lift times are per lift, from the resort's status page. The desk at the Rifflseebahn has other hours in the week.
+- Prices: one PDF for the whole winter, linked on the price page. The owner wants them read once per season. The same daily job looks at the link, reads the PDF (`pdfLines`, no extra tools) and so takes the next winter's list by itself.
+- Avalanche region AT-07-20, checked for every point.
 
 ### Gurgl
 - The relief east of the border is made by `python3 scripts/fill-relief.py gurgl`, after `fetch-relief.mjs`: Land Tirol has nothing there. Heights are from South Tyrol's 2.5 m terrain model (Autonomous Province of Bolzano, CC0, read in its catalogue on 26 Dec 2026). The shading is learnt from the strip that both have (correlation 0.977). Read the position from the file itself: the server moves and turns the picture slightly.
@@ -134,6 +142,7 @@ Look at the screenshots in `build/shots/` too. A passing run once missed a butto
 ## Snowboard filter
 - Tag `board` in `guide.js`: groomed blue, red or black, 600 m or longer, no flat over 100 m (under 8%), under 15% of its length below 10%. The 8% comes from a ski area slope guide (Summit Daily: 0 to 8% is too flat for skiing); the 100 m is our own choice. Map points are about 50 m apart, so flats are good to about 50 m.
 
+- The planner rides a gondola down only if that saves 10 minutes (our own limit), or for the last lifts home.
 - The route switch uses `flatZones` in `router.js`: each metre of a long flat counts as 1.5 s more. Over 1,800 test routes the longest flat got shorter on 630 and never longer.
 
 ## Ski passes

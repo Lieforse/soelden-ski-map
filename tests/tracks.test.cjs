@@ -12,7 +12,11 @@ const AREAS = {
     down: ['Zauberteppich Eisgrat'],                                       // a belt from the end of run 4 to the Eisgrat station, 24 m lower
     noWayTo: [], village: ['28b'],                                         // its last piece ends in the car park, 157 m on foot from the Eisgratbahn
     climbs: ['Skiweg Daunfernerr'],                                        // 27 m on the way, says the terrain: named under Known gaps
-    noTime: [], noStatus: ['Eisnaser', 'Gaches Eckr', 'Gamsgartenschusss', 'Skiweg Daunfernerr', 'Wildspitz'], notOnMap: []}     // Wildspitz was being prepared when the feed was saved
+    noTime: [], noStatus: ['Eisnaser', 'Gaches Eckr', 'Gamsgartenschusss', 'Skiweg Daunfernerr', 'Wildspitz'], notOnMap: []},     // Wildspitz was being prepared when the feed was saved
+  pitztal: {feed: 'feed-pitztal.json', low: 1650, high: 3450, down: [],
+    noWayTo: ['Dorflift Mandarfen'], village: [],                          // the practice lift in the village, 240 m on foot from the Rifflseebahn
+    farWalk: ['Schiweg Gletscherbahn-Rifflseebahnb', 'linkb'],             // the ski track to Mandarfen starts 183 m on foot from the Gletscherexpress
+    noTime: ['Förderband'], noStatus: ['37r', 'Snowparkr', 'Schiweg Gletscherbahn-Rifflseebahnb'], notOnMap: ['8']}
 };
 for (const [area, known] of Object.entries(AREAS)) {
   const src = ['i18n', area + '/data', area + '/resort', 'router', 'guide', 'status', 'times'].map(f => fs.readFileSync(d + f + '.js', 'utf8').replace("'use strict';", '').replace(/if \(typeof module.*\n?/, '')).join('\n');
@@ -40,7 +44,7 @@ for (const [area, known] of Object.entries(AREAS)) {
     let lowest = Infinity, climb = 0; for (const p of r.pts) { lowest = Math.min(lowest, p.z); climb = Math.max(climb, p.z - lowest); }
     if (!r.twoWay) { assert(tops(r) >= (r.len < 50 ? -8 : -5), say(r) + `drawn uphill, ${-tops(r)} m`); assert(climb <= 17 || seen('climbs', name(r)), say(r) + `climbs ${climb} m on the way`); }
     assert('brksu'.includes(r.kind), say(r) + 'no colour'); assert(R.steepest(r.pts) < 100, say(r) + 'a cliff: ' + R.steepest(r.pts));
-    assert(Math.min(...lifts.map(l => walk(way(l.pts.at(-1), r.pts[0])))) < 80, say(r) + 'no lift leads to it');
+    assert(Math.min(...lifts.map(l => walk(way(l.pts.at(-1), r.pts[0])))) < 80 || seen('farWalk', name(r)), say(r) + 'no lift leads to it');
     if (!seen('village', name(r))) assert(Math.min(...lifts.map(l => walk(way(r.pts.at(-1), l.pts[0])))) < 80, say(r) + 'leads to no lift');
     // The planner can ski it, at its own difficulty
     const p = way(r.pts[0], r.pts.at(-1), {level: r.level}); assert(p, say(r) + 'cannot be skied from its top to its end'); assert(p.level <= r.level, say(r) + 'the way down it is harder than the run');

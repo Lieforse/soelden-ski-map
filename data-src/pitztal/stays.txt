@@ -1,0 +1,17 @@
+Haus Bergheim|2218,4010|guest_house||
+Haus Puit|2367,3695|apartment|Mandarfen 71|
+Hotel Andreas Hofer|2321,3690|hotel||
+Hotel Rifflsee|2367,3719|hotel|Mandarfen 52|
+Hotel Tieflehner Hof|2201,4011|hotel||
+Hotel Vier Jahreszeiten|2251,3662|hotel|Mandarfen 73|
+Hotel Wanderlux Pure Resort|2506,3105|chalet|Mittelberg 83|
+Hotel Wildspitze|2362,3664|hotel|Mandarfen 46|
+Hotel Zirbenhof|2271,3707|hotel||
+Landhaus Edelweiss|2221,3952|guest_house||
+Mandarfener Hof|2395,3675|hotel|Mandarfen 81|
+Pension Appartement Alpin|2245,3958|apartment||
+Pension Mittagskogel|2346,3711|guest_house|Mandarfen 51|
+Pension Pechtl|2352,3688|guest_house||
+Piz-Hotel|2256,3648|hotel|Mandarfen 78|
+Sportiv-Hotel Mittagskogel|2294,3693|hotel|Mandarfen 86|
+Wohlfühlhotel Gundolf|2183,4015|hotel||

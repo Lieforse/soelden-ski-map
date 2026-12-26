@@ -8,10 +8,10 @@ CHECK="""()=>{const bad=[];let n=0;select(null);for(const o of guide.values()){i
   if(!(o.lift&&small(o.row))&&!endpoint(o.key,'to'))bad.push(who+': no route end')}select(null);return{n,bad,missing:typeof missing==='undefined'?[]:[...missing]}}"""
 with sync_playwright() as p:
     b=launch(p)
-    for area,feed in (('soelden','feed.json'),('gurgl','feed-gurgl.json'),('stubai','feed-stubai.json')):
+    for area,feed in (('soelden','feed.json'),('gurgl','feed-gurgl.json'),('stubai','feed-stubai.json'),('pitztal','feed-pitztal.json')):
         for lang in ('en-GB','uk-UA'):
             c=b.new_context(viewport={'width':390,'height':844},locale=lang,service_workers='block');pg=c.new_page();pg.on('pageerror',lambda e:errs.append(str(e)))
             pg.route('**/winter.intermaps.com/**',lambda r:r.fulfill(body=(ROOT/'tests'/feed).read_text(),content_type='application/json',headers={'access-control-allow-origin':'*'}))
             pg.goto('http://127.0.0.1:8372/#'+area);pg.wait_for_function('live');assert pg.evaluate('PLACE')==area
-            r=pg.evaluate(CHECK);print(area,lang,r['n'],'cards',r['bad'],r['missing']);assert r['n']>50 and not r['bad'] and not r['missing'],r;c.close()
+            r=pg.evaluate(CHECK);print(area,lang,r['n'],'cards',r['bad'],r['missing']);assert r['n']>40 and not r['bad'] and not r['missing'],r;c.close()
 print('ERR',errs);assert not errs

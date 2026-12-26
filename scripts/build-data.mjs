@@ -13,7 +13,7 @@ const STAYS_DATA = \`${esc(f('stays.txt'))}\`;
 const AREAS_DATA = \`${esc(f('areas.txt'))}\`;
 // colour|number|mapped metres|top|bottom|metres dropped in the steepest 100 m|metres of run at 0-10,10-20,20-30,30-45,45+ % gradient
 const RUN_STATS = \`${f('stats.txt')}\`;
-// Colours on the resort's own status page: ${{soelden: 'soelden.com, 25', gurgl: 'gurgl.com, 26', stubai: 'stubaier-gletscher.com, 26'}[id]} Dec 2026
+// Colours on the resort's own status page: ${{soelden: 'soelden.com, 25', gurgl: 'gurgl.com, 26', stubai: 'stubaier-gletscher.com, 26', pitztal: 'pitztaler-gletscher.at, 26'}[id]} Dec 2026
 const OFFICIAL = {${o}};
 `);
 console.log(`docs/${id}/data.js written. Now run node scripts/stamp-sw.mjs and the tests.`);

@@ -1,13 +1,13 @@
 // Offline copy of the app. Run node scripts/stamp-sw.mjs after changing anything in docs/
-const VERSION = 'app-4d88a83f386a666f', KEEP = [VERSION];
+const VERSION = 'app-0691fb25c0a430bd', KEEP = [VERSION];
 // Written by scripts/stamp-sw.mjs. A new file needs a line here first, with any value.
 const FILES = {
   "index.html": "ee3579c70f3c132a",
-  "style.css": "ac665f32c0ea88d1",
+  "style.css": "28a4b392d2f722a6",
   "app.js": "eb6ff1339c8244f1",
   "i18n.js": "6ff010a2e760b60b",
-  "resorts.js": "2b7fbd3c3195fd94",
-  "router.js": "1f9dfd48847e3868",
+  "resorts.js": "47f7c7fd64c736b1",
+  "router.js": "2caa2a2e6a5310b2",
   "guide.js": "dc63a8c881780eff",
   "status.js": "5aafbe32d3b87991",
   "weather.js": "705c3ff178410e62",
@@ -31,6 +31,12 @@ const FILES = {
   "stubai/terrain-1.jpg": "dbc8f1da7c68b9ea",
   "stubai/terrain-2.jpg": "45b2fee752953029",
   "stubai/terrain-3.jpg": "fe7dc55a1c848fe9",
+  "pitztal/data.js": "0482eb1eb76da88a",
+  "pitztal/resort.js": "a0d969d9d40cf177",
+  "pitztal/terrain-0.jpg": "db97b517a56fd2c6",
+  "pitztal/terrain-1.jpg": "960b9e057732725d",
+  "pitztal/terrain-2.jpg": "f6c92735cd3e9166",
+  "pitztal/terrain-3.jpg": "fed0566b29a33667",
   "manifest.webmanifest": "098a2697255692f6",
   "icon-180.png": "6c63d96b83137841",
   "icon-192.png": "c53b538a40b16c09",
