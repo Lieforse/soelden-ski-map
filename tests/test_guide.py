@@ -27,12 +27,13 @@ with sync_playwright() as p:
     pg.click('#welcomeGo');n=pg.evaluate('walk.stops.length');assert n==6
     for i in range(n):
       b,q=stop(pg,name,w,h);assert pg.evaluate('walk.n')==i
+      if i==1: assert pg.evaluate("$('bubble').dataset.at")==('beside' if w>900 else 'above') and h-q[1]>h*.5 and not pg.evaluate("$('card').classList.contains('low')"),(name,q)   # the card is unfolded
       if i%2: pg.click('#coachNext')
       else:
         pg.mouse.click((b[0]+b[2])/2,b[3]-4);assert pg.evaluate('walk.n')==i               # the bubble's own edge does nothing
         pg.mouse.click((q[0]+q[2])/2,(q[1]+q[3])/2)                                         # the lit part goes on, and does not do its own action
       if i==0: assert pg.evaluate("$('card').hidden===false")
-    pg.wait_for_timeout(1100);assert pg.is_hidden('#coach') and pg.is_visible('#credit') and not pg.evaluate("document.body.className||selected||plan.from||[...document.body.children].some(e=>e.inert)");assert all(abs(a-b)<1e-6 for a,b in zip(v,pg.evaluate('[view.x,view.y,view.z,view.r]')))
+    pg.wait_for_timeout(1100);assert pg.is_hidden('#coach') and pg.is_visible('#credit') and not pg.evaluate("$('card').style.maxHeight") and not pg.evaluate("document.body.className||selected||plan.from||[...document.body.children].some(e=>e.inert)");assert all(abs(a-b)<1e-6 for a,b in zip(v,pg.evaluate('[view.x,view.y,view.z,view.r]')))
     assert not opened(pg,'install');m=pg.evaluate('[...missing]');assert not m,m
     pg.click('#openInfo');pg.wait_for_timeout(450);pg.screenshot(path=str(SHOTS/f'guide_{name}_info.png'));assert not wide(pg,'#info .pair')
     for d in ('Features','Install'):

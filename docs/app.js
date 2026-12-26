@@ -1024,7 +1024,11 @@ function walkStops() {
   const stops = [
     {title: 'Tap a run or a lift', text: `<p>${T('Bold lines are open, thin grey dashes are closed. Purple squares are lifts. Zoom in for huts, toilets and ski passes (€).')}</p>`, round: true,
       enter() { select(null); flyTo({x, y: y + H * .12 / 2 ** (Math.min(15.5, 16 + Math.log2(380 / run.len)) - 16), z: Math.min(15.5, 16 + Math.log2(380 / run.len)), r: 0}); }, spot() { const [a, b] = toScreen(...labelled.get(run) || [x, y]); return new DOMRect(a - 26, b - 26, 52, 52); }},
-    {title: 'Everything about a run', text: `<p>${T('Plan a route there, or mark it closed yourself. Further down: steepness, who it suits and the lifts to its top.')}</p>`, enter() { select(run.key); cardSheet.show(WIDE.matches ? -1 : 0); }, at: '#card', spot: boxOf('#card')},
+    {title: 'Everything about a run', text: `<p>${T('Plan a route there, or mark it closed yourself. You also see the lifts to its top, how steep it is and who it suits.')}</p>`, enter() {
+      const c = $('card'); select(run.key);
+      if (!WIDE.matches) c.style.maxHeight = c.offsetTop + c.offsetHeight - document.querySelector('.top').getBoundingClientRect().top - $('bubble').offsetHeight - 14 + 'px';   // open, with room for the bubble above
+      cardSheet.show();
+    }, at: '#card', spot: boxOf('#card')},
     {title: 'Find anything', text: tips([['#openSearch', 'Search', 'Runs, lifts, huts and hotels'], ['#openFilter', 'Filters', 'Runs for beginners, carving or snowboard, and what to hide'], ['#openInfo', 'About this map', 'All signs, emergency numbers, sharing and language']]), enter() { select(null); }, at: '.top', spot: boxOf('.top')},
     {title: 'Your day', text: tips([['#iconTick', 'What is open today', 'Weather and avalanche level too. Tap it for more'], ['#openRoute', 'Route', 'The way to any run, lift, hut or hotel']]), at: '#dock', spot: boxOf('#dock')},
     {title: 'Plan your route', text: `<p>${T('Closed lifts and runs are avoided. Your way home and the must-see tour are here too.')}</p>`, enter() { walk.routed = true; openRoute(); }, at: '#route', spot: boxOf('#route')},
@@ -1039,9 +1043,10 @@ function startWalk() {
 }
 function walkOn() {
   const s = walk.stops[++walk.n]; if (!s) return endWalk(true);
-  walk.still = 0; walk.box = ''; $('bubble').classList.remove('on'); s.enter?.();
+  walk.still = 0; walk.box = ''; $('bubble').classList.remove('on');
   $('coachTitle').textContent = T(s.title); $('coachText').innerHTML = s.text; $('spot').classList.toggle('round', !!s.round); $('spot').style.borderRadius = s.round ? '50%' : s.radius || getComputedStyle(document.querySelector(s.at)).borderRadius;
   $('coachCount').ariaLabel = T`${walk.n + 1} of ${walk.stops.length}`; $('coachCount').innerHTML = walk.stops.map((_, i) => `<i${i === walk.n ? ' class="on"' : ''}></i>`).join(''); $('coachSkip').style.visibility = walk.n === walk.stops.length - 1 ? 'hidden' : ''; $('coachNext').textContent = T(walk.n === walk.stops.length - 1 ? 'Done#walk' : 'Next');
+  s.enter?.();
 }
 // Follows the lit part while it moves. The bubble comes when it stands still: beside, above or below it.
 function light() {
@@ -1052,14 +1057,14 @@ function light() {
   const at = r.height > H * .5 && r.right + w + 24 < W ? 'beside' : r.top - gap - h >= min ? 'above' : r.bottom + gap + h <= H - 12 ? 'below' : 'over';   // over: no room, so it covers the top of a tall panel
   const x = at === 'beside' ? r.right + gap : Math.max(12, Math.min(W - w - 12, r.left + r.width / 2 - w / 2)), y = at === 'beside' ? r.top : at === 'above' ? r.top - gap - h : at === 'below' ? r.bottom + gap : min;
   b.dataset.at = at; b.style.setProperty('--tip', Math.max(28, Math.min(w - 28, r.left + r.width / 2 - x)) + 'px'); b.style.left = x + 'px'; b.style.top = y + 'px';
-  Object.assign($('spot').style, {left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + 2 * pad + 'px', height: r.height + 2 * pad + 'px'});
+  Object.assign($('spot').style, {left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + 2 * pad + 'px', height: r.height + 2 * pad + (!WIDE.matches && document.querySelector(s.at)?.matches('.sheet') ? 300 : 0) + 'px'});   // a panel goes on behind Safari's bar
   if (walk.still === 8) { b.classList.add('on'); b.focus({preventScroll: true}); }
 }
 function endWalk(done) {
   const w = walk; walk = null; $('coach').hidden = true; $('bubble').classList.remove('on');
   for (const e of document.body.children) e.inert = false;
   if (w.routed && document.body.classList.contains('routing')) closeRoute();
-  select(null); Object.assign(plan, w.routed ? {from: w.from, to: w.to} : {}); flyTo(w.view); store.set('guided', true);
+  select(null); setTimeout(() => { $('card').style.maxHeight = ''; }, 450); Object.assign(plan, w.routed ? {from: w.from, to: w.to} : {}); flyTo(w.view); store.set('guided', true);
   if (done && (IOS || ANDROID) && !installed && !HOSTED) openMenu('install'); else credit();
 }
 function openMenu(id) { $('info').close(); $(id).showModal(); $(id).focus(); }
