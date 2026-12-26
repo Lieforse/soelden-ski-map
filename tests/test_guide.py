@@ -18,7 +18,7 @@ with sync_playwright() as p:
       pg.click('#guideNext')
     pg.wait_for_timeout(500);assert not opened(pg);return n
   for w,h in ((360,740),(390,844),(1280,800)):
-    c,pg=ctx(w,h);pg.goto(U);pg.wait_for_timeout(700);assert opened(pg) and pg.is_hidden('#credit');assert walk(pg,f'en_{w}')==5
+    c,pg=ctx(w,h);pg.goto(U);pg.wait_for_timeout(700);assert opened(pg) and pg.is_hidden('#credit');assert walk(pg,f'en_{w}')==7
     assert pg.is_visible('#credit');pg.reload();pg.wait_for_timeout(500);assert not opened(pg);c.close()
   # the phone's language, a change of language on the first step, going back, skipping, opening again
   c,pg=ctx(360,740,'uk-UA');pg.goto(U);pg.wait_for_timeout(600);assert pg.evaluate('LANG')=='uk';walk(pg,'uk_360');m=pg.evaluate('[...missing]');assert not m,m;c.close()
@@ -28,7 +28,7 @@ with sync_playwright() as p:
   # each phone sees its own steps; the installed app does not see them; a shared position comes first
   c,pg=ctx(user_agent=IP);pg.goto(U);pg.wait_for_timeout(600);pg.click('#guideNext');assert pg.is_visible('#install div.ios') and pg.is_visible('#install li.ios') and pg.is_hidden('#install .android');pg.screenshot(path=str(SHOTS/'guide_iphone.png'));c.close()
   c,pg=ctx(360,640);pg.goto(U);pg.wait_for_timeout(600);cdp=c.new_cdp_session(pg);T=lambda t,pts:cdp.send('Input.dispatchTouchEvent',dict(type=t,touchPoints=[dict(x=x,y=y) for x,y in pts]))
-  for i in range(5):
+  for i in range(7):
     for _ in range(4):
       T('touchStart',[(150,480)])
       for k in range(1,9): T('touchMove',[(150,480-40*k)]);pg.wait_for_timeout(10)
@@ -37,6 +37,6 @@ with sync_playwright() as p:
   c.close()
   c,pg=ctx(user_agent='Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36');pg.goto(U);pg.wait_for_timeout(600);pg.click('#guideNext');assert pg.is_hidden('#install div.ios') and pg.is_visible('#install .android')
   pg.evaluate("window.asked=0;{const e=new Event('beforeinstallprompt');e.prompt=async()=>{asked++};dispatchEvent(e)}");pg.click('#installNow');assert pg.evaluate('asked')==1 and pg.is_hidden('#installNow');c.close()
-  c,pg=ctx(user_agent=IP);pg.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})");pg.goto(U);pg.wait_for_timeout(600);assert opened(pg) and pg.evaluate('guideSteps.length')==4;c.close()
+  c,pg=ctx(user_agent=IP);pg.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})");pg.goto(U);pg.wait_for_timeout(600);assert opened(pg) and pg.evaluate('guideSteps.length')==6;c.close()
   c,pg=ctx();pg.goto(U+'#at=46.97000,10.99000,1798286400');pg.wait_for_timeout(900);assert not opened(pg) and 'Shared position' in pg.inner_text('#toast');pg.reload();pg.wait_for_timeout(600);assert opened(pg);c.close()
 assert not errs,errs;print('ok')
