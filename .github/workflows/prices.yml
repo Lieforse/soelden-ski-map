@@ -1,5 +1,5 @@
-# Once a day: read the ski pass prices on soelden.com and keep them as prices.json on the branch "prices",
-# where phones may read them. That branch always holds one commit. If the page cannot be read, nothing changes.
+# Once a day: read the ski pass prices of each resort and keep them as prices.json on its own branch,
+# where phones may read them. Such a branch always holds one commit. If the page cannot be read, nothing changes.
 name: Ski pass prices
 on:
   schedule: [{cron: '40 4 * * *'}]
@@ -8,12 +8,13 @@ permissions: {contents: write}
 jobs:
   prices:
     runs-on: ubuntu-latest
+    strategy: {fail-fast: false, matrix: {include: [{resort: soelden, branch: prices}, {resort: gurgl, branch: prices-gurgl}]}}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: node scripts/fetch-prices.mjs out/prices.json
+      - run: node scripts/fetch-prices.mjs ${{ matrix.resort }} out/prices.json
       - run: |
           cd out && git init -q && git add prices.json
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Ski pass prices'
-          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:prices
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:${{ matrix.branch }}
         env: {TOKEN: '${{ github.token }}'}

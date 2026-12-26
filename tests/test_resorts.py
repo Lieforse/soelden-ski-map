@@ -16,10 +16,17 @@ with sync_playwright() as p:
     assert place(pg)==['gurgl','Gurgl ski map','Search Gurgl'],place(pg);pg.screenshot(path=str(SHOTS/'gurgl.png'))
     assert pg.evaluate("[store.get('home'),store.get('marks'),store.get('level')]")==[None,None,2]      # home and marks belong to a resort, the level to the user
     assert '18 of 26' in pg.inner_text('#live'),pg.inner_text('#live')
-    assert 'gurgl.com' in pg.evaluate("RESORT.site") and pg.evaluate("[STOPS.length,PASS_PLACES.length,$('fHide').querySelectorAll('[data-h=see],[data-h=pass]').length]")==[0,0,0]
+    assert 'gurgl.com' in pg.evaluate("RESORT.site") and pg.evaluate("[STOPS.length,PASS_PLACES.length,$('fHide').querySelectorAll('[data-h=see],[data-h=pass]').length]")==[0,5,1]
     # No text about Sölden, except where both areas are named
-    words=pg.evaluate("(()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),o=[];for(let n;n=w.nextNode();)if(/S.lden|007|BIG3|must-see|ski pass|Giggijoch|glacier|E64/i.test(n.data)&&!n.parentElement.closest('script,.resorts,[hidden]'))o.push(n.data.trim());return o})()")
+    words=pg.evaluate("(()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),o=[];for(let n;n=w.nextNode();)if(/S.lden|007|BIG3|must-see|Giggijoch|glacier|E64/i.test(n.data)&&!n.parentElement.closest('script,.resorts,[hidden]'))o.push(n.data.trim());return o})()")
     print(words);assert all('Sölden and Gurgl' in w or 'There is no must-see tour' in w or 'glacier melt' in w for w in words),words
+    # Ski passes: the lowest prices are named as such
+    pg.clock.set_fixed_time('2026-12-26T10:00:00+01:00');pg.click('#openSearch');pg.fill('#q','skipass');pg.wait_for_timeout(200);assert pg.inner_text('#results').count('Ski passes,')==5;pg.click('#results button:has-text("Festkoglbahn")');pg.wait_for_timeout(900);t=pg.inner_text('#cardBody')
+    rows=[' '.join(r.split()) for r in pg.locator('#card tr').all_inner_texts()];print(rows)
+    assert '08:30 to 16:00' in t and 'bought online' in t and 'Peak season, until 6 January' in t and 'lowest prices' in t and 'gurgl.com' in t,t
+    assert rows[1]=='Obergurgl-Hochgurgl only, lowest prices' and rows.index('Every ski area in the Ötztal')==rows.index('2 days 147.00 117.50 82.00')+1 and '1 day 75.50 60.50 42.50' in rows and '3 days 251.50 201.00 138.50' in rows,rows
+    pg.evaluate('cardSheet.show(-1)');pg.wait_for_timeout(500);pg.screenshot(path=str(SHOTS/'gurgl-pass.png'));pg.evaluate("select(null)")
+    assert pg.evaluate("pois.filter(p=>p.pass).every(p=>!!findRoute(graph,endpoint(p.key,'from'),endpoint([...guide.values()].find(g=>g.name==='Top Wurmkoglbahn II').key,'to'),{level:2}))")
     # A run, a lift, a route
     pg.click('#openSearch');pg.fill('#q','37');pg.click('#results button >> nth=0');pg.wait_for_timeout(1200);assert 'Run 37' in pg.inner_text('#card');pg.screenshot(path=str(SHOTS/'gurgl-run.png'));pg.evaluate("select(null)")
     pg.evaluate("plan.from=endpoint([...guide.values()].find(g=>g.name==='Festkoglbahn').key,'from');plan.to=endpoint([...guide.values()].find(g=>g.name==='Top Wurmkoglbahn II').key,'to');openRoute()");pg.wait_for_timeout(1500);t=pg.inner_text('#route');print(t[:300].replace('\n',' / '));assert 'Topexpress' in t and not pg.is_visible('#openTour');pg.screenshot(path=str(SHOTS/'gurgl-route.png'));pg.evaluate("closeRoute()");pg.wait_for_timeout(400)
@@ -41,6 +48,7 @@ with sync_playwright() as p:
     # Ukrainian: every text translated, and the start guide runs through
     s=serve('docs',8371);c,pg=page(b,locale='uk-UA');pg.goto(U+'#gurgl');pg.wait_for_timeout(1500);assert place(pg)[1]=='Лижна карта Gurgl',place(pg)
     for q in ('#openSearch','#openInfo','#openFilter','#live'): pg.click(q);pg.wait_for_timeout(300);assert q!='#openSearch' or 'Карвінг' in pg.inner_text('#results') and 'Carving' not in pg.inner_text('#results');pg.screenshot(path=str(SHOTS/f'gurgl-uk{q[1:]}.png'));pg.evaluate("document.querySelector('dialog[open]').close()")
+    pg.clock.set_fixed_time('2026-12-26T10:00:00+01:00');pg.evaluate("select('pass0')");pg.wait_for_timeout(600);pg.evaluate('cardSheet.show(-1)');pg.wait_for_timeout(500);pg.screenshot(path=str(SHOTS/'gurgl-uk-pass.png'));pg.evaluate("select(null)");pg.wait_for_timeout(400)
     pg.evaluate("openSearch('from')");pg.wait_for_timeout(200);pg.screenshot(path=str(SHOTS/'gurgl-uk-from.png'));pg.evaluate("$('search').close();startWalk()");n=0
     while pg.is_visible('#coach') and n<8: pg.wait_for_timeout(1300);n==0 and pg.screenshot(path=str(SHOTS/'gurgl-uk-guide.png'));pg.click('#coachNext');n+=1;pg.wait_for_timeout(200)
     assert n==6,n;m=pg.evaluate("[...missing]");assert not m,m

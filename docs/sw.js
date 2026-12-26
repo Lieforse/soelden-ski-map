@@ -1,26 +1,26 @@
 // Offline copy of the app. Run node scripts/stamp-sw.mjs after changing anything in docs/
-const VERSION = 'app-295e3186ccf59043', KEEP = [VERSION];
+const VERSION = 'app-a5c26d994875b90d', KEEP = [VERSION];
 // Written by scripts/stamp-sw.mjs. A new file needs a line here first, with any value.
 const FILES = {
-  "index.html": "62d0b90430cdd020",
+  "index.html": "2ac6da9fd4a2cfe8",
   "style.css": "1913b5f750fe00e3",
-  "app.js": "0fe0e348ba3cc9b2",
-  "i18n.js": "61581d52ec030d7c",
+  "app.js": "99cba29a2a381569",
+  "i18n.js": "9e13bbcb1f163c22",
   "resorts.js": "c4d8eb58eda3b060",
   "router.js": "ab54697461741fe0",
   "guide.js": "dc63a8c881780eff",
   "status.js": "5aafbe32d3b87991",
   "weather.js": "705c3ff178410e62",
-  "times.js": "5d033f39db65c30c",
+  "times.js": "269e2dcecbe2bb44",
   "tour.js": "4e46a7da986424fa",
   "soelden/data.js": "e7aa6fd566ebc0af",
-  "soelden/resort.js": "530d5f6b12c5a602",
+  "soelden/resort.js": "e1aad244cf92d78e",
   "soelden/terrain-0.jpg": "d8bb6f77ecafddf0",
   "soelden/terrain-1.jpg": "d3834f04328a9808",
   "soelden/terrain-2.jpg": "288ef4c81676dd8c",
   "soelden/terrain-3.jpg": "e6e6a8155000979e",
   "gurgl/data.js": "5940c5d0c8e840df",
-  "gurgl/resort.js": "b0d0a5d1fd71ebd4",
+  "gurgl/resort.js": "b157e8d1631cd60f",
   "gurgl/terrain-0.jpg": "9724a524229f2d7c",
   "gurgl/terrain-1.jpg": "58db1b2410bea3f7",
   "gurgl/terrain-2.jpg": "9bef410e8d0680d1",

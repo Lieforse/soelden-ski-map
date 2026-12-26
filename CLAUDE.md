@@ -51,7 +51,8 @@ Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working a
 - There are two runs 35 (black and blue), so the status is matched by number and colour. Run 12 has a valley part with its own status, so it is its own run, “12 Talabfahrt”.
 - Lift times and ride minutes are from the status page on gurgl.com, read by hand on 26 Dec 2026: 9:00 to 16:00 for every lift.
 - Avalanche region AT-07-21, checked for every point. Weather stations Festkogl and Roßkar.
-- Not collected yet: ski pass sales and prices, notes on runs, a must-see tour. The app says so under Known gaps.
+- Ski passes, from gurgl.com on 26 Dec 2026. Passes up to 2 days have only a “from” price there (it rises with demand), so the table calls them the lowest prices (`PASS_FROM`) and the price reader fails if that changes. From 3 days the prices are the same as in Sölden. The page does not say which stations of Große Karbahn and Kirchenkarbahn have the desk: the markers stand at the lower ones. The machines are described only for collecting tickets bought online.
+- Not collected yet: notes on runs, a must-see tour. The tour gap is named under Known gaps.
 
 ## Main screen
 - The owner found it cluttered and chose this layout: one search bar on top (search, filters, about) and one bar at the bottom (status and weather, Route). Only the position button floats. The tour is opened from the Route panel, filters only from their button. Do not add more on top of the map.
@@ -117,8 +118,8 @@ Look at the screenshots in `build/shots/` too. A passing run once missed a butto
 - The route switch uses `flatZones` in `router.js`: each metre of a long flat counts as 1.5 s more. Over 1,800 test routes the longest flat got shorter on 630 and never longer.
 
 ## Ski passes
-- Prices are kept current, as the owner asked: soelden.com sends no cross-site permission, so `.github/workflows/prices.yml` reads its winter price page every day (`scripts/fetch-prices.mjs`) and force-pushes `prices.json` to the branch `prices`. The phone reads that at most once an hour and keeps it for offline. `goodPasses` in `times.js` checks it on both sides; if the page changes its layout the job fails and the last good prices stay. The site's `robots.txt` had no rule against this on 26 Dec 2026.
-- `PASSES` in `times.js` is the app's own copy, used until a newer one arrives. Outside the dates on the page the app shows no price.
+- Prices are kept current, as the owner asked: soelden.com sends no cross-site permission, so `.github/workflows/prices.yml` reads its winter price page every day (`scripts/fetch-prices.mjs <resort>`) and force-pushes `prices.json` to the branch `prices`, and Gurgl's to `prices-gurgl`. The phone reads that at most once an hour and keeps it for offline. `goodPasses` in `times.js` checks it on both sides; if the page changes its layout the job fails and the last good prices stay. The site's `robots.txt` had no rule against this on 26 Dec 2026.
+- `PASSES` in each `<resort>/resort.js` is the app's own copy, used until a newer one arrives. Outside the dates on the page the app shows no price.
 - GitHub turns off scheduled jobs in public repositories after 60 days without activity. The card shows the date of the prices, so old ones can be noticed; start the job again under Actions.
 - `PASS_PLACES` in `soelden/resort.js` (places and hours) is still read by hand, on 26 Dec 2026. Positions are from OpenStreetMap.
 - About 70 partner shops in the valley also sell passes, but no list of them was found, so they are not shown. A ticket shop OSM has at the Gaislachkogl summit is not on the resort's list, so it is left out.

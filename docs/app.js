@@ -555,13 +555,13 @@ async function checkPrices() {
 // Hours of the desk and machine, and the prices that count today
 function passText({desk, machine, only}) {
   const {read, seasons, prices, born} = passData(), dated = (d, month = 'long') => new Date(d + 'T12:00').toLocaleDateString(LOCALE, {day: 'numeric', month}), years = k => born[k].join('–'), day = new Date().toLocaleDateString('sv'), now = seasons.find(([a, b]) => day >= a && day <= b), eur = n => n.toLocaleString(LOCALE, {minimumFractionDigits: 2});
+  const group = t => `<tr><th colspan="4">${T(t)}</th></tr>`;
   const hours = [desk && T`Desk: every day, ${desk[0]} to ${desk[1]}.`, only && T(only), machine && (machine[1] === '24:00' ? T('Ticket machine: day and night.') : T`Ticket machine: every day, ${machine[0]} to ${machine[1]}.`)].filter(Boolean).join(' ');
   return `<p>${hours}</p>` + (now ? `<h3>${T`${T(PASS_SEASON_NAMES[now[2]])}, until ${dated(now[1])}`}</h3>
-    <table><tr><th>${T('Euros')}</th><th>${T('Adult')}</th><th>${T('Youth')}</th><th>${T('Child')}</th></tr>${Object.keys(PASSES.prices).map(n => `<tr><td>${T(n)}</td>${prices[n][now[2]].map(v => `<td>${eur(v)}</td>`).join('')}</tr>`).join('')}</table>
-    <p class="small">${T('Prices at the desk. Online it is cheaper if you buy at least 5 days ahead. The card costs 3 euros more, which you get back when you return it.')}</p>
-    <p class="small">${T('Up to 2 days: Sölden only. From 3 days: every ski area in the Ötztal. From 6 days: 007 Elements is included.')}</p>
+    <table><tr><th>${T('Euros')}</th><th>${T('Adult')}</th><th>${T('Youth')}</th><th>${T('Child')}</th></tr>${Object.keys(PASSES.prices).map((n, i, all) => `${!PASS_FROM.length ? '' : !i ? group('Obergurgl-Hochgurgl only, lowest prices') : PASS_FROM.includes(all[i - 1]) && !PASS_FROM.includes(n) ? group('Every ski area in the Ötztal') : ''}<tr><td>${T(n)}</td>${prices[n][now[2]].map(v => `<td>${eur(v)}</td>`).join('')}</tr>`).join('')}</table>
+    ${PASS_NOTES.map(n => `<p class="small">${T(n)}</p>`).join('')}
     <p class="small">${T`Youth: born ${years('youth')}. Child: born ${years('child')}. Bring a photo ID for these. Born ${years('small')}: 2 euros a day. From 75 years: child price.`}</p>` : `<p>${T('No prices for today in the app.')}</p>`) +
-    `<p class="small">${T`Prices as of ${dated(read)}, opening hours as of ${dated(PASS_READ)}. They can change.`} <a href="${PASS_LIST}">${T('All prices on soelden.com')}</a></p>`;
+    `<p class="small">${T`Prices as of ${dated(read)}, opening hours as of ${dated(PASS_READ)}. They can change.`} <a href="${PASS_LIST}">${T`All prices on ${RESORT.site}`}</a></p>`;
 }
 function renderCard(o) {
   $('cardHead').innerHTML = `${badge(o)}<h2>${esc(title(o))}<span>${o.poi ? sub(o) : o.lift ? LIFT[o.row.type] : o.kind === 's' ? COLOURS.s : T`${COLOURS[o.kind]} run`}</span></h2>`;

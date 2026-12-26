@@ -33,5 +33,38 @@ const FORECAST_AT = 'latitude=46.859,46.880&longitude=11.044,11.084&elevation=26
 // They change during the season. Read them again and change the date with them. The village railway in Hochgurgl (Snow Cab) is not listed.
 const TIMES_READ = '26 Dec 2026';
 const TIMES = Object.fromEntries(Object.keys(LIFT_TITLES).map(n => [n, ['09:00', '16:00', '16:00']]));
-// Not collected for this resort yet: ski pass sales, notes on runs and a must-see tour. The app hides what is empty.
-const PASS_READ = '', PASS_PLACES = [], NOTES = {}, STOPS = [];
+// Where ski passes are sold, from gurgl.com (sales points), read on PASS_READ. Positions: the lower stations in OpenStreetMap.
+const PASS_READ = '2026-12-26', PASS_DESK = {desk: ['08:30', '16:00']}, PASS_COLLECT = {...PASS_DESK, only: 'Machine for tickets bought online: day and night.'};
+const PASS_PLACES = [
+  {name: 'Ski passes, Festkoglbahn valley station', pos: [46.875718, 11.033078], ...PASS_COLLECT},
+  {name: 'Ski passes, Hohe Mut Bahn valley station', pos: [46.869221, 11.026964], ...PASS_COLLECT},
+  {name: 'Ski passes, Hochgurglbahn valley station', pos: [46.897801, 11.040744], ...PASS_COLLECT},
+  {name: 'Ski passes, Große Karbahn', pos: [46.899712, 11.051728], ...PASS_DESK},
+  {name: 'Ski passes, Kirchenkarbahn', pos: [46.909281, 11.053290], ...PASS_DESK}
+];
+// Prices as in soelden/resort.js. For PASS_FROM the page gives only the lowest price: the real one rises with demand
+const PASS_LIST = 'https://www.gurgl.com/en/activities/winter/skiing-snowboarding/ski-passes-prices/ski-pass-prices';
+const PASS_LIVE = 'https://raw.githubusercontent.com/Lieforse/soelden-ski-map/prices-gurgl/prices.json';
+const PASS_SEASON_NAMES = ['Pre-season', 'High season', 'Peak season'];
+const PASS_FROM = ['From 11:00', 'From 12:00', 'From 13:00', 'From 14:00', '1 day', '1.5 days, from 11:00', '2 days'], PASS_NOTES = [
+  'Up to 2 days these are the lowest prices. The real price rises with demand: look at the screens at the desk or in the online shop. The card costs 3 euros more, which you get back when you return it.'];
+const PASSES = {read: '2026-12-26', born: {youth: [2007, 2011], child: [2012, 2018], small: [2019, 2022]},
+  seasons: [['2026-11-19', '2026-12-04', 0], ['2026-12-05', '2026-12-18', 1], ['2026-12-19', '2027-01-06', 2], ['2027-01-07', '2027-01-29', 1], ['2027-01-30', '2027-02-26', 2], ['2027-02-27', '2027-04-18', 1]],
+  prices: {
+    'From 11:00': [[58.5, 46, 31.5], [64, 51.5, 35.5], [69.5, 55.5, 39]],
+    'From 12:00': [[54.5, 42.5, 29.5], [59.5, 48, 33], [64.5, 51.5, 36.5]],
+    'From 13:00': [[50.5, 39.5, 27], [54.5, 44, 30.5], [59.5, 47.5, 33.5]],
+    'From 14:00': [[39.5, 30.5, 21], [42.5, 34.5, 23.5], [46.5, 37, 26]],
+    '1 day': [[64, 50, 34.5], [69.5, 56, 38.5], [75.5, 60.5, 42.5]],
+    '1.5 days, from 11:00': [[114.5, 89.5, 61.5], [124, 100, 69], [135, 108, 76]],
+    '2 days': [[121.5, 97.5, 67.5], [135.5, 108.5, 75.5], [147, 117.5, 82]],
+    '3 days': [[236.5, 189, 130], [246.5, 197, 135.5], [251.5, 201, 138.5]],
+    '4 days': [[309, 247.5, 170], [322, 258, 177], [329, 263, 181]],
+    '5 days': [[384.5, 307.5, 211.5], [400.5, 320.5, 220.5], [409, 327, 225]],
+    'Any 5 of 7 days': [[405.5, 324.5, 223], [422.5, 338, 232.5], [431.5, 345, 237]],
+    '6 days': [[450, 360, 247.5], [469, 375, 258], [478.5, 383, 263]],
+    'Any 6 of 8 days': [[480.5, 384.5, 264], [501, 400.5, 275.5], [511, 409, 281]],
+    '7 days': [[498.5, 398.5, 274], [519.5, 415.5, 285.5], [530, 424, 291.5]]
+  }};
+// Not collected for this resort yet: notes on runs and a must-see tour. The app hides what is empty.
+const NOTES = {}, STOPS = [];
