@@ -1,13 +1,12 @@
 'use strict';
 // Weather and avalanche level from open data a phone can read directly. No DOM here.
-// Measured: Tirol's stations. Forecast: Open-Meteo. Avalanche level: the official bulletin for region AT-07-20, which holds every run and lift here.
+// Measured: Tirol's stations. Forecast: Open-Meteo. Avalanche level: the official bulletin for the resort's region (STATIONS, FORECAST_AT and REGION are in <resort>/resort.js).
 const WX = {
   stations: 'https://static.avalanche.report/weather_stations/stations.geojson',
-  forecast: 'https://api.open-meteo.com/v1/forecast?latitude=46.973,46.922&longitude=10.967,10.925&elevation=2532,3250&hourly=temperature_2m,weather_code,wind_gusts_10m,snowfall&wind_speed_unit=kmh&forecast_hours=24&timeformat=unixtime&timezone=Europe%2FVienna',
+  forecast: `https://api.open-meteo.com/v1/forecast?${FORECAST_AT}&hourly=temperature_2m,weather_code,wind_gusts_10m,snowfall&wind_speed_unit=kmh&forecast_hours=24&timeformat=unixtime&timezone=Europe%2FVienna`,
   bulletin: 'https://static.avalanche.report/bulletins/latest/EUREGIO_en_CAAMLv6.json'
 };
-const STATIONS = [['e', 'd23dbf74-1f6b-5c37-337e-0875ba456823', 'Rettenbach glacier'], ['g', '5769e2d4-77f2-4a97-c521-f7929db270ae', 'Giggijoch'], ['v', '80b5d623-5fb3-4abe-ed2e-ad5cfe789785', 'Sölden village']];
-const REGION = 'AT-07-20', LEVEL = {low: 1, moderate: 2, considerable: 3, high: 4, very_high: 5};
+const LEVEL = {low: 1, moderate: 2, considerable: 3, high: 4, very_high: 5};
 const SKY = [[0, 'Clear#sky'], [2, 'Some clouds'], [3, 'Overcast'], [48, 'Fog'], [57, 'Drizzle'], [67, 'Rain'], [77, 'Snow'], [82, 'Rain showers'], [86, 'Snow showers'], [99, 'Thunderstorm']];   // WMO codes, up to and including
 const num = v => typeof v === 'number' && Number.isFinite(v) ? v : null;
 const readers = {

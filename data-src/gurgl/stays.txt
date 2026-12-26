@@ -1,0 +1,63 @@
+Alpenhäusl|2688,1916|apartment|Seenplattenweg 8|
+Alpenland|2678,1765|hotel|Kressbrunnenweg 6|Hotel Alpenland
+Alpenresidenz Am Mühlbach|2722,1925|chalet|Schalfkoglweg 6|Alpenresidenz am Mühlbach
+Alpina|2731,1827|hotel|Kressbrunnenweg 12|Hotel Alpina Sonnberg
+Angerer Alm|3790,3264|hotel|Hochgurglerstraße 3|
+Apartmenthaus Gurglhof|2477,1640|guest_house|Gaisbergweg 16|
+Aste's Hochegg|2503,1638|guest_house|Gaisbergweg 12|Pension Hochegg
+Austria|2687,1799|hotel|Kressbrunnenweg 3|Hotel Austria
+Bellevue|2659,1777|hotel|Kressbrunnenweg 4|Hotel Bellevü
+Bergliebe Gurgl|2446,1555|apartment|Gaisbergweg 19|
+Bergwelt|2706,1844|hotel|Kressbrunnenweg 9|Hotel Bergwelt
+Broser Ferienwohnungen|2520,1772|apartment|Schäfergasse 5|
+Broser|2547,1755|guest_house|Ramolweg 6|Haus Broser
+Burghotel Alpenglühn|3257,3257|hotel|Gurglerstraße 47|
+Chalet Christophorus|2851,1930|chalet|Gurglerstraße 117|
+Chalet Obergurgl|2754,1977|hotel|Schlossweg 3|
+Das Liebener|3145,2482|hotel||Hotel Mühle Resort 1900
+Edelweiss & Gurgl|2582,1740|hotel|Ramolweg 5|
+Enzian|2692,1812|hotel|Kressbrunnenweg 5|Hotel Enzian
+Garni|2502,1726|guest_house|Piccardweg 6|Pension Michl
+Gletscherblick Serviced Apartments|2513,1745|apartment|Schäfergasse 1|Gletscherblick
+Gotthard Zeit|2630,1738|hotel|Hohe Mutweg 4|Hotel Gotthard
+Grünerhof|2537,1673|hotel|Gaisbergweg 2|
+Gurglhof|2501,1671|hotel||
+Haus Aktiv|2465,1572|guest_house|Gaisbergweg 11|
+Haus Alpenblick|2472,1672|hotel||
+Haus Barbara|2711,1912|apartment|Schalfkoglweg 10|Barbara
+Haus Gstrein|3280,2972|hotel|Gurglerstraße 57|
+Haus Imfong|2697,1915|apartment|Seenplattenweg 6|
+Haus Marco|2707,1908|apartment|Schalfkoglweg 12|
+Haus Montana|2673,1902|chalet|Seenplattenweg 25|
+Haus Schalfblick|3275,2925|apartment|Gurglerstraße 73|
+Haus Verwall - Appartements|2852,1946|guest_house|Gurglerstraße 115|Verwall
+Haus Zirmkogl|2738,1938|apartment|Schalfkoglweg 2|Zirmkogel
+Hochfirst|2788,1924|hotel|Gurglerstraße 123|Hotel Hochfirst
+Hotel Alpenaussicht|2752,1956|hotel|Schlossweg 1|
+Hotel Crystal|2837,2016|hotel|Gurglerstraße 90|
+Hotel Garni Pirchhütt|2815,1973|hotel|Gurglerstraße 94|
+Hotel Haus Gurgl|2813,1942|hotel|Gurglerstraße 121|Haus Gurgl
+Hotel Sportiv by VAYA|2879,2022|hotel|Gurglerstraße 95|
+Jagdhaus Panorama|2660,1746|guest_house|Hohe Mutweg 1|
+Jenewein|2562,1704|hotel|Ramolweg 15|Hotel Jenewein
+Josl Mountain Lounging|2499,1691|hotel|Ramolweg 18|
+Laurin|3763,3296|hotel|Timmelsjochstraße 6|Hotel Laurin
+Lohmann|2703,1879|hotel||
+Madeleine|2636,1814|hotel||
+Mathiesn|2535,1718|hotel|Ramolweg 12|Hotel Mathiesen
+Mein Wurmkogel|3550,2989|hotel||
+Mennecke|2481,1729|guest_house|Piccardweg 12|
+Olymp|3800,3236|hotel|Hochgurglerstraße 1|Hotel Olymp
+Olympia|2735,1846|hotel|Kressbrunnenweg 14|Hotel Olympia
+Pension Bergkristall|2836,1957|guest_house|Gurglerstraße 113|
+Pension Garni Hohenfels|2828,1987|guest_house|Gurglerstraße 92|
+Pension Martinshof|2790,1953|guest_house|Gurglerstraße 98|
+Pension Timmelseck|3152,2499|guest_house|Gurglerstraße 85|
+Riml|3829,3303|hotel|Hochgurglerstraße 16|Hotel Riml
+Romana|2654,1859|chalet|Schalfkoglweg 28|
+Schönblick|2481,1627|hotel|Gaisbergweg 18|
+Snowlodge 1912m|2715,1916|apartment|Schalfkoglweg 8|Cornelia
+Sporthotel Ideal|3795,3153|hotel|Hochgurglerstraße 2|Hotel Ideal
+The Moss|2777,1961|hotel|Schlossweg 4|Alpenblume
+Top Hotel Hochgurgl|3852,3274|hotel|Hochgurglerstraße 8|Hotel Hochgurgl
+Wendlhof|2471,1688|guest_house|Ramolweg 20|Wendelhof

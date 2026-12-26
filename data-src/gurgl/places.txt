@@ -1,0 +1,58 @@
+W||3910,3711
+F|Sahnestüberl|3463,4085
+F|Pic Nic|2537,1741
+F|Belmonte|2805,1940
+F|Arnolds Schirmbar|4307,3174
+W||3280,3145
+W||5211,2544
+W||4305,3178
+W||5403,2262
+W||3843,3241
+W||2903,2034
+W||2609,1777
+F|Zirben Alm|2166,1341
+F|Crosspoint|3913,3701
+F|Schirmbar Edelweiss|2585,1757
+W||2584,1726
+W||2453,1211
+F|See You|2684,1858
+F|see you|2666,1839
+F|Festkoglhütte|3484,1231
+F|Nederhütte (nur Winterbetrieb)|2449,1213
+F|Wurmkogelhütte|5200,2548
+F|Wiesental|2490,1715
+F|Hohe Mut|2674,681
+F|Kirchenkarhütte|4673,3443
+F|Schönwieshütte|2087,626
+F|Fassl Bar|2536,1697
+F|Top Mountain Star|5403,2262
+F|Downhill Grill|3300,3152
+P|Granatenkogel - Monte dei Granati 3304|4766,167
+P|Königskogel - Monte Re 3050|4902,1154
+P|Hinterer Wurmkogel 3082|5545,2274
+P|Schermerspitze 3116|5466,2622
+P|Kirchenkogel 3115|5337,3214
+P|Kleiner Kirchenkogel 2862|4963,3650
+P|Plattenkogel 2897|5154,2788
+P|Vorderer Wurmkogel 2682|4380,2568
+P|Königskogel 3055|4863,1179
+P|Hintere Schwenzerspitze 2875|5349,1554
+P|Mittlere Schwenzerspitze 2889|5401,1734
+P|Vordere Schwenzerspitze 2904|5456,1825
+P|Festkogel 3038|3804,857
+P|Nördliche Ferwallspitze 2957|4810,915
+P|Südliche Ferwallspitze 2996|4931,685
+P|Hohe Mut 2653|2774,684
+P|Zirmeggenkogel 3229|607,1959
+P|Stockkogel (Zirmkogel) 3278|678,2320
+P|Innerer Grießkogel 3109|1229,3036
+P|Nederkogel 3163|1693,3602
+P|Äußerer Grieskogel 3104|1536,3357
+P|Hohes Schaferegge 2569|5708,1591
+P|Mittagskogel 2825|2095,3949
+P|Seiter Nitl 2653|791,3075
+P|Schönwieskopf 2324|1941,757
+P|Miespichl 2405|5576,1075
+P|Ochsenkopf 1961|2873,2122
+P|Spitziges Kögele 2948|1472,2610
+P|Äußere Schwenzerspitze 2995|5691,2188

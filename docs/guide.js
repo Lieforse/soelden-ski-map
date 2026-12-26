@@ -10,18 +10,8 @@ const TAGS = {
   board: ['Snowboard', 'Groomed blue, red or black, 600 m or longer, with no flat stretch over 100 m (under 8% gradient) and less than 15% of its length under 10%.'],
   route: ['Ungroomed', 'Marked, but not groomed. The signs call it a ski route.']
 };
-// Things that cannot be measured, with who says so
-const NOTES = {
-  R31k: ['World Cup race slope, and officially the steepest in Sölden.', 'soelden.com'],
-  R13b: ['Described as wide and friendly, good for beginners and for carving.', 'snowplaza.nl', ['easy', 'carve']],
-  R14k: ['Wide for a black run.', 'Sölden blog'],
-  R1r: ['Described as wide and varied, with great views.', 'snowplaza.nl'],
-  R30b: ['The long link from the Rettenbach glacier back to the C31 and A17 lifts.', 'ultimate-ski.com'],
-  RFunslopeb: ['A fun slope with bumps and banked turns, not a normal run.', ''],
-  RMinib: ['Short practice slope at Giggijoch.', '']
-};
 const official = {};
-for (const [c, list] of Object.entries(OFFICIAL)) for (const n of list.split(' ')) official[n] = c;
+for (const [c, list] of Object.entries(OFFICIAL)) for (const n of list.split(' ')) official[n] = (official[n] || '') + c;   // two runs may share a number
 const sum = a => a.reduce((x, y) => x + y, 0);
 
 // A run is mapped in pieces. Join each piece to the ones that carry on from its end, so a flat across the join counts as one.
@@ -61,8 +51,8 @@ function buildGuide(rows) {
     for (const r of g.rows) for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i], dz = Math.max(0, a.z - b.z), l = Math.hypot(b.x - a.x, b.y - a.y) || 1; x += (b.x - a.x) / l * dz; y += (b.y - a.y) / l * dz; d += dz; }
     g.facing = d > 40 && Math.hypot(x, y) / d > .6 ? ['east', 'northeast', 'north', 'northwest', 'west', 'southwest', 'south', 'southeast'][Math.round(Math.atan2(y, x) / (Math.PI / 4) + 8) % 8] : '';
     g.text = text(g, f);
-    const parts = g.label.split('/'), o = parts.every(p => official[p] === official[parts[0]]) ? official[parts[0]] : '';
-    g.check = NOTES[g.key] && !o ? '' : !g.label || g.kind === 'u' ? T('This link has no official number.') : !o ? T('Not on the resort’s status list, so check the signs.') : o !== g.kind ? T`The resort lists ${g.label} as ${COLOURS[o].toLowerCase()}. This short section is mapped as ${COLOURS[g.kind].toLowerCase()}.` : '';
+    const parts = g.label.split(' ')[0].split('/'), o = parts.every(p => official[p] === official[parts[0]]) ? official[parts[0]] : '';
+    g.check = NOTES[g.key] && !o ? '' : !g.label || g.kind === 'u' ? T('This link has no official number.') : !o ? T('Not on the resort’s status list, so check the signs.') : !o.includes(g.kind) ? T`The resort lists ${g.label} as ${COLOURS[o[0]].toLowerCase()}. This short section is mapped as ${COLOURS[g.kind].toLowerCase()}.` : '';
   }
   return guide;
 }

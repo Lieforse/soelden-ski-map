@@ -1,23 +1,5 @@
 'use strict';
-// Must-see tour: what to visit, and the order that fits the most of it into the day. No DOM.
-// at: [lift, 0 lower or 1 upper station] where a stop is reached. pos: where it is on the map (OpenStreetMap). visit: minutes there.
-// run: skied from at (or from the top of a numbered run) down to end, on runs up to level. hours: [from, last entry].
-const HI = 'soelden.com, highlights', SITE = 'soelden.com, 007 Elements';
-const STOPS = [
-  {id: 'elements', tag: '007', name: '007 Elements', at: ['A11', 1], pos: [46.942, 10.96692], visit: 90, hours: ['09:00', '15:30'], text: 'James Bond exhibition inside the summit. The resort says a visit takes about 1.5 hours, last entry is 15:30, and it closes at 16:30. Needs its own ticket with a time slot. It is not heated.', src: SITE},
-  {id: 'iceq', tag: '007', name: 'ice Q, the Hoffler Klinik', at: ['A11', 1], pos: [46.94221, 10.96763], visit: 10, text: 'The glass restaurant is the clinic in Spectre where Bond meets Madeleine Swann. Time for photos only, not for lunch.', src: SITE},
-  {id: 'rover', tag: '007', name: 'Spectre Land Rover', at: ['A11', 1], pos: [46.94179, 10.96859], visit: 5, text: 'A Land Rover Defender from the film’s chase, on show near the top station.', src: 'OpenStreetMap'},
-  {id: 'middle', tag: '007', name: 'Gaislachkogl middle station', at: ['A10', 1], visit: 5, text: 'The station and its cable car appear in Spectre. You change lifts here on the way up.', src: SITE},
-  {id: 'tunnel', tag: '007', name: 'Glacier road tunnel', at: ['E66', 0], pos: [46.9244, 10.94453], visit: 5, text: 'The road tunnel between the two glaciers, used for the Spectre chase. This is its Tiefenbach end. See it from outside: it is a road, not a run.', src: 'iceq.at, James Bond'},
-  {id: 'chase', tag: '007', name: 'Run 30, the car chase', at: ['D53', 1], run: '30', level: 0, text: 'The Spectre chase was filmed on the glacier road. The resort says you see it up close from run 30.', src: SITE},
-  {id: 'gaislachkogl', tag: 'BIG3', name: 'BIG3 Gaislachkogl', at: ['A11', 1], pos: [46.94228, 10.96765], visit: 15, text: 'Platform at 3,048 m, reached by a suspension bridge from the ice Q roof.', src: HI},
-  {id: 'tiefenbachkogl', tag: 'BIG3', name: 'BIG3 Tiefenbachkogl', at: ['E66', 1], pos: [46.92097, 10.91818], visit: 15, text: 'Platform at 3,250 m: a footbridge that ends in the air above the glacier.', src: HI},
-  {id: 'schneid', tag: 'BIG3', name: 'BIG3 Schwarze Schneid', at: ['E62', 1], pos: [46.92399, 10.92865], visit: 45, text: 'Platform at 3,340 m. Leave your skis or board at the top station and walk up: the resort says 15 to 20 minutes.', src: HI},
-  {id: 'worldcup', tag: 'RUN', name: 'World Cup slope, run 31', run: '31', level: 2, text: 'The race slope of the Ski World Cup opening. Up to 65% steep, the steepest run in the area.', src: 'soelden.com, Rettenbach glacier'},
-  {id: 'long-glacier', tag: 'RUN', name: 'Longest run, from the glacier', at: ['E62', 1], end: ['A10', 0], level: 0, covers: ['chase'], text: 'From Schwarze Schneid at 3,250 m down to the village. The resort gives about 15 km. This way includes run 30, the car chase.', src: 'soelden.com, Winter Challenge'},
-  {id: 'long-gaislachkogl', tag: 'RUN', name: 'Longest run, from Gaislachkogl', at: ['A11', 1], end: ['A10', 0], level: 1, text: 'From the summit down to the village. The resort gives about 10 km.', src: 'soelden.com, Winter Challenge'},
-  {id: 'long-rosskirpl', tag: 'RUN', name: 'Longest run, from Rosskirpl', at: ['C37', 1], end: ['C30', 0], level: 2, text: 'From the top of the Rosskirpl lift to the Giggijoch valley station. It starts on a black run.', src: 'soelden.com, Winter Challenge'}
-];
+// Must-see tour: what to visit (STOPS in <resort>/resort.js), and the order that fits the most of it into the day. No DOM.
 const DAY_END = '16:30';                                   // our own choice: down in the village by then, before dark
 function stopEnds(s, rows) {
   const lift = ([n, k]) => { const p = rows.find(r => r.lift && r.label === n).pts[k]; return {x: p.x, y: p.y}; };
@@ -69,4 +51,4 @@ function planTour(graph, rows, o) {
   if (o.again) left.push(o.again);
   return {items, left, leave: o.leave, end: win?.t, home: win?.home};
 }
-if (typeof module !== 'undefined') module.exports = {DAY_END, STOPS, stopEnds, rideTime, planTour};
+if (typeof module !== 'undefined') module.exports = {DAY_END, stopEnds, rideTime, planTour};

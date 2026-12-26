@@ -819,5 +819,5 @@ s|73|655|2658|2415|48|0,60,140,260,200
 r|19a|729|2093|1922|30|30,50,610,50,0
 s|65|772|2393|2099|55|10,90,60,440,180
 s|64|922|2528|2151|55|20,50,110,310,440`;
-// Colours on the resort's own status page, soelden.com, 25 Dec 2026
+// Colours on the resort's own status page: soelden.com, 25 Dec 2026
 const OFFICIAL = {b: '1b 2 3a 3b 6 7a 8 9 10 13 15 23 24 30 32 33 34 38 39 40 50', r: '1 2a 4 5 5a 11 12 16 18 19 21 21a 22 36', k: '1a 3 7 14 20 22a 25 31 41', s: '60 61 62 63 64 65 70 71 72 73 80 81 Gaislachalm'};

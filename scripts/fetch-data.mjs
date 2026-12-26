@@ -1,17 +1,15 @@
 // Download fresh map data and measure it. Writes data-src/new/, never overwrites the data in use.
-//   node scripts/fetch-data.mjs      then compare data-src/new with data-src before copying anything over
-// Port of code that was run in a browser on 25 Dec 2026. This Node version has only been run on made-up data.
+//   node scripts/fetch-data.mjs soelden      then compare data-src/soelden/new with data-src/soelden before copying anything over
+// Port of code that was run in a browser on 25 Dec 2026. On 26 Dec 2026 it gave the same 235 rows for Sölden.
 import {mkdirSync, writeFileSync} from 'node:fs';
-const BOX = '(46.905,10.875,47.0,11.03)', KX = 76000, KY = 111200;
+import {id, resort, src, grid as cell} from './resorts.mjs';
+const BOX = `(${resort.box})`, KX = 76000, KY = 111200;
 const MIRRORS = ['https://overpass.openstreetmap.fr/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const FOOD = '"amenity"~"^(restaurant|cafe|bar|pub|fast_food|toilets)$"';
 const QUERY = `[out:json][timeout:60];(way["piste:type"="downhill"]${BOX};way["aerialway"~"^(gondola|cable_car|mixed_lift|chair_lift|drag_lift|t-bar|j-bar|platter|rope_tow|magic_carpet)$"]${BOX};way["railway"="funicular"]${BOX};);out geom;(node[${FOOD}]${BOX};way[${FOOD}]${BOX};node["tourism"="alpine_hut"]${BOX};way["tourism"="alpine_hut"]${BOX};);out center;node["natural"="peak"]["name"]${BOX};out;`;
-// Official ski routes: not groomed, whatever colour OSM gives them
-const ROUTES = new Set(['60', '61', '62', '63', '64', '65', '70', '71', '72', '73', '80', '81', 'Gaislachalm']);
+const ROUTES = new Set(resort.routes);
 const COLOUR = {novice: 'b', easy: 'b', intermediate: 'r', advanced: 'k', expert: 'k', freeride: 's', extreme: 's'};
-const TOUR = 411503401;                       // the 10 km Ötztal freeride tour, not part of the resort
-
-const G = {w: 10.900, e: 11.034, s: 46.908, n: 46.990, W: 2040, H: 1824};
+const G = resort.heights;
 export function readTiff(ab) {                // uncompressed 32-bit float GeoTIFF, tiled or in strips
   const v = new DataView(ab), dir = v.getUint32(4, true), n = v.getUint16(dir, true), size = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 11: 4, 12: 8}, t = {};
   for (let i = 0; i < n; i++) {
@@ -28,21 +26,21 @@ const sampler = Z => (la, lo) => {
   const x = (lo - G.w) / (G.e - G.w) * G.W - .5, y = (G.n - la) / (G.n - G.s) * G.H - .5, i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, z = (p, q) => Z[q * G.W + p];
   return (z(i, j) * (1 - a) + z(i + 1, j) * a) * (1 - b) + (z(i, j + 1) * (1 - a) + z(i + 1, j + 1) * a) * b;
 };
-const grid = p => [Math.round((p.lon - 10.875) * 5e4), Math.round((p.lat - 46.905) * 5e4)];
+const grid = p => cell(p.lon, p.lat);
 const NUM = /^\d+[a-z]?(\s*\/\s*\d+[a-z]?)*$/i;
-const label = t => { for (const v of [t.name, t.ref, t['piste:ref'], t['piste:name']]) if (v && NUM.test(v)) return v.replace(/\s/g, ''); return (t.name || t['piste:name'] || t.ref || '').replace('Skiroute ', ''); };
+const label = t => { const own = resort.label?.(t); if (own != null) return own; for (const v of [t.name, t.ref, t['piste:ref'], t['piste:name']]) if (v && NUM.test(v)) return v.replace(/\s/g, ''); const m = (t.name || t['piste:name'] || '').match(/^(?:Skiroute )?(\d+[a-z]?) /); if (m) return m[1]; return (t.name || t['piste:name'] || t.ref || '').replace('Skiroute ', ''); };
 
 export function processOsm(json, zat) {
   const E = json.elements, isLift = t => !!t.aerialway || t.railway === 'funicular';
-  // West of 10.905 E is the Pitztal glacier: other resort, clashing run numbers
-  const ways = E.filter(e => e.geometry && e.tags.area !== 'yes' && e.id !== TOUR && e.geometry[0].lon > 10.905 && e.geometry[0].lon < 11.03);
+  const ways = E.filter(e => e.geometry && e.tags.area !== 'yes' && !resort.skip.includes(e.id) && e.geometry[0].lon > resort.lon[0] && e.geometry[0].lon < resort.lon[1]);
   const use = {}; for (const e of ways) for (const n of new Set(e.nodes)) use[n] = (use[n] || 0) + 1;
   const rows = [], groups = {}, warn = []; let funicular = false;
   for (const e of ways) {
     const t = e.tags, g = e.geometry;
     if (isLift(t)) {
       if (t.railway) { if (funicular) continue; funicular = true; }       // two parallel tracks
-      rows.push(['L', t.ref || '', t.name || '', t.aerialway || 'funicular', t['aerialway:occupancy'] || '', Math.round((parseFloat(t['aerialway:duration']) || 0) * 10) / 10 || '', t.oneway === 'no' || t.railway ? '~' : '', [g[0], g[g.length - 1]].map(p => [...grid(p), Math.round(zat(p.lat, p.lon))].join(',')).join(' ')].join('|'));
+      const name = resort.lifts[e.id] || t.name || '';
+      rows.push(['L', t.ref || '', name, t.aerialway || 'funicular', t['aerialway:occupancy'] || '', resort.minutes[name] || Math.round((parseFloat(t['aerialway:duration']) || 0) * 10) / 10 || '', t.oneway === 'no' || t.railway ? '~' : '', [g[0], g[g.length - 1]].map(p => [...grid(p), Math.round(zat(p.lat, p.lon))].join(',')).join(' ')].join('|'));
       continue;
     }
     const l = label(t), k = ROUTES.has(l) ? 's' : COLOUR[t['piste:difficulty']] || 'u', tunnel = !!t.tunnel || /tunnel/i.test((t.name || '') + (t['piste:name'] || ''));
@@ -73,17 +71,17 @@ export function processOsm(json, zat) {
   }
   const places = E.filter(e => !e.geometry && !isLift(e.tags || {})).map(e => {
     const t = e.tags, la = e.lat ?? e.center?.lat, lo = e.lon ?? e.center?.lon; if (la == null) return null;
-    const p = grid({lat: la, lon: lo}); if (p[0] < (t.natural ? 1300 : 1500)) return null;
+    const p = grid({lat: la, lon: lo}); if (id === 'soelden' && p[0] < (t.natural ? 1300 : 1500)) return null;
     return t.natural ? `P|${t.name} ${t.ele ? Math.round(parseFloat(t.ele)) : ''}|${p}` : t.amenity === 'toilets' ? `W|${t.name || ''}|${p}` : t.name ? `${t.tourism === 'alpine_hut' ? 'H' : 'F'}|${t.name}|${p}` : null;
   }).filter(Boolean);
   const stats = Object.values(groups).filter(g => g.l && g.k !== 'u').map(g => [g.k, g.l, Math.round(g.len), Math.round(g.hi), Math.round(g.lo), Math.round(g.m), g.h.join(',')].join('|'));
   return {rows, places, stats, warn};
 }
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
-  let osm; for (const m of MIRRORS) try { const r = await fetch(m + '?data=' + encodeURIComponent(QUERY), {headers: {'user-agent': 'soelden-ski-map data refresh'}}); osm = await r.json(); if (osm.elements?.length) break; } catch (e) { console.warn(m, e.message); }
+  let osm; for (const m of MIRRORS) try { const r = await fetch(m + '?data=' + encodeURIComponent(QUERY), {headers: {'user-agent': 'ski-map-data-refresh'}}); osm = await r.json(); if (osm.elements?.length) break; } catch (e) { console.warn(m, e.message); }
   if (!osm?.elements?.length) throw new Error('No Overpass server answered');
   const r = await fetch(`https://gis.tirol.gv.at/arcgis/services/Service_Public/terrain/MapServer/WCSServer?SERVICE=WCS&VERSION=1.0.0&REQUEST=GetCoverage&COVERAGE=1&CRS=EPSG:4326&BBOX=${G.w},${G.s},${G.e},${G.n}&WIDTH=${G.W}&HEIGHT=${G.H}&FORMAT=GeoTIFF&INTERPOLATION=bilinear`);
-  const out = processOsm(osm, sampler(readTiff(await r.arrayBuffer()))), dir = new URL('../data-src/new/', import.meta.url);
+  const out = processOsm(osm, sampler(readTiff(await r.arrayBuffer()))), dir = src('new/');
   mkdirSync(dir, {recursive: true}); for (const k of ['rows', 'places', 'stats']) writeFileSync(new URL(k + '.txt', dir), out[k].join('\n') + '\n');
-  console.log(`${out.rows.length} runs and lifts, ${out.places.length} places. In use now: 235 and 131.`); out.warn.forEach(w => console.warn('check:', w));
+  console.log(`${out.rows.length} runs and lifts, ${out.places.length} places`); out.warn.forEach(w => console.warn('check:', w));
 }

@@ -1,4 +1,4 @@
-const fs=require('fs');const src=fs.readFileSync(__dirname+'/../docs/data.js','utf8');const D=new Function(src+';return {ROWS,PLACES_DATA}')();
+const fs=require('fs');const src=fs.readFileSync(__dirname+'/../docs/soelden/data.js','utf8');const D=new Function(src+';return {ROWS,PLACES_DATA}')();
 const R=require('../docs/router.js');const rows=R.parseRows(D.ROWS);let t=Date.now();const g=R.buildGraph(rows);console.log('nodes',g.nodes.length,'edges',g.adj.flat().length,'build ms',Date.now()-t);
 const L=r=>rows.find(x=>x.lift&&x.label===r);const bot=r=>L(r).pts[0],top=r=>L(r).pts[1];
 const show=(n,a,b,level,closed)=>{t=Date.now();const r=R.findRoute(g,a,b,{level,closed});console.log(`\n${n} [${level}] ${r?Math.round(r.sec/60)+' min lifts '+r.lifts+' ski '+Math.round(r.ski)+' drop '+Math.round(r.drop)+' walk '+Math.round(r.walk)+' lvl '+r.level:'NO ROUTE'} (${Date.now()-t}ms)`);if(r)console.log('  '+r.steps.map(s=>s.walk?`walk ${Math.round(s.len)}m`:s.row.lift?`${s.row.label||s.row.name}${s.down?'↓':'↑'}${Math.round(s.up||s.drop)}`:`${s.row.kind}${s.row.label||'?'} ${Math.round(s.len)}m`).join(' > '));return r};

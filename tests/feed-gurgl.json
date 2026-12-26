@@ -1,0 +1,665 @@
+{
+ "lastUpdate": "2026-12-26T11:42:04",
+ "lifts": [
+  {
+   "number": null,
+   "status": "open",
+   "popup": {
+    "title": "4SB TOP - Wurmkogl II"
+   }
+  },
+  {
+   "number": null,
+   "status": "open",
+   "popup": {
+    "title": "4SB Top - Wurmkogl I"
+   }
+  },
+  {
+   "number": null,
+   "status": "open",
+   "popup": {
+    "title": "10EUB Kirchenkarbahn I"
+   }
+  },
+  {
+   "number": null,
+   "status": "closed",
+   "popup": {
+    "title": "10EUB Kirchenkarbahn II"
+   }
+  },
+  {
+   "number": null,
+   "status": "open",
+   "popup": {
+    "title": "10EUB Rosskarbahn I"
+   }
+  },
+  {
+   "number": null,
+   "status": "open",
+   "popup": {
+    "title": "10EUB Rosskarbahn II"
+   }
+  },
+  {
+   "number": null,
+   "status": "open",
+   "popup": {
+    "title": "4SB Bruggenbodenbahn"
+   }
+  },
+  {
+   "number": null,
+   "status": "closed",
+   "popup": {
+    "title": "4SB Plattachbahn"
+   }
+  },
+  {
+   "number": null,
+   "status": "open",
+   "popup": {
+    "title": "8EUB Top Schermer 3000"
+   }
+  },
+  {
+   "number": null,
+   "status": "closed",
+   "popup": {
+    "title": "Förderband Hochgurgl"
+   }
+  },
+  {
+   "number": null,
+   "status": "open",
+   "popup": {
+    "title": "SL Gipfellift"
+   }
+  },
+  {
+   "number": null,
+   "status": "open",
+   "popup": {
+    "title": "SL Krumpwasserlift"
+   }
+  },
+  {
+   "number": null,
+   "status": "closed",
+   "popup": {
+    "title": "SL Mahdstuhllift"
+   }
+  },
+  {
+   "number": null,
+   "status": "closed",
+   "popup": {
+    "title": "SL Vorder Wurmkogllift II"
+   }
+  },
+  {
+   "number": null,
+   "status": "closed",
+   "popup": {
+    "title": "SL Vorderer Wurmkogllift I"
+   }
+  },
+  {
+   "number": null,
+   "status": "open",
+   "popup": {
+    "title": "SL Wiesenlift"
+   }
+  },
+  {
+   "number": null,
+   "status": "open",
+   "popup": {
+    "title": "8EUB Hohe Mut Bahn I"
+   }
+  },
+  {
+   "number": null,
+   "status": "open",
+   "popup": {
+    "title": "8EUB Hohe Mut Bahn II"
+   }
+  },
+  {
+   "number": null,
+   "status": "open",
+   "popup": {
+    "title": "8EUB Topexpress Gurgl"
+   }
+  },
+  {
+   "number": null,
+   "status": "open",
+   "popup": {
+    "title": "6EUB Festkoglbahn"
+   }
+  },
+  {
+   "number": null,
+   "status": "open",
+   "popup": {
+    "title": "6SB Grosse Karbahn"
+   }
+  },
+  {
+   "number": null,
+   "status": "open",
+   "popup": {
+    "title": "6SB Steinmannbahn"
+   }
+  },
+  {
+   "number": null,
+   "status": "open",
+   "popup": {
+    "title": "8EUB Hochgurgl I"
+   }
+  },
+  {
+   "number": null,
+   "status": "open",
+   "popup": {
+    "title": "8EUB Hochgurgl II"
+   }
+  },
+  {
+   "number": null,
+   "status": "closed",
+   "popup": {
+    "title": "Kinderland Obergurgl"
+   }
+  },
+  {
+   "number": null,
+   "status": "closed",
+   "popup": {
+    "title": "Kinderclub Obergurgl"
+   }
+  }
+ ],
+ "slopes": [
+  {
+   "number": "6",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 6 Wiesenlift"
+   }
+  },
+  {
+   "number": "6a",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 6a Festkogl"
+   }
+  },
+  {
+   "number": "7",
+   "type": "2615-medium",
+   "status": "open",
+   "popup": {
+    "title": "Piste 7 Plattach"
+   }
+  },
+  {
+   "number": "7a",
+   "type": "2615-medium",
+   "status": "open",
+   "popup": {
+    "title": "Piste 7a Plattach"
+   }
+  },
+  {
+   "number": "8",
+   "type": "2616-difficult",
+   "status": "open",
+   "popup": {
+    "title": "Piste 8 Plattach"
+   }
+  },
+  {
+   "number": "8a",
+   "type": "2616-difficult",
+   "status": "open",
+   "popup": {
+    "title": "Piste 8a Plattach"
+   }
+  },
+  {
+   "number": "9",
+   "type": 2617,
+   "status": "closed",
+   "popup": {
+    "title": "Piste 9 Dorfmitte"
+   }
+  },
+  {
+   "number": "29",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 29"
+   }
+  },
+  {
+   "number": "1",
+   "type": "2615-medium",
+   "status": "open",
+   "popup": {
+    "title": "Piste 1 Hohe Mut"
+   }
+  },
+  {
+   "number": "10",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 10 Rosskar Mitte"
+   }
+  },
+  {
+   "number": "10a",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 10a Rosskar Mitte"
+   }
+  },
+  {
+   "number": "11",
+   "type": "2616-difficult",
+   "status": "closed",
+   "popup": {
+    "title": "Piste 11 Rosskar Mitte"
+   }
+  },
+  {
+   "number": "12",
+   "type": "2615-medium",
+   "status": "open",
+   "popup": {
+    "title": "Piste 12 Festkogl Talabfahrt"
+   }
+  },
+  {
+   "number": "12a",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 12a Rosskar Mitte"
+   }
+  },
+  {
+   "number": "13",
+   "type": "2616-difficult",
+   "status": "closed",
+   "popup": {
+    "title": "Piste 13 Ferwall"
+   }
+  },
+  {
+   "number": "14",
+   "type": 2617,
+   "status": "closed",
+   "popup": {
+    "title": "Piste 14 Ferwall"
+   }
+  },
+  {
+   "number": "15",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 15 Mahdstuhl"
+   }
+  },
+  {
+   "number": "1a",
+   "type": 2617,
+   "status": "closed",
+   "popup": {
+    "title": "Piste 1a Hohe Mut Skiweg"
+   }
+  },
+  {
+   "number": "2",
+   "type": 2617,
+   "status": "closed",
+   "popup": {
+    "title": "Piste 2 Hohe Mut"
+   }
+  },
+  {
+   "number": "21",
+   "type": "2615-medium",
+   "status": "closed",
+   "popup": {
+    "title": "Piste 21"
+   }
+  },
+  {
+   "number": "31",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 31"
+   }
+  },
+  {
+   "number": "32",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 32"
+   }
+  },
+  {
+   "number": "33",
+   "type": "2615-medium",
+   "status": "open",
+   "popup": {
+    "title": "Piste 33"
+   }
+  },
+  {
+   "number": "34",
+   "type": "2616-difficult",
+   "status": "closed",
+   "popup": {
+    "title": "Piste 34"
+   }
+  },
+  {
+   "number": "35",
+   "type": "2616-difficult",
+   "status": "open",
+   "popup": {
+    "title": "Piste 35"
+   }
+  },
+  {
+   "number": "35",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 35 blau"
+   }
+  },
+  {
+   "number": "36",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 36"
+   }
+  },
+  {
+   "number": "37",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 37"
+   }
+  },
+  {
+   "number": "38",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 38"
+   }
+  },
+  {
+   "number": "4",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 4 Steinmann"
+   }
+  },
+  {
+   "number": "41",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 41"
+   }
+  },
+  {
+   "number": "42",
+   "type": "2615-medium",
+   "status": "open",
+   "popup": {
+    "title": "Piste 42"
+   }
+  },
+  {
+   "number": "43",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 43 Kirchenkarbahn II blau"
+   }
+  },
+  {
+   "number": "44",
+   "type": "2615-medium",
+   "status": "open",
+   "popup": {
+    "title": "Piste 44 Kirchenkarbahn II rot"
+   }
+  },
+  {
+   "number": "4a",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 4a Steinmann"
+   }
+  },
+  {
+   "number": "5",
+   "type": "2615-medium",
+   "status": "open",
+   "popup": {
+    "title": "Piste 5 Steinmann"
+   }
+  },
+  {
+   "number": "6",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 6 Familienabfahrt Plattachbahn Gipfellift"
+   }
+  },
+  {
+   "number": "3",
+   "type": "2615-medium",
+   "status": "open",
+   "popup": {
+    "title": "Piste 3 Zirbenwald"
+   }
+  },
+  {
+   "number": "30",
+   "type": "2615-medium",
+   "status": "open",
+   "popup": {
+    "title": "Piste 30"
+   }
+  },
+  {
+   "number": "28",
+   "type": "2616-difficult",
+   "status": "open",
+   "popup": {
+    "title": "Piste 28"
+   }
+  },
+  {
+   "number": "12",
+   "type": "2615-medium",
+   "status": "open",
+   "popup": {
+    "title": "Piste 12 Festkogl"
+   }
+  },
+  {
+   "number": "22",
+   "type": "2616-difficult",
+   "status": "closed",
+   "popup": {
+    "title": "Piste 22"
+   }
+  },
+  {
+   "number": "22a",
+   "type": "2616-difficult",
+   "status": "closed",
+   "popup": {
+    "title": "Piste 22a"
+   }
+  },
+  {
+   "number": "22b",
+   "type": "2614-easy",
+   "status": "closed",
+   "popup": {
+    "title": "Piste 22b"
+   }
+  },
+  {
+   "number": "22c",
+   "type": "2616-difficult",
+   "status": "closed",
+   "popup": {
+    "title": "Piste 22c"
+   }
+  },
+  {
+   "number": "23",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 23"
+   }
+  },
+  {
+   "number": "24",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 24"
+   }
+  },
+  {
+   "number": "25",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 25"
+   }
+  },
+  {
+   "number": "26",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 26"
+   }
+  },
+  {
+   "number": "27",
+   "type": "2614-easy",
+   "status": "open",
+   "popup": {
+    "title": "Piste 27"
+   }
+  }
+ ],
+ "pois": {
+  "202": [
+   {
+    "status": "open",
+    "popup": {
+     "title": "Zirben Alm"
+    }
+   },
+   {
+    "status": "closed",
+    "popup": {
+     "title": "Top Mountain Star"
+    }
+   },
+   {
+    "status": "open",
+    "popup": {
+     "title": "Top Schermer Schirm"
+    }
+   },
+   {
+    "status": "open",
+    "popup": {
+     "title": "Kirchenkarhütte"
+    }
+   },
+   {
+    "status": "open",
+    "popup": {
+     "title": "Schönwieshütte"
+    }
+   },
+   {
+    "status": "closed",
+    "popup": {
+     "title": "Wurmkoglhütte"
+    }
+   },
+   {
+    "status": "open",
+    "popup": {
+     "title": "Top Mountain Crosspoint"
+    }
+   },
+   {
+    "status": "closed",
+    "popup": {
+     "title": "Nederhütte"
+    }
+   },
+   {
+    "status": "open",
+    "popup": {
+     "title": "Downhill Bar"
+    }
+   },
+   {
+    "status": "open",
+    "popup": {
+     "title": "Downhill Grill"
+    }
+   },
+   {
+    "status": "closed",
+    "popup": {
+     "title": "Hohe Mut Alm"
+    }
+   },
+   {
+    "status": "closed",
+    "popup": {
+     "title": "quattro Festkogl Alm"
+    }
+   }
+  ]
+ }
+}

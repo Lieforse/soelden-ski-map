@@ -1,6 +1,6 @@
 // Weather readers and the snowboard rule. weather.json holds real answers from 25 Dec 2026, about 18:30.
 const assert = require('assert'), fs = require('fs'), d = __dirname + '/../docs/';
-const {readers, freshStations, validBulletin, topLevel, steps} = require(d + 'weather.js'), raw = JSON.parse(fs.readFileSync(__dirname + '/weather.json', 'utf8'));
+const {readers, freshStations, validBulletin, topLevel, steps} = new Function(['soelden/resort', 'weather'].map(f => fs.readFileSync(d + f + '.js', 'utf8').replace("'use strict';", '').replace(/if \(typeof module.*\n?/, '')).join('\n') + ';return {readers, freshStations, validBulletin, topLevel, steps}')(), raw = JSON.parse(fs.readFileSync(__dirname + '/weather.json', 'utf8'));
 const now = Date.parse('2026-12-25T18:45:00+01:00'), H = 36e5;
 const st = readers.stations(raw.stations);
 assert.deepEqual(st.map(s => [s.id, s.z, s.temp, s.change]), [['e', 2970, -2.5, 19.7], ['g', 2532, -0.3, 10.2], ['v', 1382, 2.5, 5]]);
@@ -14,7 +14,7 @@ const [g] = readers.forecast(raw.forecast), s = steps(g.hours, g.hours[0].t);
 assert.equal(s.length, 8); assert.equal(s[1].t - s[0].t, 3 * H); assert(g.hours.every(h => h.sky));
 assert.equal(s[1].snow, g.hours.slice(1, 4).reduce((a, h) => a + h.snow, 0)); assert.equal(steps(g.hours, now + 48 * H).length, 0);
 
-const src = ['i18n', 'data', 'router', 'guide'].map(f => fs.readFileSync(d + f + '.js', 'utf8').replace("'use strict';", '').replace(/if \(typeof module.*\n?/, '')).join('\n');
+const src = ['i18n', 'soelden/data', 'soelden/resort', 'router', 'guide'].map(f => fs.readFileSync(d + f + '.js', 'utf8').replace("'use strict';", '').replace(/if \(typeof module.*\n?/, '')).join('\n');
 const {guide, longestFlat, chains} = new Function(src + ';return {guide: buildGuide(parseRows(ROWS)), longestFlat, chains}')();
 const line = (...p) => p.map(([x, z]) => ({x, y: 0, z}));
 assert.equal(longestFlat(line([0, 100], [500, 0])), 0); assert.equal(longestFlat(line([0, 100], [300, 40], [500, 38], [800, -20])), 220);   // 50 m windows from 290 to 510

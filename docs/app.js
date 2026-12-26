@@ -1,11 +1,10 @@
 'use strict';
 // ---------- Config ----------
 const HOSTED = document.documentElement.dataset.host === 'artifact';   // no GPS or offline storage there
-const BBOX = {s: 46.905, w: 10.875, n: 46.997, e: 11.029};
-const PLACES = {soelden: [46.9555, 10.9900, 13.1], hoch: [46.9730, 10.9800, 15], glacier: [46.9270, 10.9330, 13.8]};
-const START_POINTS = [['Giggijoch valley station (C30)', 'C30'], ['Gaislachkogl valley station (A10)', 'A10'], ['Hochsölden (C38)', 'C38'], ['Rettenbach glacier (E61)', 'E61'], ['Tiefenbach glacier (E66)', 'E66']].map(([n, l]) => [T(n), l]);
-// Relief images: west, south, east, north in web mercator metres
-const RELIEF = [[1208316.5, 5933959, 1218100.5, 5941297], [1218100.5, 5933959, 1227884.5, 5941297], [1208316.5, 5926621, 1218100.5, 5933959], [1218100.5, 5926621, 1227884.5, 5933959]];
+const BBOX = RESORTS[PLACE].box, OTHERS = Object.keys(RESORTS).filter(k => k !== PLACE);
+const START_POINTS = RESORT.from.map(([n, l]) => [T(n), l]);
+// Relief: four images of 9784 x 7338 web mercator metres. Each is [west, south, east, north]
+const RELIEF = [0, 1, 2, 3].map(i => { const w = RESORT.relief[0] + i % 2 * 9784, n = RESORT.relief[1] - (i >> 1) * 7338; return [w, n - 7338, w + 9784, n]; });
 const COLOR = {b: '#0067c5', r: '#d5202a', k: '#15181b', s: '#d46200', u: '#5d6b74', L: '#6a2bb0', poi: '#0d7a55', stay: '#10202b', see: '#10202b', pass: '#10202b', wc: '#48606f'};
 const LIFT = {gondola: 'Gondola', chair_lift: 'Chairlift', 't-bar': 'T-bar', platter: 'Button lift', rope_tow: 'Rope tow', magic_carpet: 'Moving carpet', funicular: 'Funicular'}; each(LIFT);
 const OFF = '#8b989f', OFF_TEXT = '#66747d';              // closed
@@ -16,9 +15,11 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const canvas = $('map'), screen2d = canvas.getContext('2d'), sceneCanvas = document.createElement('canvas');
 let ctx = sceneCanvas.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
-const store = {get(k) { try { return JSON.parse(localStorage.getItem('soelden.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('soelden.' + k, JSON.stringify(v)); } catch { /* private mode */ } }};
+// What belongs to a resort (home, marks, status, tour) is kept under its name, the rest for the whole app
+const SHARED = ['guided', 'credited', 'level', 'board', 'hidden'], keyOf = k => (SHARED.includes(k) ? 'soelden.' : PLACE + '.') + k;
+const store = {get(k) { try { return JSON.parse(localStorage.getItem(keyOf(k))); } catch { return null; } }, set(k, v) { try { localStorage.setItem(keyOf(k), JSON.stringify(v)); } catch { /* private mode */ } }};
 
-const ICONS = {food: 'M7 3v7a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17 21V3c-2 1-3 4-3 8h3', hut: 'M3 12 12 4l9 8M6 10v10h12V10M10.5 20v-5h3v5', wc: 'M7 7.2V7M5 11h4l-1 9H6zM17 7.2V7M17 11l-3 6h6zM17 17v3', loc: 'M12 3 5 20l7-4 7 4z', tap: 'M12 5v14M5 12h14', walk: 'M5 12h13m-5-5 5 5-5 5'};
+const ICONS = {lift: 'M4 6 20 3M12 4.5V9M7 9h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM5 14h14', food: 'M7 3v7a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17 21V3c-2 1-3 4-3 8h3', hut: 'M3 12 12 4l9 8M6 10v10h12V10M10.5 20v-5h3v5', wc: 'M7 7.2V7M5 11h4l-1 9H6zM17 7.2V7M17 11l-3 6h6zM17 17v3', loc: 'M12 3 5 20l7-4 7 4z', tap: 'M12 5v14M5 12h14', walk: 'M5 12h13m-5-5 5 5-5 5'};
 const ICON2D = Object.fromEntries(Object.entries(ICONS).map(([k, d]) => [k, new Path2D(d)]));
 const icon = k => `<svg viewBox="0 0 24 24"><path d="${ICONS[k]}"/></svg>`;
 
@@ -26,12 +27,12 @@ const icon = k => `<svg viewBox="0 0 24 24"><path d="${ICONS[k]}"/></svg>`;
 const S16 = 256 * 2 ** 16;
 const mercX = lon => (lon + 180) / 360;
 const mercY = lat => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2; };
-const OX = mercX(10.96), OY = mercY(46.955);
+const OX = mercX(RESORT.centre[1]), OY = mercY(RESORT.centre[0]);
 const project = (lat, lon) => [(mercX(lon) - OX) * S16, (mercY(lat) - OY) * S16];
-const M_PER_UNIT = 40075016.7 * Math.cos(46.955 * Math.PI / 180) / S16;
+const M_PER_UNIT = 40075016.7 * Math.cos(RESORT.centre[0] * Math.PI / 180) / S16;
 // Metres used by the router <-> world units
-const toWorldXY = p => project(46.905 + p.y / GY / 5e4, 10.875 + p.x / GX / 5e4);
-const toMetres = (wx, wy) => { const lon = (wx / S16 + OX) * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (wy / S16 + OY)))) * 180 / Math.PI; return {x: (lon - 10.875) * 5e4 * GX, y: (lat - 46.905) * 5e4 * GY}; };
+const toWorldXY = p => project(RESORT.grid[0] + p.y / GY / 5e4, RESORT.grid[1] + p.x / GX / 5e4);
+const toMetres = (wx, wy) => { const lon = (wx / S16 + OX) * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (wy / S16 + OY)))) * 180 / Math.PI; return {x: (lon - RESORT.grid[1]) * 5e4 * GX, y: (lat - RESORT.grid[0]) * 5e4 * GY}; };
 
 let W = 0, H = 0, dpr = 1, queued = false, sceneDirty = true;
 const view = {x: 0, y: 0, z: 13, r: 0};   // r: how far the map is turned clockwise, 0 is north up
@@ -97,7 +98,7 @@ const ROWS_P = parseRows(ROWS), guide = buildGuide(ROWS_P), graph = buildGraph(R
 const lines = ROWS_P.map(r => {
   const pts = r.pts.map(toWorldXY), path = new Path2D(); let len = 0;
   pts.forEach((p, i) => i ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1]));
-  return {r, pts, path, kind: r.kind, key: r.key, label: r.label, name: r.name || '', cum: pts.map((p, i) => i ? len += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), len};
+  return {r, pts, path, kind: r.kind, key: r.key, label: r.label || r.name || '', name: r.name || '', cum: pts.map((p, i) => i ? len += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), len};
 });
 const pois = [], peaks = [];
 PLACES_DATA.split('\n').forEach((row, id) => {
@@ -123,7 +124,7 @@ const AREAS = AREAS_DATA.split('\n').map(row => {
   for (const r of rings.split(';')) { r.split(' ').forEach((p, i) => { const [gx, gy] = p.split(',').map(Number), [x, y] = toWorldXY({x: gx * GX, y: gy * GY}); i ? path.lineTo(x, y) : path.moveTo(x, y); }); path.closePath(); }
   return {ice: kind === 'ice', path};
 });
-const AREA_NAMES = [['Sölden', 46.9675, 11.0095], ['Hochsölden', 46.9786, 10.9845], ['Rettenbach glacier', 46.9321, 10.93145], ['Tiefenbach glacier', 46.91842, 10.92709]].map(([n, ...p]) => [T(n), ...p]);
+const AREA_NAMES = RESORT.areas.map(([n, ...p]) => [T(n), ...p]);
 const item = k => guide.get(k) || pois.find(p => p.key === k);
 
 // ---------- Closed today ----------
@@ -132,8 +133,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMo
 const closed = new Set();
 let marks = {}, live = null;                             // marks: key -> closed or not. live: what readStatus() gave, plus when.
 // An open run or lift is no use if nothing open leads to it. cut: metres from its start that cannot be reached today.
-// Starts: the valley stations, Hochsölden and the glacier car parks, which have roads.
-const START_NODES = ['C30', 'A10', 'B20', 'B21', 'B22', 'C38', 'E61', 'E66'].flatMap(n => graph.lifts.filter(l => (l.label || {'Innerwald I': 'B21', 'Innerwald II': 'B22'}[l.name]) === n).map(l => l.pts[0].n));
+const START_NODES = RESORT.roots.flatMap(n => graph.lifts.filter(l => (l.label || l.name) === n).map(l => l.pts[0].n));
 const always = reached(graph, START_NODES, new Set());
 function cutOff() {
   const now = reached(graph, START_NODES, closed), first = (r, set) => r.lift ? set.has(r.pts[0].n) || r.twoWay && set.has(r.pts[1].n) ? 0 : 1 : r.chain.findIndex(p => set.has(p.n));
@@ -171,7 +171,9 @@ const inTab = o => tab === 'runs' ? !o.poi && !o.lift : tab === 'lifts' ? !!o.li
 const passes = o => o.stay ? false : o.poi ? !flt.tags.size && (flt.what === 'all' || flt.what === 'poi') : o.lift ? !flt.tags.size && (flt.what === 'all' || flt.what === 'L') : (flt.what === 'all' || flt.what === o.kind) && [...flt.tags].every(t => o.tags.includes(t));
 
 // What the user does not want to see. It only changes the map: routes, search and an opened item stay as they are.
-const HIDE = {L: 'Lifts', s: 'Ungroomed routes', off: 'Closed today#many', far: 'Open, but out of reach', pass: 'Ski pass sales', see: '007 and BIG3', poi: 'Food and huts', wc: 'Toilets#many', peak: 'Peaks', area: 'Glacier and village areas'}; each(HIDE);
+const HIDE = {L: 'Lifts', s: 'Ungroomed routes', off: 'Closed today#many', far: 'Open, but out of reach', pass: 'Ski pass sales', see: '007 and BIG3', poi: 'Food and huts', wc: 'Toilets#many', peak: 'Peaks', area: RESORT.ice ? 'Glacier and village areas' : 'Village areas'}; each(HIDE);
+if (!PASS_PLACES.length) delete HIDE.pass;
+if (!STOPS.length) delete HIDE.see;
 const hidden = new Set(store.get('hidden') || []);
 const seen = l => l.key === selected || feeders.includes(l.key) || !hidden.has(l.r.lift ? 'L' : l.kind) && !hidden.has(closed.has(l.key) ? 'off' : l.cut === Infinity && 'far');
 const poiSeen = p => p.key === selected || passes(p) && (flt.what === 'poi' || !hidden.has(p.kind));
@@ -179,7 +181,7 @@ const poiSeen = p => p.key === selected || passes(p) && (flt.what === 'poi' || !
 // ---------- Terrain ----------
 const relief = RELIEF.map(([w, s, e, n], i) => {
   const wx = m => (m / 40075016.686 + .5 - OX) * S16, wy = m => (.5 - m / 40075016.686 - OY) * S16;
-  const img = new Image(); img.onload = redraw; img.src = `terrain-${i}.jpg`;
+  const img = new Image(); img.onload = redraw; img.src = `${PLACE}/terrain-${i}.jpg`;
   return {img, x0: wx(w), y0: wy(n), x1: wx(e), y1: wy(s)};
 });
 
@@ -304,17 +306,19 @@ function draw() {
     const [x, y] = toScreen(...project(lat, lon)); ctx.font = `600 ${z < 13 ? 12 : 14}px ${FONT}`; const w = ctx.measureText(name).width;
     if (free(x, y, w + 4, 16)) { ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffffb3'; ctx.strokeText(name, x, y); ctx.fillStyle = '#4a5e6b'; ctx.fillText(name, x, y); }
   }
+  const named = l => l.r.lift && !l.r.label && z < 14.2;    // a lift without a number: from far away its name is small and comes after the runs
   // Labels. The selected item goes first so it always wins the space.
-  const order = [...sel, ...lines.filter(l => feeders.includes(l.key)), ...live1.filter(l => l.r.lift), ...live1.filter(l => !l.r.lift), ...vis.filter(l => off(l) && (z >= 13.4 || l.key === selected))].filter((l, i, all) => l.label && (on(l) || l.key === selected || feeders.includes(l.key)) && all.indexOf(l) === i);
+  const order = [...sel, ...lines.filter(l => feeders.includes(l.key)), ...live1.filter(l => l.r.lift && !named(l)), ...live1.filter(l => !l.r.lift), ...live1.filter(named), ...vis.filter(l => off(l) && (z >= 13.4 || l.key === selected))].filter((l, i, all) => l.label && (on(l) || l.key === selected || feeders.includes(l.key)) && all.indexOf(l) === i);
   if (!dim) for (const l of order) {
     const px = l.len * s;
     if (px < (l.r.lift && z < 13.4 ? 60 : 34) && l.key !== selected) continue;
     for (let i = 0, n = Math.min(4, Math.max(1, Math.floor(px / 420))); i < n; i++) {
       if (l.len * (i + .5) / n < l.cut && !off(l) && l.key !== selected && hidden.has('far')) continue;
       const [wx, wy] = at(l, l.len * (i + .5) / n), [x, y] = toScreen(wx, wy);
-      const w = pill((l.label.length > 14 ? l.label.slice(0, 13) + '…' : l.label) + (unsure(l.key) ? ' ?' : ''), x, y, COLOR[l.kind], l.r.lift, off(l), l.len * (i + .5) / n < l.cut);
+      if (named(l) && l.key !== selected) { ctx.font = `600 12px ${FONT}`; const tw = ctx.measureText(l.label).width; if (!off(l) && !i && free(x, y, tw + 4, 15)) { haloText(l.label, x, y, COLOR.L, `600 12px ${FONT}`); labelled.set(l, [wx, wy]); } continue; }
+      const w = pill((l.label.length > 14 && !l.r.lift ? l.label.slice(0, 13) + '…' : l.label) + (unsure(l.key) ? ' ?' : ''), x, y, COLOR[l.kind], l.r.lift, off(l), l.len * (i + .5) / n < l.cut);
       if (w) labelled.set(l, [wx, wy]);
-      if (w && l.r.lift && z >= 14.2 && l.name && !i) { ctx.font = `600 13px ${FONT}`; const tw = ctx.measureText(l.name).width; if (free(x, y + 21, tw, 15)) haloText(l.name, x, y + 21, off(l) ? OFF_TEXT : COLOR.L, `600 13px ${FONT}`); }
+      if (w && l.r.lift && z >= 14.2 && l.name !== l.label && !i) { ctx.font = `600 13px ${FONT}`; const tw = ctx.measureText(l.name).width; if (free(x, y + 21, tw, 15)) haloText(l.name, x, y + 21, off(l) ? OFF_TEXT : COLOR.L, `600 13px ${FONT}`); }
     }
   }
   if (z >= 14 || flt.what === 'poi') for (const p of pois) if (!p.see && !p.pass && poiSeen(p)) {
@@ -503,7 +507,7 @@ const fmt = m => m < 950 ? T`${Math.round(m / 10) * 10} m` : T`${dec(m / 1000)} 
 const low = t => /^(Run|Unnumbered|Траса|Траси|Ненумерований)/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;   // a title inside a sentence
 const mins = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? T`${m} min` : T`${Math.floor(m / 60)} h ${m % 60} min`; };
 const title = o => o.poi ? o.name : o.lift ? o.name || o.label : /^\d/.test(o.label) ? T`Run ${o.label}` : o.label === 'Gaislachalm' ? T('Gaislachalm ungroomed routes') : o.label === 'Mini' ? T('Mini practice slope') : o.label || T('Unnumbered link');
-const badge = o => { const t = o.poi ? '' : o.lift ? o.label : /^\d/.test(o.label) ? o.label : ''; return `<span class="badge${o.lift ? ' sq' : ''}${closed.has(o.key) ? ' off' : ''}" style="--c:${COLOR[o.poi ? o.kind : o.lift ? 'L' : o.kind]}">${o.see ? o.see.tag : o.pass ? '€' : o.poi ? icon(o.kind === 'wc' ? 'wc' : o.hut ? 'hut' : 'food') : esc(t)}</span>`; };
+const badge = o => { const t = o.poi ? '' : o.lift ? o.label : /^\d/.test(o.label) ? o.label.split(' ')[0] : ''; return `<span class="badge${o.lift ? ' sq' : ''}${closed.has(o.key) ? ' off' : ''}" style="--c:${COLOR[o.poi ? o.kind : o.lift ? 'L' : o.kind]}">${o.see ? o.see.tag : o.pass ? '€' : o.poi ? icon(o.kind === 'wc' ? 'wc' : o.hut ? 'hut' : 'food') : o.lift && !t ? icon('lift') : esc(t)}</span>`; };
 const liftMin = r => Math.max(1, Math.round(liftSeconds(r) / 60));
 function sub(o) {
   if (o.see) return o.see.tag === '007' ? 'James Bond, Spectre' : T('Viewing platform');
@@ -511,7 +515,7 @@ function sub(o) {
   if (o.stay) return o.about + (o.other ? T` · also ${o.other}` : '');
   if (o.poi) return o.kind === 'wc' ? T('Toilets') : o.hut ? T('Mountain hut') : T('Food and drinks');
   if (o.lift) { const r = o.row; return T`${LIFT[r.type]}, ${T(r.pts[1].z - r.pts[0].z >= 0 ? 'up' : 'down')} ${Math.abs(r.pts[1].z - r.pts[0].z)} m, about ${liftMin(r)} min`; }
-  return `${COLOURS[o.kind]}, ${fmt(o.len)}` + (o.tags.some(t => t !== 'route' && t !== 'long') ? ' · ' + o.tags.filter(t => t !== 'route' && t !== 'long').map(t => TAGS[t][0]).slice(0, 2).join(', ') : '');
+  return `${COLOURS[o.kind]}, ${fmt(o.len)}` + (o.tags.some(t => t !== 'route' && t !== 'long') ? ' · ' + o.tags.filter(t => t !== 'route' && t !== 'long').map(t => T(TAGS[t][0])).slice(0, 2).join(', ') : '');
 }
 // Ways up to a run: the lifts that lead to its highest starts
 function waysUp(o) {
@@ -605,7 +609,8 @@ function results() {
   const all = [...guide.values()].filter(g => (g.label || g.name) && !(choosing && g.lift && small(g.row))).concat(pois).filter(o => q ? o.see ? plain(`${o.name} ${o.see.tag} ${sub(o)} ${o.text}`).includes(q) : o.stay ? q.split(/\s+/).every(w => plain(`${o.name} ${o.about} ${o.other}`).includes(w)) : plain(`${o.label || ''} ${o.name || ''} ${title(o)}${o.pass ? ' ski pass skipass skypass ticket kassa скіпас скипас квиток каса' : ''}`).includes(q) : inTab(o) && (choosing || tab !== 'runs' || passes(o)));
   const rank = o => o.see ? 0.5 : o.pass && !q ? 1 : o.stay ? choosing === 'home' ? -1 : 3 : o.poi ? 2 : o.lift ? 1 : 0, exact = o => q && plain(o.label || '') === q ? 0 : 1;
   all.sort((a, b) => exact(a) - exact(b) || rank(a) - rank(b) || (a.label || a.name).localeCompare(b.label || b.name, 'de', {numeric: true}));
-  const quick = choosing && !q ? [...(choosing === 'to' ? [home ? `<li><button data-quick="home"><span class="badge" style="--c:#10202b">${icon('hut')}</span><span>${T('Home')}<span>${esc(home.name)}</span></span></button></li>` : '', `<li><button data-quick="sethome"><span class="badge" style="--c:#48606f">${icon('hut')}</span><span>${T(home ? 'Change home' : 'Set your home')}<span>${T('Your hotel, or the lift near it')}</span></span></button></li>`] : []), ...(choosing === 'tour' && home ? [`<li><button data-quick="home"><span class="badge" style="--c:#10202b">${icon('hut')}</span><span>${T('Home')}<span>${esc(home.name)}</span></span></button></li>`] : []), ...((choosing === 'from' || choosing === 'tour') && !HOSTED ? [`<li><button data-quick="gps">${`<span class="badge" style="--c:${COLOR.b}">${icon('loc')}</span>`}<span>${T('My position')}</span></button></li>`] : []), `<li><button data-quick="tap"><span class="badge" style="--c:#10202b">${icon('tap')}</span><span>${T('Tap a point on the map')}</span></button></li>`, ...START_POINTS.map(([n, l]) => `<li><button data-lift="${l}"><span class="badge sq" style="--c:${COLOR.L}">${l}</span><span>${n}</span></button></li>`)] : [];
+  const quick = choosing && !q ? [...(choosing === 'to' ? [home ? `<li><button data-quick="home"><span class="badge" style="--c:#10202b">${icon('hut')}</span><span>${T('Home')}<span>${esc(home.name)}</span></span></button></li>` : '', `<li><button data-quick="sethome"><span class="badge" style="--c:#48606f">${icon('hut')}</span><span>${T(home ? 'Change home' : 'Set your home')}<span>${T('Your hotel, or the lift near it')}</span></span></button></li>`] : []), ...(choosing === 'tour' && home ? [`<li><button data-quick="home"><span class="badge" style="--c:#10202b">${icon('hut')}</span><span>${T('Home')}<span>${esc(home.name)}</span></span></button></li>`] : []), ...((choosing === 'from' || choosing === 'tour') && !HOSTED ? [`<li><button data-quick="gps">${`<span class="badge" style="--c:${COLOR.b}">${icon('loc')}</span>`}<span>${T('My position')}</span></button></li>`] : []), `<li><button data-quick="tap"><span class="badge" style="--c:#10202b">${icon('tap')}</span><span>${T('Tap a point on the map')}</span></button></li>`, ...START_POINTS.map(([n, l]) => `<li><button data-lift="${l}"><span class="badge sq" style="--c:${COLOR.L}">${l.length > 4 ? icon('lift') : l}</span><span>${n}</span></button></li>`)] : [];
+  if (!choosing && q.length > 2) for (const k of OTHERS) if (plain(RESORTS[k].name + ' ' + RESORTS[k].words).includes(q)) quick.push(`<li><button data-place="${k}"><span class="badge" style="--c:#10202b">${icon('walk')}</span><span>${T(RESORTS[k].title)}<span>${T('Open the map of this ski area')}</span></span></button></li>`);
   $('q').placeholder = T(choosing === 'home' ? 'Type your hotel’s name' : 'Run, lift, hut or hotel');
   $('results').innerHTML = quick.join('') + (all.map(o => `<li><button data-key="${esc(o.key)}"${closed.has(o.key) ? ' class="off"' : ''}>${badge(o)}<span>${esc(title(o))}<span>${esc(sub(o))}${closed.has(o.key) ? ' · ' + T('Closed today') : o.poi && hutLine(o) ? ' · ' + hutLine(o) : ''}</span></span>${o.h ? strip(o) : ''}</button></li>`).join('') || `<li><p>${T(choosing === 'home' ? 'Nothing matches. Try part of the name, or clear the search and tap your hotel on the map.' : 'Nothing matches. Try a run number like 13, or the name of a lift, hut or hotel.')}</p></li>`);
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', !q && b.dataset.tab === tab);
@@ -635,7 +640,7 @@ $('fKinds').onclick = $('fTags').onclick = e => { const b = e.target.closest('bu
 $('fHide').onclick = e => { const k = e.target.closest('button')?.dataset.h; if (!k) return; hidden.has(k) ? hidden.delete(k) : hidden.add(k); store.set('hidden', [...hidden]); renderQuick(); redraw(); };
 $('fClear').onclick = () => { hidden.clear(); store.set('hidden', []); clearAll(); };
 $('fShow').onclick = () => { $('filter').close(); select(null); const L = lines.filter(l => !l.r.lift && passes(guide.get(l.key))); if (L.length && filtering()) fit(L.flatMap(l => l.pts), 100); };
-function openSearch(which = null) { choosing = which; tab = which ? 'lifts' : 'runs'; $('q').value = ''; $('searchTitle').textContent = T(which === 'from' ? 'Start from' : which === 'to' ? 'Go to' : which === 'home' ? 'Your hotel or lift' : which === 'tour' ? 'Tour starts from' : 'Explore'); results(); $('jump').hidden = !!which; $('search').showModal(); $('results').scrollTop = 0; if (!which) $('search').focus(); }
+function openSearch(which = null) { choosing = which; tab = which ? 'lifts' : 'runs'; $('q').value = ''; $('searchTitle').textContent = T(which === 'from' ? 'Start from' : which === 'to' ? 'Go to' : which === 'home' ? 'Your hotel or lift' : which === 'tour' ? 'Tour starts from' : 'Explore'); results(); $('jump').hidden = document.querySelector('#search .resorts').hidden = !!which; $('search').showModal(); $('results').scrollTop = 0; if (!which) $('search').focus(); }
 $('openSearch').onclick = () => openSearch();
 $('q').oninput = () => { results(); $('results').scrollTop = 0; };
 $('q').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('q').blur(); } };
@@ -645,6 +650,7 @@ function applied() { results(); renderQuick(); redraw(); }
 $('results').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.quick === 'sethome') { choosing = 'home'; tab = 'lifts'; $('searchTitle').textContent = T('Your hotel or lift'); results(); $('results').scrollTop = 0; return; }
+  if (b.dataset.place) return openResort(b.dataset.place);
   $('search').close();
   if (!choosing) return select(b.dataset.key, true);
   const w = choosing; choosing = null;
@@ -702,7 +708,7 @@ function homeNote() {
   return (!h ? `<p class="warn">${T('<b>Too late today to catch every lift on this way.</b> Below is the way when the lifts run.')}</p>` :
     h.any ? `<p>${T('<b>No lift needed.</b> Be down before the runs close. The signs say when.')}</p>` :
     `<p>${T`<b>Leave by ${hhmm(Math.max(inDay(), h.leave - SPARE))}</b> to catch ${esc(l.label || '')} ${esc(l.name)}, last ride ${T(h.down ? 'down' : 'up')} ${hhmm(h.last)}. That is with ${T(h.leave - SPARE > inDay() ? '10 minutes' : 'less than 10 minutes')} to spare.`}</p>`) +
-    `<p class="small">${T`Lift times: soelden.com, ${T(TIMES_READ)}. They change during the season, so check the sign at the lift.`}</p>`;
+    `<p class="small">${T`Lift times: ${RESORT.site}, ${T(TIMES_READ)}. They change during the season, so check the sign at the lift.`}</p>`;
 }
 let homeAt = 0, warned = {}, quietUntil = 0;
 function watchHome() {                                   // once a minute while GPS is on
@@ -717,7 +723,7 @@ function drawSteps(steps) {
   for (const s of steps) {
     const pts = s.pts.map(toWorldXY), path = new Path2D(); let len = 0;
     pts.forEach((p, i) => i ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1]));
-    plan.draw.push({s, pts, path, len: pts.reduce((a, p, i) => i ? a + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0, 0), cum: pts.map((p, i) => i ? len += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), walk: s.walk, lift: s.row?.lift, color: s.walk ? '#10202b' : s.row.lift ? COLOR.L : COLOR[s.row.kind], label: s.walk ? '' : s.row.label});
+    plan.draw.push({s, pts, path, len: pts.reduce((a, p, i) => i ? a + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0, 0), cum: pts.map((p, i) => i ? len += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), walk: s.walk, lift: s.row?.lift, color: s.walk ? '#10202b' : s.row.lift ? COLOR.L : COLOR[s.row.kind], label: s.walk ? '' : s.row.label || s.row.name || ''});
   }
 }
 function compute(quiet) {
@@ -753,7 +759,7 @@ function renderRoute() {
   if (leg) { $('tourNow').innerHTML = `${esc(leg.title)}<span>${esc(leg.note)}</span>`; $('tourNext').textContent = leg.button; $('tourPrev').disabled = !trip?.past.length; }
   $('fromBtn').textContent = plan.from ? plan.from.name : T('Choose a start'); $('toBtn').textContent = plan.to ? plan.to.name : T('Choose a destination');
   for (const b of $('levels').children) b.setAttribute('aria-pressed', +b.dataset.l === plan.level);
-  const r = plan.route; let h = ''; $('openTour').hidden = $('openHome').hidden = !!r || !!leg; $('homeText').innerHTML = `${T(home ? 'Change home' : 'Set your home')}<span>${home ? esc(home.name) : T('Your hotel, or the lift near it')}</span>`;
+  const r = plan.route; let h = ''; $('openHome').hidden = !!r || !!leg; $('openTour').hidden = !STOPS.length || !!r || !!leg; $('homeText').innerHTML = `${T(home ? 'Change home' : 'Set your home')}<span>${home ? esc(home.name) : T('Your hotel, or the lift near it')}</span>`;
   $('routeTitle').innerHTML = r ? `${mins(r.sec)}<span>${[r.lifts && T`${r.lifts} lift${r.lifts > 1 ? 's' : ''}`, r.ski > 30 && T`${fmt(r.ski)} skiing`, r.walk > 30 && T`${fmt(r.walk)} on foot`].filter(Boolean).join(' · ')}</span>` : `${T('Plan a route')}<span>${T('Lifts and runs, by difficulty')}</span>`;
   if (r) {
     const steep = r.steps.filter(s => s.row && !s.row.lift).reduce((a, s) => Math.max(a, steepest(withD(s.pts))), 0);
@@ -872,7 +878,10 @@ function onPos(p) {
   const located = gpsPoint(); me = {x, y, inside, acc: c.accuracy, heading: c.speed > 1 && Number.isFinite(c.heading) ? c.heading : null};
   $('coords').textContent = T`Your position: ${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)} (within ${Math.round(c.accuracy)} m)` + (c.altitude ? T`, about ${Math.round(c.altitude)} m high` : '');
   $('share').hidden = !inside; $('share').dataset.at = `${c.latitude.toFixed(5)},${c.longitude.toFixed(5)}`;
-  if (!inside) { toast(T('You are outside the Sölden map area.'), 4000); setFollow(false); if (plan.from?.waiting) { plan.from = null; renderRoute(); } frame(); return; }
+  const other = !inside && OTHERS.find(k => inResort(k, c.latitude, c.longitude));
+  if (other) toast(T`You are in ${RESORTS[other].name}. Tap here to open its map.`, 0, () => { try { sessionStorage.setItem('locate', 1); } catch { /* blocked */ } openResort(other); });
+  else if (!inside) toast(T('You are outside the ' + RESORTS[PLACE].name + ' map area.'), 4000);
+  if (!inside) { setFollow(false); if (plan.from?.waiting) { plan.from = null; renderRoute(); } frame(); return; }
   if (follow && !ptr.size) flyTo({...aboveSheet(x, y), z: view.z < 14.5 ? 15.5 : view.z}, 600);
   if (plan.from?.waiting) { plan.from = gpsPoint(); openRoute(); }
   else if (plan.tour && tourStart?.gps && !located) renderTour();
@@ -905,12 +914,14 @@ async function share(button, note, data) {
   catch (e) { if (e.name !== 'AbortError') note.textContent = data.url; }
 }
 $('shareApp').hidden = HOSTED;
-$('shareApp').onclick = () => share($('shareApp'), $('appLink'), {title: T('Sölden ski map'), url: location.origin + location.pathname});
+$('shareApp').onclick = () => share($('shareApp'), $('appLink'), {title: document.title, url: location.origin + location.pathname + (PLACE === 'soelden' ? '' : '#' + PLACE)});
 $('share').onclick = () => {
   const [lat, lon] = $('share').dataset.at.split(','), url = `${location.origin}${location.pathname}#at=${lat},${lon},${Math.floor(Date.now() / 1000)}`;
-  share($('share'), $('shareLink'), {title: T('My position in Sölden'), url});
+  share($('share'), $('shareLink'), {title: T('My position in ' + RESORTS[PLACE].name), url});
 };
 function openShared() {
+  const other = linked(PLACE); if (other && other !== PLACE) return location.reload();   // resorts.js then opens the right map
+  if (other && !location.hash.startsWith('#at=')) history.replaceState(null, '', location.pathname);
   const m = location.hash.match(/^#at=(\d+\.\d+),(\d+\.\d+),(\d{9,11})$/); if (!m) return;
   const lat = +m[1], lon = +m[2], t = new Date(m[3] * 1000);
   history.replaceState(null, '', location.pathname);
@@ -944,8 +955,8 @@ function renderWeather() {
   const now = Date.now(), st = freshStations(wx.stations, now), b = validBulletin(wx.bulletin, now), [g, e] = (wx.forecast || []).map(f => steps(f.hours, now)), gone = `<p>${T('Not loaded, or too old to show. It needs signal.')}</p>`;
   const day = t => new Date(t).toLocaleDateString(LOCALE, {weekday: 'short'});
   $('wxBody').innerHTML = `<h2>${T('Avalanche danger')}</h2>` + (b ? `<p><b>${b.ratings.slice().sort((x, y) => y.level - x.level).map(r => T`Level ${r.level} of 5 (${T(r.word)}) ${where(r)}${part[r.part] || ''}`).join('.<br>')}.</b></p><p class="small">${T`Valid until ${day(b.to)} ${clock(b.to)}. It is for ground outside open, marked runs.`}</p>` : gone) +
-    '<p><a href="https://avalanche.report/bulletin/latest?region=AT-07-20&amp;language=en" target="_blank" rel="noopener">' + T('Read the full bulletin') + `</a></p><h2>${T('Measured')}</h2>` + (st.length ? `<table><tr>${['Where', 'Air', 'Snow depth', 'In 24 h'].map(h => `<th>${T(h)}</th>`).join('')}</tr>${st.map(s => `<tr><td>${T(s.name)}<span>${metres(s.z)}, ${clock(s.at)}</span></td><td>${deg(s.temp)}</td><td>${s.depth === null ? '–' : T`${Math.round(s.depth)} cm`}</td><td>${s.change === null ? '–' : T`${(s.change >= .5 ? '+' : '') + (Math.round(s.change) || 0)} cm`}</td></tr>`).join('').replace(/>-/g, '>−')}</table><p class="small">${T('“In 24 h” is the change in depth. Snow settles, so more may have fallen.')}</p>` : gone) +
-    `<h2>${T('Forecast for Giggijoch')}</h2>` + (g?.length ? `<table><tr>${['When', 'Sky', 'Air', 'Snow', 'Gusts'].map(h => `<th>${T(h)}</th>`).join('')}</tr>${g.map(h => `<tr><td>${day(h.t)} ${clock(h.t)}</td><td>${T(h.sky)}</td><td>${deg(h.temp)}</td><td>${h.snow >= .1 ? T`${dec(h.snow)} cm` : '–'}</td><td>${T`${Math.round(h.gust)} km/h`}</td></tr>`).join('')}</table><p class="small">${T`On the glacier at ${metres(wx.forecast[1].z)}: ${e.slice(0, 4).map(h => T`${clock(h.t)} ${deg(h.temp)}, gusts ${Math.round(h.gust)} km/h`).join('; ')}. Strong wind can stop lifts.`}</p>` : gone);
+    '<p><a href="https://avalanche.report/bulletin/latest?region=' + REGION + '&amp;language=en" target="_blank" rel="noopener">' + T('Read the full bulletin') + `</a></p><h2>${T('Measured')}</h2>` + (st.length ? `<table><tr>${['Where', 'Air', 'Snow depth', 'In 24 h'].map(h => `<th>${T(h)}</th>`).join('')}</tr>${st.map(s => `<tr><td>${T(s.name)}<span>${metres(s.z)}, ${clock(s.at)}</span></td><td>${deg(s.temp)}</td><td>${s.depth === null ? '–' : T`${Math.round(s.depth)} cm`}</td><td>${s.change === null ? '–' : T`${(s.change >= .5 ? '+' : '') + (Math.round(s.change) || 0)} cm`}</td></tr>`).join('').replace(/>-/g, '>−')}</table><p class="small">${T('“In 24 h” is the change in depth. Snow settles, so more may have fallen.')}</p>` : gone) +
+    `<h2>${T(RESORT.forecast)}</h2>` + (g?.length ? `<table><tr>${['When', 'Sky', 'Air', 'Snow', 'Gusts'].map(h => `<th>${T(h)}</th>`).join('')}</tr>${g.map(h => `<tr><td>${day(h.t)} ${clock(h.t)}</td><td>${T(h.sky)}</td><td>${deg(h.temp)}</td><td>${h.snow >= .1 ? T`${dec(h.snow)} cm` : '–'}</td><td>${T`${Math.round(h.gust)} km/h`}</td></tr>`).join('')}</table><p class="small">${T(RESORT.high, metres(wx.forecast[1].z), e.slice(0, 4).map(h => T`${clock(h.t)} ${deg(h.temp)}, gusts ${Math.round(h.gust)} km/h`).join('; '))}</p>` : gone);
 }
 $('live').onclick = () => { renderWeather(); $('weather').showModal(); };
 
@@ -981,7 +992,7 @@ $('openInfo').onclick = async () => {
   $('info').showModal();
   if (HOSTED) return;
   let ok = false;
-  try { ok = !!navigator.serviceWorker?.controller && !!(await caches.match('terrain-3.jpg')); } catch { /* storage blocked */ }
+  try { ok = !!navigator.serviceWorker?.controller && !!(await caches.match('gurgl/terrain-3.jpg')); } catch { /* storage blocked */ }
   $('offline').textContent = T(ok ? 'Saved on this phone. It works without signal.' : 'Not saved yet. Stay online for a minute, then reopen the app.');
 };
 // Drawn with the colours and line styles of draw() and pill(): change them together
@@ -999,9 +1010,9 @@ $('openInfo').onclick = async () => {
     [`<path d="M10 9h64" stroke="#fff" stroke-width="9"/><path d="M10 9h64" stroke="${COLOR.L}" stroke-width="2"/><path d="M10 9h64" stroke="${COLOR.L}" stroke-width="6" stroke-dasharray="0 12.8"/>` + [10, 74].map(x => `<circle cx="${x}" cy="9" r="4.5" fill="#fff" stroke="${COLOR.L}" stroke-width="2.5"/>`).join('') +
       `<path d="M10 25h64" stroke="#10202b" stroke-width="12"/><path d="M10 25h64" stroke="#fff" stroke-width="9"/><path d="M10 25h64" stroke="${COLOR.b}" stroke-width="5.5"/>` + ['#fff', COLOR.b].map((c, i) => `<path d="m38 20 6 5-6 5" stroke="${c}" stroke-width="${i ? 2.6 : 6.5}"/>`).join(''), 'Your route or tour', 'Beads with rings: take a lift. Thick line with arrows: ski'],
     [`<circle cx="42" cy="17" r="13" fill="#10202b" stroke="#fff" stroke-width="2.5"/><path transform="translate(34 8.7) scale(.67)" d="${ICONS.hut}" stroke="#fff" stroke-width="2.4"/>`, 'Your home', 'Set it in Route. Tap it for the way home'],
-    [label('€', COLOR.pass, '#fff', '#fff', true), 'Ski pass sales', 'Tap it for hours and prices. Zoom in to see them'],
-    [label('007', COLOR.see, '#fff', '#fff', true), 'Film place or viewpoint', 'Tap it to read more. Zoom in to see them'],
-  ].map(([svg, a, b]) => `<li><svg viewBox="0 0 84 34" aria-hidden="true">${svg}</svg><span>${T(a)}<span>${T(b)}</span></span></li>`).join('');
+    PASS_PLACES.length && [label('€', COLOR.pass, '#fff', '#fff', true), 'Ski pass sales', 'Tap it for hours and prices. Zoom in to see them'],
+    STOPS.length && [label('007', COLOR.see, '#fff', '#fff', true), 'Film place or viewpoint', 'Tap it to read more. Zoom in to see them'],
+  ].filter(Boolean).map(([svg, a, b]) => `<li><svg viewBox="0 0 84 34" aria-hidden="true">${svg}</svg><span>${T(a)}<span>${T(b)}</span></span></li>`).join('');
 }
 $('tagInfo').innerHTML = Object.values(TAGS).map(t => `<li><b>${T(t[0])}:</b> ${T(t[1])}</li>`).join('');
 
@@ -1020,9 +1031,9 @@ const boxOf = q => () => document.querySelector(q).getBoundingClientRect();
 const tips = rows => `<ul class="tips">${rows.map(([i, a, b]) => `<li><i>${guideIcon[i] || document.querySelector(i + ' svg').outerHTML}</i><span>${T(a)}<span>${T(b)}</span></span></li>`).join('')}</ul>`;
 function walkStops() {
   // an open run with space around it
-  const run = ['30', '8', '1', '6', '13'].map(n => lines.filter(l => l.label === n && !closed.has(l.key) && !l.cut).sort((a, b) => b.len - a.len)[0]).find(Boolean) || lines.find(l => l.label === '13'), [x, y] = at(run, run.len / 2);
+  const run = RESORT.guide.map(n => lines.filter(l => l.label === n && !closed.has(l.key) && !l.cut).sort((a, b) => b.len - a.len)[0]).find(Boolean) || lines.find(l => l.label === RESORT.guide.at(-1)), [x, y] = at(run, run.len / 2);
   const stops = [
-    {title: 'Tap a run or a lift', text: `<p>${T('Bold lines are open, thin grey dashes are closed. Purple squares are lifts. Zoom in for huts, toilets and ski passes (€).')}</p>`, round: true,
+    {title: 'Tap a run or a lift', text: `<p>${T(PASS_PLACES.length ? 'Bold lines are open, thin grey dashes are closed. Purple squares are lifts. Zoom in for huts, toilets and ski passes (€).' : 'Bold lines are open, thin grey dashes are closed. Purple squares are lifts. Zoom in for huts and toilets.')}</p>`, round: true,
       enter() { select(null); flyTo({x, y: y + H * .12 / 2 ** (Math.min(15.5, 16 + Math.log2(380 / run.len)) - 16), z: Math.min(15.5, 16 + Math.log2(380 / run.len)), r: 0}); }, spot() { const [a, b] = toScreen(...labelled.get(run) || [x, y]); return new DOMRect(a - 26, b - 26, 52, 52); }},
     {title: 'Everything about a run', text: `<p>${T('Plan a route there, or mark it closed yourself. You also see the lifts to its top, how steep it is and who it suits.')}</p>`, enter() {
       const c = $('card'); select(run.key);
@@ -1031,7 +1042,7 @@ function walkStops() {
     }, at: '#card', spot: boxOf('#card')},
     {title: 'Find anything', text: tips([['#openSearch', 'Search', 'Runs, lifts, huts and hotels'], ['#openFilter', 'Filters', 'Runs for beginners, carving or snowboard, and what to hide'], ['#openInfo', 'About this map', 'All signs, emergency numbers, sharing and language']]), enter() { select(null); }, at: '.top', spot: boxOf('.top')},
     {title: 'Your day', text: tips([['#iconTick', 'What is open today', 'Weather and avalanche level too. Tap it for more'], ['#openRoute', 'Route', 'The way to any run, lift, hut or hotel']]), at: '#dock', spot: boxOf('#dock')},
-    {title: 'Plan your route', text: `<p>${T('Closed lifts and runs are avoided. Your way home and the must-see tour are here too.')}</p>`, enter() { walk.routed = true; openRoute(); }, at: '#route', spot: boxOf('#route')},
+    {title: 'Plan your route', text: `<p>${T(STOPS.length ? 'Closed lifts and runs are avoided. Your way home and the must-see tour are here too.' : 'Closed lifts and runs are avoided. Your way home is here too.')}</p>`, enter() { walk.routed = true; openRoute(); }, at: '#route', spot: boxOf('#route')},
     {title: 'You on the map', text: tips([['#gps', 'Your position', 'Works without signal too'], ['#north', 'Compass', 'Turn the map with two fingers, then tap this for north']]), enter() { if (walk.routed) closeRoute(); flyTo({...walk.view, r: .6}); }, at: '#fabs', spot: boxOf('#fabs'), pad: 7, radius: '36px'},
   ];
   return document.body.classList.contains('routing') ? stops.filter(s => s.title !== 'Plan your route') : stops;   // a planned route stays as it is
@@ -1081,15 +1092,18 @@ $('installNow').onclick = async () => { const e = installer; installer = null; $
 
 // ---------- Start ----------
 let toastTimer;
-function toast(msg, ms = 4000) { if (Date.now() < quietUntil) return; clearTimeout(toastTimer); const t = $('toast'); if (msg) t.textContent = msg; t.classList.toggle('on', !!msg); if (msg && ms) toastTimer = setTimeout(() => t.classList.remove('on'), ms); }
+function toast(msg, ms = 4000, act = null) { if (Date.now() < quietUntil) return; clearTimeout(toastTimer); const t = $('toast'); if (msg) { t.onclick = act; t.classList.toggle('tap', !!act); } if (msg) t.textContent = msg; t.classList.toggle('on', !!msg); if (msg && ms) toastTimer = setTimeout(() => t.classList.remove('on'), ms); }
 function resize() { dpr = Math.min(3, devicePixelRatio || 1); W = innerWidth; H = document.body.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.height = H + 'px'; sceneCanvas.width = (W + EDGE * 2) * dpr; sceneCanvas.height = (H + EDGE * 2) * dpr; for (const s of sheets) s.refresh(); redraw(); }
 addEventListener('resize', resize);
 addEventListener('scroll', () => scrollTo(0, 0));        // the page is taller than the screen on iPhone (see --more): only the contents of a menu may scroll
 $('in').onclick = () => zoomBy(W / 2, H / 2, 1); $('out').onclick = () => zoomBy(W / 2, H / 2, -1);
-$('jump').onclick = e => { const p = PLACES[e.target.dataset.go]; if (p) { $('search').close(); setFollow(false); goTo(...p); } };
+// Another ski area is another map: the page loads again with it, like after a change of language
+function openResort(k) { if (k === PLACE) return; keepPlace(k); location.reload(); }
+for (const e of document.querySelectorAll('.resorts')) { e.innerHTML = Object.keys(RESORTS).map(k => `<button data-place="${k}" aria-pressed="${k === PLACE}">${RESORTS[k].name}</button>`).join(''); e.onclick = v => { const k = v.target.dataset.place; if (k === PLACE) v.target.closest('dialog').close(); else if (k) openResort(k); }; }
+$('jump').onclick = e => { const p = RESORT.go[e.target.dataset.go]; if (p) { $('search').close(); setFollow(false); goTo(...p); } };
 // The map credit: five seconds on the first visit, after the start guide, then only in About. This is what OpenStreetMap's attribution guidelines ask for.
 function credit() { if (store.get('credited')) return; $('credit').hidden = false; setTimeout(() => { $('credit').hidden = true; store.set('credited', true); }, 5000); }
-renderQuick(); resize(); goTo(...PLACES.soelden, 0);
+renderQuick(); resize(); goTo(...RESORT.go[RESORT.start], 0);
 {                                                        // the relief fills the screen from the start, however tall it is
   const a = Math.min(...relief.map(r => r.y0)), b = Math.max(...relief.map(r => r.y1)), fade = (b - a) * 70 / 1800, z = Math.max(view.z, 16 + Math.log2(H / (b - a - 2 * fade))), half = H / 2 / 2 ** (z - 16);
   flyTo({y: Math.min(b - fade - half, Math.max(a + fade + half, view.y)), z}, 0);
@@ -1101,7 +1115,8 @@ if (WIDE.matches) {                                      // all runs in view, wi
 }
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) d.close(); });
 if (HOSTED) { $('gps').hidden = $('live').hidden = $('liveAbout').hidden = true; $('liveInfo').textContent = T('This hosted copy can’t read the resort’s status. Mark closed lifts and runs on their cards, and routes avoid them for the day.'); }
-else { const check = () => { checkStatus(); checkWeather(); checkPrices(); }; showStatus(); check(); setInterval(check, 5 * 60000); addEventListener('online', check); document.addEventListener('visibilitychange', check); }
+else { const check = () => { checkStatus(); checkWeather(); if (PASS_PLACES.length) checkPrices(); }; showStatus(); check(); setInterval(check, 5 * 60000); addEventListener('online', check); document.addEventListener('visibilitychange', check); }
 if (!HOSTED && 'serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(e => console.warn('No offline support:', e.message)); navigator.storage?.persist?.().catch(() => {}); }
 if (store.get('guided') || location.hash.startsWith('#at=')) credit(); else openMenu('welcome');   // someone sent a position: show that first
 openShared();
+try { if (sessionStorage.getItem('locate')) { sessionStorage.removeItem('locate'); $('gps').click(); } } catch { /* blocked */ }   // came here from “You are in …”

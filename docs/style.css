@@ -26,7 +26,7 @@ header>*{pointer-events:auto}
 .chips,#jump{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.chips::-webkit-scrollbar{display:none}
 #openFilter{position:relative}#filterCount{position:absolute}#filterCount:not(:empty){top:-4px;right:-3px;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:var(--paper);color:var(--ink);font-size:12px;font-weight:700;text-align:center;box-shadow:0 1px 4px #0f1f2b66}
 #toast{justify-self:start;margin:0 12px;background:var(--ink);color:#fff;border-radius:14px;padding:10px 15px;font-size:15px;font-weight:500;box-shadow:var(--shadow);opacity:0;transform:translateY(-8px);transition:opacity .25s,transform .35s var(--spring);pointer-events:none}
-#toast.on{opacity:1;transform:none}
+#toast.on{opacity:1;transform:none}#toast.tap.on{pointer-events:auto;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 
 #fabs{position:fixed;right:12px;bottom:calc(78px + var(--low));display:grid;gap:10px;justify-items:end;transition:transform .42s var(--spring),opacity .2s;pointer-events:none}
 #fabs>*{pointer-events:auto;box-shadow:var(--shadow);background:var(--glass)}
