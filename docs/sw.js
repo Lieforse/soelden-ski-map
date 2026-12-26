@@ -1,11 +1,11 @@
 // Offline copy of the app. Run node scripts/stamp-sw.mjs after changing anything in docs/
-const VERSION = 'app-5fb54c9c74bd0b68', KEEP = [VERSION];
+const VERSION = 'app-93c023fe796cdd42', KEEP = [VERSION];
 // Written by scripts/stamp-sw.mjs. A new file needs a line here first, with any value.
 const FILES = {
   "index.html": "a9686a6144c0ec82",
   "style.css": "1913b5f750fe00e3",
   "app.js": "c39976c8007b131d",
-  "i18n.js": "1167fbe0c8abd3fa",
+  "i18n.js": "94e2e832e81256ff",
   "resorts.js": "c4d8eb58eda3b060",
   "router.js": "1f9dfd48847e3868",
   "guide.js": "dc63a8c881780eff",
@@ -14,7 +14,7 @@ const FILES = {
   "times.js": "bb7f69114529155c",
   "tour.js": "4e46a7da986424fa",
   "soelden/data.js": "df183232e6bdbbd9",
-  "soelden/resort.js": "94f79e6e67b3ea55",
+  "soelden/resort.js": "c28e138b60044335",
   "soelden/terrain-0.jpg": "d8bb6f77ecafddf0",
   "soelden/terrain-1.jpg": "d3834f04328a9808",
   "soelden/terrain-2.jpg": "288ef4c81676dd8c",
