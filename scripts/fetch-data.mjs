@@ -28,18 +28,23 @@ const sampler = Z => (la, lo) => {
 };
 const grid = p => cell(p.lon, p.lat);
 const NUM = /^\d+[a-z]?(\s*\/\s*\d+[a-z]?)*$/i;
-const label = t => { const own = resort.label?.(t); if (own != null) return own; for (const v of [t.name, t.ref, t['piste:ref'], t['piste:name']]) if (v && NUM.test(v)) return v.replace(/\s/g, ''); const m = (t.name || t['piste:name'] || '').match(/^(?:Skiroute )?(\d+[a-z]?) /); if (m) return m[1]; return (t.name || t['piste:name'] || t.ref || '').replace('Skiroute ', ''); };
+const label = (t, id) => { const own = resort.label?.(t, id); if (own != null) return own; for (const v of [t.name, t.ref, t['piste:ref'], t['piste:name']]) if (v && NUM.test(v)) return v.replace(/\s/g, ''); const m = (t.name || t['piste:name'] || '').match(/^(?:Skiroute )?(\d+[a-z]?) /); if (m) return m[1]; return (t.name || t['piste:name'] || t.ref || '').replace('Skiroute ', ''); };
 
 // Where a numbered run goes on along a short piece of another run, the map has that piece under the other number only. Then the run
 // broke in two when the other one closed (run 24 on 22b in Gurgl). So such a piece, up to 120 m (our own limit), is added to the run too.
 function sharedPieces(ways, name) {
   const from = {}, out = []; for (const e of ways) e.nodes.slice(0, -1).forEach((n, i) => (from[n] ||= []).push({e, i}));
+  // Two runs that start together: the first metres have the number of one of them only
+  for (const e of ways) if (name(e) && !ways.some(o => o !== e && (o.nodes.at(-1) === e.nodes[0] || name(o) === name(e) && o.nodes.includes(e.nodes[0])))) for (const {e: o, i} of from[e.nodes[0]]) {
+    const g = o.geometry.slice(0, i + 1), d = g.reduce((s, p, j) => j ? s + Math.hypot((p.lon - g[j - 1].lon) * KX, (p.lat - g[j - 1].lat) * KY) : 0, 0);
+    if (i && name(o) && d <= 60) { out.push({...e, shared: true, nodes: o.nodes.slice(0, i + 1), geometry: g}); console.log(label(e.tags, e.id), 'starts with', Math.round(d), 'm of another run'); break; }
+  }
   for (const e of ways) if (name(e)) {
-    const same = n => from[n]?.some(s => name(s.e) === name(e)), end = e.nodes.at(-1); if (same(end)) continue;
+    const same = n => from[n]?.some(s => name(s.e) === name(e)), end = e.nodes.at(-1); if (same(end) || out.some(o => o.nodes[0] === end && name(o) === name(e))) continue;
     const todo = [{d: 0, nodes: [end], geometry: [e.geometry.at(-1)]}], done = new Set();
     while (todo.length) {
       const p = todo.sort((a, b) => a.d - b.d).shift(), n = p.nodes.at(-1); if (done.has(n)) continue; done.add(n);
-      if (p.d && same(n)) { out.push({...e, shared: true, nodes: p.nodes, geometry: p.geometry}); console.log(label(e.tags), 'shares', Math.round(p.d), 'm with another run'); break; }
+      if (p.d && same(n)) { out.push({...e, shared: true, nodes: p.nodes, geometry: p.geometry}); console.log(label(e.tags, e.id), 'shares', Math.round(p.d), 'm with another run'); break; }
       for (const {e: o, i} of from[n] || []) { const a = o.geometry[i], b = o.geometry[i + 1], d = p.d + Math.hypot((b.lon - a.lon) * KX, (b.lat - a.lat) * KY); if (d <= 120) todo.push({d, nodes: [...p.nodes, o.nodes[i + 1]], geometry: [...p.geometry, b]}); }
     }
   }
@@ -50,8 +55,8 @@ export function processOsm(json, zat) {
   const E = json.elements, isLift = t => !!t.aerialway || t.railway === 'funicular';
   const ways = E.filter(e => e.geometry && e.tags.area !== 'yes' && !resort.skip.includes(e.id) && e.geometry[0].lon > resort.lon[0] && e.geometry[0].lon < resort.lon[1]);
   const use = {}; for (const e of ways) for (const n of new Set(e.nodes)) use[n] = (use[n] || 0) + 1;
-  const kindOf = (t, l) => ROUTES.has(l) ? 's' : COLOUR[t['piste:difficulty']] || 'u', rows = [], groups = {}, warn = []; let funicular = false;
-  ways.push(...sharedPieces(ways.filter(e => !isLift(e.tags)), e => { const l = label(e.tags); return l && kindOf(e.tags, l) + l; }));      // last: lifts are known by their row number, also on phones
+  const kindOf = (t, l) => ROUTES.has(l) || resort.route?.(t) ? 's' : resort.colours?.[l] || COLOUR[t['piste:difficulty']] || 'u', rows = [], groups = {}, warn = []; let funicular = false;
+  ways.push(...sharedPieces(ways.filter(e => !isLift(e.tags)), e => { const l = label(e.tags, e.id); return l && kindOf(e.tags, l) + l; }));      // last: lifts are known by their row number, also on phones
   for (const e of ways) {
     const t = e.tags, g = e.geometry;
     if (isLift(t)) {
@@ -60,7 +65,7 @@ export function processOsm(json, zat) {
       rows.push(['L', t.ref || '', name, t.aerialway || 'funicular', t['aerialway:occupancy'] || '', resort.minutes[name] || Math.round((parseFloat(t['aerialway:duration']) || 0) * 10) / 10 || '', t.oneway === 'no' || t.railway || resort.down?.includes(name) ? '~' : '', [g[0], g[resort.until?.[e.id] ? e.nodes.indexOf(resort.until[e.id]) : g.length - 1]].map(p => [...grid(p), Math.round(zat(p.lat, p.lon))].join(',')).join(' ')].join('|'));
       continue;
     }
-    const l = label(t), k = kindOf(t, l), tunnel = !!t.tunnel || /tunnel/i.test((t.name || '') + (t['piste:name'] || ''));
+    const l = label(t, e.id), k = kindOf(t, l), tunnel = !!t.tunnel || /tunnel/i.test((t.name || '') + (t['piste:name'] || ''));
     const P = [];                             // a point about every 10 m; junctions are never dropped
     g.forEach((p, i) => {
       if (i) { const q = g[i - 1], n = Math.max(1, Math.round(Math.hypot((p.lon - q.lon) * KX, (p.lat - q.lat) * KY) / 10)); for (let j = 1; j < n; j++) P.push({lon: q.lon + (p.lon - q.lon) * j / n, lat: q.lat + (p.lat - q.lat) * j / n}); }

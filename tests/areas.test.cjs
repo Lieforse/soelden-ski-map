@@ -1,7 +1,8 @@
 // Areas added after Gurgl: names in the files exist on the map and in the feed, ways between all lifts, and the border.
 const assert = require('assert'), fs = require('fs'), d = __dirname + '/../docs/';
 const AREAS = {stubai: {status: [[18, 25], [22, 36]], huts: 6, apart: /Übungslift|Kitzlift/},
-  pitztal: {status: [[13, 13], [25, 34]], huts: 5, apart: /Dorflift/}};
+  pitztal: {status: [[13, 13], [25, 34]], huts: 5, apart: /Dorflift/},
+  hochoetz: {status: [[14, 15], [17, 20]], huts: 4}, kuehtai: {status: [[12, 12], [23, 33]], huts: 0}};
 for (const [id, a] of Object.entries(AREAS)) {
   const src = ['i18n', id + '/data', id + '/resort', 'router', 'guide', 'status', 'times'].map(f => fs.readFileSync(d + f + '.js', 'utf8').replace("'use strict';", '').replace(/if \(typeof module.*\n?/, '')).join('\n');
   const R = new Function(src + ';return {rows: parseRows(ROWS), buildGraph, buildGuide, findRoute, readStatus, RESORT, LIFT_TITLES, HUTS, TIMES, PLACES_DATA, PASSES, PASS_GROUPS, goodPasses}')();

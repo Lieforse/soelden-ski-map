@@ -1,0 +1,29 @@
+F|Zum Kaiser Maximilian|1750,1791
+F|Dreiseenhütte|2436,1013
+F|Dorfstadl|1721,1415
+W||1956,1458
+W||2052,1505
+W||1502,1347
+F|Jagdschloss Kühtai|1451,1378
+F|Schirmbar|1837,1385
+F|Plangger Delikatessen Kühtai|1925,1424
+F|Pizzeria da Bruno|1980,1460
+F|Eisheisl|1818,1404
+F|Pizzeria Castello|1503,1358
+F|Loisl's Schirmbar|1481,1337
+F|Graf Ferdinand-Haus|1533,970
+H|Dortmunder Hütte|1161,1339
+W||2407,1025
+F|Bar 2020 Kühtai|1808,1436
+P|Neunerkogel 2640|2397,767
+P|Hinterer Grieskogel 2684|946,2216
+P|Mugkogel 2693|2648,2255
+P|Vorderer Grieskogel 2671|975,2056
+P|Hochalter 2678|2295,2328
+P|Kleiner Mugkogel 2446|3010,2193
+P|Pockkogel 2807|2880,641
+P|Die Mute 2398|1600,779
+P|Plenderlesseekopf 2590|2954,1037
+P|Windegg 2801|3121,629
+P|Geirneggelen 2535|1153,2036
+P|Mitterzeigerspitz 2751|1768,2393

@@ -1,0 +1,24 @@
+Alpen-Chalets|1761,1403|chalet||
+Alpenrose|1542,1265|hotel||
+Alpin Lodges Kühtai|1753,1446|apartment|Kühtai 16|
+Apartements Kühtai|1952,1454|apartment|Kühtai 42|
+Appartments Panorama|1792,1415|hotel||
+Drei-Seen-Haus|1517,1355|hotel||
+Edelweiss|1844,1395|hotel||
+Ferienwohnungen Haidegger|1232,1312|apartment|Kühtai 23|
+Hotel Kristall|1191,1333|hotel|Kühtai 25|
+Iglu-Dorf|1569,1270|chalet||
+Konradin|1851,1445|hotel|Kühtai 39|
+Kühtai Alpensuites|1773,1429|apartment|Kühtai 18|
+Kühtaier Alm|2083,1475|hotel|Kühtai 49|
+Kühtaier Schlössl|1184,1309|hotel|Kühtai 22|
+Lisl|1977,1464|hotel|Kühtai 43|Elisabeth
+Mooshaus|1906,1446|hotel|Kühtai 41|
+MY AVA All in Family Hotel|1875,1395|hotel||
+Schöne Aussicht|1901,1418|hotel||
+Seiler|2001,1470|hotel|Kühtai 44|
+Sonne & Schnee|2021,1477|chalet|Kühtai 45|
+Sporthotel|1807,1452|hotel|Kühtai 9|
+Tyrol|1841,1417|hotel||
+VAYA Resort Kühtai|1866,1375|hotel||
+Wiesberghaus|1942,1423|chalet||

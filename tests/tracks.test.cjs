@@ -16,7 +16,13 @@ const AREAS = {
   pitztal: {feed: 'feed-pitztal.json', low: 1650, high: 3450, down: [],
     noWayTo: ['Dorflift Mandarfen'], village: [],                          // the practice lift in the village, 240 m on foot from the Rifflseebahn
     farWalk: ['Schiweg Gletscherbahn-Rifflseebahnb', 'linkb'],             // the ski track to Mandarfen starts 183 m on foot from the Gletscherexpress
-    noTime: ['Förderband'], noStatus: ['37r', 'Snowparkr', 'Schiweg Gletscherbahn-Rifflseebahnb'], notOnMap: ['8']}
+    noTime: ['Förderband'], noStatus: ['37r', 'Snowparkr', 'Schiweg Gletscherbahn-Rifflseebahnb'], notOnMap: ['8']},
+  hochoetz: {feed: 'feed-hochoetz.json', low: 750, high: 2300, down: [], noWayTo: [],
+    village: ['9r'],                                                       // a branch of it ends at the road, 450 m from the Ochsengartenbahn: named under Known gaps
+    noTime: [], noStatus: [], notOnMap: []},
+  kuehtai: {feed: 'feed-kuehtai.json', low: 1900, high: 2550, down: [], noWayTo: [], village: [],
+    farWalk: ['Sonnenlift Skiwegb', 'Sonnenlift Übungshangb'],             // they start 115 m from the top of the Sonnenlift: named under Known gaps
+    noTime: ['KühTeppich', 'Wunderteppich', 'Förderband'], noStatus: ['16r'], notOnMap: []}        // the feed had run 16 both open and closed
 };
 for (const [area, known] of Object.entries(AREAS)) {
   const src = ['i18n', area + '/data', area + '/resort', 'router', 'guide', 'status', 'times'].map(f => fs.readFileSync(d + f + '.js', 'utf8').replace("'use strict';", '').replace(/if \(typeof module.*\n?/, '')).join('\n');
@@ -50,6 +56,8 @@ for (const [area, known] of Object.entries(AREAS)) {
     const p = way(r.pts[0], r.pts.at(-1), {level: r.level}); assert(p, say(r) + 'cannot be skied from its top to its end'); assert(p.level <= r.level, say(r) + 'the way down it is harder than the run');
     // It does not break off where it shares a piece with another run
     if (r.label) {
+      const top = at(r.pts[0]), other = runs.find(o => o.label && name(o) !== name(r) && o.pts.findIndex((p, i) => i && at(p) === top && o.pts.slice(1, i + 1).reduce((s, q, j) => s + Math.hypot(q.x - o.pts[j].x, q.y - o.pts[j].y), 0) < 58) > 0);
+      assert(!other || runs.some(o => o !== r && (at(o.pts.at(-1)) === top || name(o) === name(r) && o.pts.some(p => at(p) === top))), say(r) + 'starts a few metres down ' + (other && name(other)));
       const goes = q => next[q]?.some(e => name(e[2]) === name(r)), todo = goes(at(r.pts.at(-1))) ? [] : [[0, at(r.pts.at(-1))]], done = new Set();
       while (todo.length) { const [len, q] = todo.sort((a, b) => a[0] - b[0]).shift(); if (done.has(q)) continue; done.add(q); assert(!len || !goes(q), say(r) + `breaks off for ${Math.round(len)} m`); for (const [n, l] of next[q] || []) if (len + l <= 115) todo.push([len + l, n]); }
     }

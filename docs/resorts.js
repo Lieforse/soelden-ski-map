@@ -5,7 +5,9 @@ const RESORTS = {
   soelden: {name: 'Sölden', words: 'solden hochsolden', box: {s: 46.905, w: 10.905, n: 46.997, e: 11.029}},
   gurgl: {name: 'Gurgl', words: 'obergurgl hochgurgl', box: {s: 46.838, w: 10.985, n: 46.920, e: 11.105}},
   stubai: {name: 'Stubai Glacier', words: 'stubaier gletscher stubaital neustift mutterberg eisgrat gamsgarten', box: {s: 46.945, w: 11.085, n: 47.020, e: 11.175}},
-  pitztal: {name: 'Pitztal Glacier', words: 'pitztaler gletscher rifflsee mandarfen mittelberg st leonhard wildspitze', box: {s: 46.905, w: 10.830, n: 46.985, e: 10.905}}
+  pitztal: {name: 'Pitztal Glacier', words: 'pitztaler gletscher rifflsee mandarfen mittelberg st leonhard wildspitze', box: {s: 46.905, w: 10.830, n: 46.985, e: 10.905}},
+  hochoetz: {name: 'Hochoetz', words: 'hochotz oetz otz ochsengarten acherkogel wetterkreuz balbach', box: {s: 47.190, w: 10.880, n: 47.240, e: 10.965}},
+  kuehtai: {name: 'Kühtai', words: 'kuhtai kuehtai hochalter kaiserbahn dreiseen gaiskogel', box: {s: 47.195, w: 11.000, n: 47.240, e: 11.050}}
 };
 const inResort = (k, lat, lon) => { const b = RESORTS[k].box; return lat > b.s && lat < b.n && lon > b.w && lon < b.e; };
 const keepPlace = k => { try { localStorage.setItem('soelden.place', JSON.stringify(k)); } catch { /* private mode */ } };

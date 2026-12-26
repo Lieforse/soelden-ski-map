@@ -47,6 +47,30 @@ export const RESORTS = {
     minutes: {}, down: ['Rifflseebahn', 'Wildspitzbahn'],      // rides up and down are sold for both
     // The link from the Hirschtal has the number of a hiking path. The first piece below the Wildspitzbahn belongs to 28 (red) and 26 (black)
     label: t => t['piste:type'] && t.highway === 'path' && t.sac_scale ? '' : t.ref === '26' && t['piste:difficulty'] === 'intermediate' ? '28' : t.name === 'Notwegabfahrt' ? '' : t.ref || t['piste:ref'] || null
+  },
+  // Hochoetz and Kühtai share a ski pass, but no lift joins them and their run numbers repeat: two maps. Colours are those of the resort's own map, seen on 26 Dec 2026:
+  // OpenStreetMap often has another colour for a piece of a run. The ski routes there have the numbers 1 to 6 and 1 to 2 again.
+  hochoetz: {
+    origin: [10.875, 47.185], box: [47.190, 10.895, 47.235, 10.965], lon: [10.895, 10.965], relief: [1206715, 5984085],
+    heights: {w: 10.880, e: 10.980, s: 47.185, n: 47.245, W: 1520, H: 1335},
+    routes: [], skip: [1578274755, 778509921],           // a “Skiroute 5” by the Kühtaile lift that is not on the resort's map; a link drawn uphill
+    stays: [47.190, 10.880, 47.240, 10.960], villages: [47.190, 10.880, 47.240, 10.960], ice: '', iceNames: '',
+    lifts: {}, minutes: {}, down: ['Acherkogelbahn', 'Ochsengartenbahn'],      // rides up and down are sold for both
+    colours: {3: 'b', 6: 'b', 7: 'b', 11: 'b', 1: 'r', 2: 'r', 4: 'r', 5: 'r', 9: 'r', 10: 'r', 13: 'r', 8: 'k', 12: 'k', 14: 'k'},
+    route: t => t['piste:grooming'] === 'backcountry',
+    // On the resort's map: the black run under the Mohrenkopf lift is 8, and the groomed “Skiroute 6” straight to the Ochsengarten station is a part of 9
+    label: t => { const n = t.name || ''; return /^Skiroute 6 /.test(n) ? '9' : /^Skiroute \d$/.test(n) ? n.slice(-1) : !n && !t.ref && t['piste:difficulty'] === 'advanced' ? '8' : /^(Übungshang|Widi|Ziehweg.*|Brunnenkopf|Skiweg Mo.*)$/.test(n) && !t.ref ? '' : t.ref || null; }
+  },
+  kuehtai: {
+    origin: [10.985, 47.185], box: [47.195, 11.0, 47.235, 11.048], lon: [11.0, 11.048], relief: [1217513, 5984413],
+    heights: {w: 10.990, e: 11.060, s: 47.185, n: 47.245, W: 1064, H: 1335},
+    routes: [], skip: [],
+    stays: [47.195, 11.0, 47.235, 11.050], villages: [47.195, 11.0, 47.235, 11.050], ice: '', iceNames: '',
+    lifts: {1316808630: 'Förderband'}, minutes: {},
+    colours: {18: 'b', 1: 'r', 2: 'r', 3: 'r', 4: 'r', 8: 'r', 9: 'r', 10: 'r', 11: 'r', 12: 'r', 13: 'r', 15: 'r', 16: 'r', 17: 'r', '4a': 'k', 5: 'k', 6: 'k', 7: 'k', 14: 'k', '1/2': 'r', '10 Wiesberg': 'r'},
+    route: t => t['piste:grooming'] === 'backcountry' || t.name === 'Skiroute 2',
+    // The resort has two runs 10: the short one to the Wiesbergbahn is open or closed on its own
+    label: (t, id) => id === 1173394398 ? '10 Wiesberg' : t.name === 'Skiroute 2' ? '2' : t.ref ? t.ref.replace(';', '/') : t.name === 'Übungshang' ? 'Wunderteppich-Übungshang' : null
   }
 };
 // border: a national border runs through the relief

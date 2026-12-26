@@ -2,6 +2,7 @@
 // Open or closed, from the feed behind the resort's own interactive map (FEED, LIFT_TITLES, runId and HUTS are in <resort>/resort.js). No DOM here.
 // The feed is not documented. Anything it does not list, or calls something other than open or closed, stays unknown.
 function readStatus(feed, guide) {
+  if (typeof RESORT === 'object' && RESORT.own) feed = RESORT.own(feed);   // one feed for two areas: only what is in this one
   const known = list => list.filter(o => o.status === 'open' || o.status === 'closed'), byId = {};
   for (const o of known(feed.lifts)) byId['L' + o.number] = o.status;
   for (const o of known(feed.slopes)) byId['R' + runId(o)] = o.status;

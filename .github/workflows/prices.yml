@@ -8,7 +8,7 @@ permissions: {contents: write}
 jobs:
   prices:
     runs-on: ubuntu-latest
-    strategy: {fail-fast: false, matrix: {include: [{resort: soelden, branch: prices}, {resort: gurgl, branch: prices-gurgl}, {resort: stubai, branch: prices-stubai}, {resort: pitztal, branch: prices-pitztal}]}}
+    strategy: {fail-fast: false, matrix: {include: [{resort: soelden, branch: prices}, {resort: gurgl, branch: prices-gurgl}, {resort: stubai, branch: prices-stubai}, {resort: pitztal, branch: prices-pitztal}, {resort: hochoetz, branch: prices-hochoetz}, {resort: kuehtai, branch: prices-kuehtai}]}}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7

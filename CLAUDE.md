@@ -1,6 +1,6 @@
 # Sölden ski map: project notes
 
-Holds several ski areas since 26 Dec 2026: Sölden, Gurgl (Obergurgl-Hochgurgl), the Stubai Glacier and the Pitztal Glacier with Rifflsee. The owner also chose Hochoetz-Kühtai and Nauders, one at a time. See “More than one ski area”.
+Holds several ski areas since 26 Dec 2026: Sölden, Gurgl (Obergurgl-Hochgurgl), the Stubai Glacier, the Pitztal Glacier with Rifflsee, Hochoetz and Kühtai. The owner also chose Nauders. See “More than one ski area”.
 
 Offline PWA ski map of Sölden, Hochsölden and both glaciers, for the owner's own use on the mountain. Built in a claude.ai chat on 25 Dec 2026 and moved here with everything it produced.
 
@@ -66,6 +66,14 @@ Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working a
 - Prices: one PDF for the whole winter, linked on the price page. The owner wants them read once per season. The same daily job looks at the link, reads the PDF (`pdfLines`, no extra tools) and so takes the next winter's list by itself.
 - Avalanche region AT-07-20, checked for every point.
 
+### Hochoetz and Kühtai
+- Two maps: no lift joins them, they are 6 km apart, their run numbers repeat and their avalanche regions differ (AT-07-14-02 and AT-07-09, checked for every point). Passes from 2 days are good for both; a one-day pass only for its own area.
+- One status feed for both, `kuehtai_hochoetz`. `RESORT.own` in each `resort.js` picks out what belongs there (used by `readStatus`). Ungroomed routes have the numbers 1 to 6 and 1 to 2 again, so the status goes by number and colour.
+- Numbers and colours follow the resort's own map (winter.intermaps.com/kuehtai_hochoetz, looked at on 26 Dec 2026), because OpenStreetMap often has another colour for a piece of a run: `colours`, `label` and `route` in `scripts/resorts.mjs`.
+- Kühtai's run 16 is in the feed twice, once open and once closed on 26 Dec 2026. Its status is unknown while the two differ.
+- Prices: the same on both pages but for one youth price (50 cents). Hochoetz's page had a wrong start of the last season (13.04. instead of 03.04.); the reader takes the day after the season before and fails if the seasons leave a gap.
+- Hochoetz has no weather station of its own: the nearest one, in Kühtai, is named with its distance.
+
 ### Gurgl
 - The relief east of the border is made by `python3 scripts/fill-relief.py gurgl`, after `fetch-relief.mjs`: Land Tirol has nothing there. Heights are from South Tyrol's 2.5 m terrain model (Autonomous Province of Bolzano, CC0, read in its catalogue on 26 Dec 2026). The shading is learnt from the strip that both have (correlation 0.977). Read the position from the file itself: the server moves and turns the picture slightly.
 - Lifts have no numbers in OpenStreetMap or on the resort's list, so names stand for them (`l.label` falls back to the name). Zoomed out they are small plain text after the run numbers.
@@ -118,7 +126,7 @@ Look at the screenshots in `build/shots/` too. A passing run once missed a butto
 - Runs, lifts, places: OpenStreetMap through Overpass, ODbL, 25 Dec 2026. The owner wants no credit on the map: it shows for five seconds on the first visit, then stays in About this map. That is the least OpenStreetMap's attribution guidelines (1.5.2) allow, so do not remove either.
 - Heights and relief: Land Tirol, data.tirol.gv.at. 5 m terrain model through its WCS server, sampled every 10 m. Check the licence wording there before changing the credit.
 - Colours: compared with the status page on soelden.com. Official ski routes are coded `s` even where OSM shows them as red or black.
-- OpenStreetMap gives a piece that two runs share only one number. When that run closed, the other broke in two (the owner saw it on run 24 in Gurgl). `sharedPieces` in `fetch-data.mjs` adds such pieces, up to 120 m, to the run too. They come last in `rows.txt`, because lifts are known by their row number (`L41`), also in the marks kept on phones; the map draws them first, under the other run. `tests/tracks.test.cjs` fails if it happens again.
+- OpenStreetMap gives a piece that two runs share only one number. When that run closed, the other broke in two (the owner saw it on run 24 in Gurgl). `sharedPieces` in `fetch-data.mjs` adds such pieces, up to 120 m, to the run too. They come last in `rows.txt`, because lifts are known by their row number (`L41`), also in the marks kept on phones; the map draws them first, under the other run. `tests/tracks.test.cjs` fails if it happens again. The same is done for runs that start together, up to 60 m (run 4 in Kühtai was drawn out of reach because run 5 beside it was closed).
 - Format is explained at the top of `docs/soelden/data.js`. Runs are drawn downhill; checked against the terrain.
 - Two run notes come from reviews, with the source shown in `guide.js`. Run 13 is tagged newbie friendly on a review, not on the measured limits, and the app says so.
 - Refresh: `node scripts/fetch-data.mjs soelden` writes `data-src/soelden/new/`. Relief: Land Tirol's map service, layer `Image_Schummerung_multi_DGM`, with `Hoehenschichtlinien_20m` for the contour lines. On 26 Dec 2026 it gave the same 235 runs and lifts for Sölden. Still diff its output first. Then copy files over, run `build-data.mjs soelden` and `stamp-sw.mjs`, test.

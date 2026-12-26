@@ -1,0 +1,29 @@
+F|Marlstein|4277,2345
+F|Almwirtschaft Acherberg|2994,849
+F|Heustadl|2910,1128
+F|Carinas Grill|1206,836
+W||1110,876
+F|öTZERWIRT|1237,780
+F|Café Heiner|1051,922
+W||1404,739
+W||1173,1009
+F|feline|1112,950
+F|Gasthof Stern|1181,942
+F|Gipfelstube|1115,923
+F|Balbach Alm|3329,1593
+F|Ottos Einkehr|2876,2130
+F|Kühtaile Alm|2919,1569
+F|Panorama-Restaurant|2825,1371
+H|Neue Bielefelder Hütte|2898,1113
+W||1208,757
+F|Schirmbar|2806,1361
+P|Wetterkreuzkogel 2591|3748,1008
+P|Rossköpfe 2399|3281,1191
+P|Wörgegratspitze 2721|4148,582
+P|Rotes Wandl 1999|2582,1451
+P|Zwölferköpfl 2253|4275,1765
+P|Maningkogel 2894|4239,319
+P|Narrenkopf 1832|1693,2303
+P|Großes Windegg 2651|3876,706
+P|Kleines Windegg 2617|3814,804
+P|Rauher Kogel 1783|1914,1599

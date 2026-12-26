@@ -1,0 +1,33 @@
+All Suite Resort Ötztal|1293,802|apartment|Örlachweg 4|
+Almdorf Ochsengarten|2922,2152|chalet||
+Apart Oetz|1399,853|apartment|Kühtaier Straße 7|
+Apartements SITO 1 Oetz|1078,936|apartment||
+Apartements SITO 2 Oetz|879,972|apartment||
+Apartment Waldesruh|3193,2200|apartment|Ochsengarten 49|
+Apartmenthaus MYALPS|934,962|apartment||
+Ferienwohnung Reich|1914,1035|apartment||
+Gasthof Bergland|3115,2187|guest_house|Ochsengarten 26|
+Gasthof Burkert|3038,2174|hotel|Ochsengarten 34|
+Gasthof Walderhof|3012,2169|hotel|Ochsengarten 4|
+Gasthof Waldesruh|3150,2188|guest_house|Ochsengarten 28|
+Habicher Hof|1679,279|hotel|Habichen 46|
+Haus Acherkogelblick|780,1009|guest_house|Oetzermühlerweg 3|
+Haus Erhart|758,1014|guest_house|Oetzermühlerweg 5|
+Haus Gertraud|992,978|guest_house|Brunnfeldweg 1|
+Haus Gertraud|993,978|guest_house|Brunnfeldweg 1|
+Haus Prantl|258,1255|guest_house|Oetzerau 4|
+Haus Rinner Rosa|286,1401|guest_house||
+Haus Stefan|1367,985|guest_house||
+Hotel Drei Mohren|1003,943|hotel|Hauptstrapße 54|
+Hotel Jägerhof|746,1040|hotel|Oetzermühlerweg 6|
+Hotel Seerose|247,587|hotel|Piburg 22|
+Landhaus Burkert|3056,2172|guest_house|Ochsengarten 3|
+Living Apart Anita|878,881|apartment|Piburger Straße 7|
+Nature Resort Ötztal Feriendorf und Hotel|842,878|hotel||
+Pension Kristall|3092,2181|guest_house|Ochsengarten 27|
+Pension Scheiber|3077,2179|guest_house|Ochsengarten 39|
+Posthotel Kassl|1118,913|hotel|Hauptstraße 70|
+sunwies appartment|1248,884|chalet||
+Tante Trude|1113,953|hotel|Bielefeldstraße 4|Alpenhotel
+Villa Agnes|1069,980|guest_house|Dorfstraße 34|
+Waldhof|1603,411|hotel||

@@ -3,8 +3,10 @@ import re,sys
 from common import serve, launch, ROOT, SHOTS
 from playwright.sync_api import sync_playwright
 AREAS={'stubai':dict(name='Stubai Glacier',route=('3S Eisgrat I','Fernau'),places=2,price='1 day 75.50 49.10 37.80'),
-  'pitztal':dict(name='Pitztal Glacier',route=('Rifflseebahn','Mittelbergbahn'),places=2,price='1 day 77.00 65.00 46.00')}
-OTHER={'soelden':r'S.lden|007|BIG3|Giggijoch|E64','gurgl':'Gurgl','stubai':'Stubai|Eisgrat|Gamsgarten','pitztal':'Pitztal|Rifflsee|Mandarfen'}
+  'pitztal':dict(name='Pitztal Glacier',route=('Rifflseebahn','Mittelbergbahn'),places=2,price='1 day 77.00 65.00 46.00'),
+  'hochoetz':dict(name='Hochoetz',route=('Acherkogelbahn','Wetterkreuzbahn'),places=2,price='1 day 66.50 53.00 36.50'),
+  'kuehtai':dict(name='Kühtai',route=('KaiserBahn','DreiSeenBahn'),places=4,price='1 day 66.50 53.00 36.50')}
+OTHER={'soelden':r'S.lden|007|BIG3|Giggijoch|E64','gurgl':'Gurgl','stubai':'Stubai|Eisgrat|Gamsgarten','pitztal':'Pitztal|Rifflsee|Mandarfen','hochoetz':'Ochsengarten|Acherkogel','kuehtai':'KaiserBahn|DreiSeen'}   # Hochoetz and Kühtai name each other: they share a pass
 s=serve('docs',8374);errs=[]
 with sync_playwright() as p:
     b=launch(p)

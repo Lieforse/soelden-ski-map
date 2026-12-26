@@ -42,8 +42,28 @@ function readPitztal(buf) {
   for (const [k, n] of [['youth', 'YOUTH'], ['child', 'CHILD']]) born[k] = text.match(new RegExp(`${n} RATE: born between (\\d{4}) and (\\d{4})`))?.slice(1).map(Number);
   return {seasons: [[day(when[1]), day(when[2]), 0]], prices, born};
 }
+// Hochoetz and Kühtai have the same prices and each its own page. A table with a one-day pass starts the next season; its dates stand before it, on Kühtai’s page with “bis”
+const KH = [[/^(Morning|Vormittagsk)/, 'Morning, until 12:30'], [/^(from|ab) 11/, 'From 11:00'], [/^(from|ab) 12/, 'From 12:00'], [/^(from 1[: ]|ab 13)/, 'From 13:00'], [/^(from 2[: ]|ab 14)/, 'From 14:00'], [/^1-(day|Tages)/, '1 day'], [/^(\d+)-(day|Tages)/, 0]];
+function readHochoetzKuehtai(html, order) {
+  const prices = {}, ranges = [], text = plain(html), born = {}; let n = -1, end = 0;
+  for (const m of html.matchAll(/<table[\s\S]*?<\/table>/g)) {
+    const rows = [...m[0].matchAll(/<tr[\s\S]*?<\/tr>/g)].map(r => [...r[0].matchAll(/<t[dh][\s\S]*?<\/t[dh]>/g)].map(c => plain(c[0])).filter(Boolean)), found = rows.flatMap(r => { const k = KH.find(k => k[0].test(r[0])); return k && r.length >= 4 ? [[k[1] || r[0].match(/^\d+/)[0] + ' days', r.slice(1, 4).map(v => /^(€ )?\d+[,.]\d+( €)?$/.test(v) ? +v.replace(/[€ ]/g, '').replace(',', '.') : NaN)]] : []; });
+    if (n >= order.length - 1 && found.some(f => f[0] === '1 day') || !found.length) continue;      // group prices follow
+    if (found.some(f => f[0] === '1 day')) { n++; for (const [, d, mo, y, d2, m2, y2] of plain(html.slice(end, m.index)).matchAll(/(?<!Vom )(\d\d)\.(\d\d)\.(?:20)?(\d\d)?\s*(?:-|bis)\s*(?:[A-Z][a-z]+, )?(\d\d)\.(\d\d)\.(?:20)?(\d\d)/g)) ranges.push([`20${y || (mo > m2 ? y2 - 1 : y2)}-${mo}-${d}`, `20${y2}-${m2}-${d2}`, order[n]]); }
+    if (n >= 0) for (const [k, v] of found) (prices[k] ||= [])[order[n]] ||= v;
+    end = m.index + m[0].length;
+  }
+  // The dates must follow one another without a gap. One start on Hochoetz's page is after its own end (13.04. - 11.04.2027 on 26 Dec 2026), so it is the day after the season before
+  const next = d => new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10); ranges.sort((a, b) => a[1] < b[1] ? -1 : 1);
+  ranges.forEach((r, i) => { if (!i) return; const day = next(ranges[i - 1][1]); if (r[0] > r[1]) r[0] = day; if (r[0] !== day) throw new Error('Seasons do not follow one another: ' + JSON.stringify(ranges)); });
+  for (const [k, w] of [['youth', '(?:Youth|Jugend\\w*)'], ['child', '(?:Children|Kind\\w*)']]) born[k] = text.match(new RegExp(w + '[^\\d]{0,25}(\\d{4}) ?[-–] ?(\\d{4})'))?.slice(1).map(Number);
+  return {seasons: ranges, prices, born};
+}
+export {readHochoetzKuehtai};
 export function readPrices(html, read, own) {
   if (Buffer.isBuffer(html)) { const out = {read, ...readPitztal(html)}; for (const n in out.prices) if (!own.PASSES.prices[n]) delete out.prices[n]; if (!own.goodPasses(out)) throw new Error('The list changed, check it by hand: ' + JSON.stringify(out)); return out; }
+  const order = own.PASS_LIST.includes('hochoetz') ? [0, 2, 1] : own.PASS_LIST.includes('kuehtai') && [0, 1, 2];
+  if (order) { const out = {read, ...readHochoetzKuehtai(html, order)}; for (const n in out.prices) if (!own.PASSES.prices[n]) delete out.prices[n]; if (!own.goodPasses(out)) throw new Error('The page changed, check it by hand: ' + JSON.stringify(out)); return out; }
   if (!own.PASS_LIST.includes('stubaier-gletscher')) return readOetztal(html, read, own);
   const out = {read, ...readStubai(html)}; if (!own.goodPasses(out)) throw new Error('The page changed, check it by hand: ' + JSON.stringify(out)); return out;
 }
