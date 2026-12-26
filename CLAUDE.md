@@ -21,7 +21,7 @@ Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working a
 - `docs/`: the site, served by GitHub Pages from `/docs`. Static, no build, no dependencies, relative paths.
   - `data.js` generated, do not edit by hand. `router.js`, `guide.js`, `status.js`, `weather.js`, `times.js` and `tour.js` have no DOM and run in Node. `app.js` is the canvas map, panels, search, filters, planner and GPS. `sw.js` is the offline cache.
 - `data-src/`: source of `data.js` and the terrain images.
-- `scripts/`: `build-data.mjs`, `fetch-data.mjs`, `style-terrain.py`, `build-artifact.py`, `print-guide.cjs`.
+- `scripts/`: `build-data.mjs`, `fetch-data.mjs`, `style-terrain.py`, `build-artifact.py`, `print-guide.cjs`, `fetch-prices.mjs`.
 - `tests/`
 
 ## Rules when changing things
@@ -92,7 +92,10 @@ Look at the screenshots in `build/shots/` too. A passing run once missed a butto
 - The route switch uses `flatZones` in `router.js`: each metre of a long flat counts as 1.5 s more. Over 1,800 test routes the longest flat got shorter on 630 and never longer.
 
 ## Ski passes
-- `PASS_PLACES`, `PASS_SEASONS` and `PASS_PRICES` in `times.js`: read by hand from soelden.com on 26 Dec 2026 (points of sale page, winter price PDF, and the winter price page, which agree). **Winter 2026/27 only: read them again for another season.** Outside those dates the app shows no price. Positions are from OpenStreetMap.
+- Prices are kept current, as the owner asked: soelden.com sends no cross-site permission, so `.github/workflows/prices.yml` reads its winter price page every day (`scripts/fetch-prices.mjs`) and force-pushes `prices.json` to the branch `prices`. The phone reads that at most once an hour and keeps it for offline. `goodPasses` in `times.js` checks it on both sides; if the page changes its layout the job fails and the last good prices stay. The site's `robots.txt` had no rule against this on 26 Dec 2026.
+- `PASSES` in `times.js` is the app's own copy, used until a newer one arrives. Outside the dates on the page the app shows no price.
+- GitHub turns off scheduled jobs in public repositories after 60 days without activity. The card shows the date of the prices, so old ones can be noticed; start the job again under Actions.
+- `PASS_PLACES` (places and hours) is still read by hand, on 26 Dec 2026. Positions are from OpenStreetMap.
 - About 70 partner shops in the valley also sell passes, but no list of them was found, so they are not shown. A ticket shop OSM has at the Gaislachkogl summit is not on the resort's list, so it is left out.
 
 ## Hiding things

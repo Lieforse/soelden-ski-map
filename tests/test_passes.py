@@ -20,6 +20,12 @@ with sync_playwright() as p:
     pg.evaluate('cardSheet.show(-1)');W8(500);pg.screenshot(path=str(SHOTS/f'pass_{W}.png'))
     for d,n,v in (('2027-01-07','Main season, until 29 January','84.50'),('2027-02-26','Peak season, until 26 February','86.50'),('2026-12-04','Pre-season, until 4 December','81.00')): day(d);pg.evaluate("select('pass0')");assert n in txt('#cardBody') and row('1 day')[0]==v,d
     day('2027-04-19');pg.evaluate("select('pass0')");assert 'No prices for today' in txt('#cardBody') and not pg.locator('#card table').count()
+    # newer prices from the daily job are used, also without signal; broken or older ones are not
+    day('2026-12-27');own=pg.evaluate('PASSES');new=json.loads(json.dumps(own));new['read']='2026-12-27';new['prices']['1 day'][2]=[99.5,70,48]
+    def give(j): c.unroute('**/prices.json') if W and served else None;served.append(1);c.route('**/prices.json',lambda r:r.fulfill(json=j,headers={'access-control-allow-origin':'*'}));pg.evaluate("priced=0;checkPrices()")
+    served=[];pg.evaluate("select('pass0')");assert row('1 day')[0]=='86.50';give(new);W8(200);assert row('1 day')==['99.50','70.00','48.00'] and 'Prices as of 27 December' in txt('#cardBody'),txt('#cardBody')
+    bad=json.loads(json.dumps(new));bad['read']='2026-12-28';bad['prices']['1 day'][2]=[0,None,48];give(bad);W8(200);assert row('1 day')[0]=='99.50'
+    c.unroute('**/prices.json');pg.reload();pg.wait_for_function('live');pg.evaluate("select('pass0')");assert row('1 day')[0]=='99.50';pg.evaluate("store.set('passes',{...PASSES,read:'2026-12-01',prices:{}});select('pass0')");assert row('1 day')[0]=='86.50'
     day('2026-12-26');assert pg.evaluate("pois.filter(p=>p.pass).every(p=>{const e=endpoint(p.key,'to');return !!findRoute(graph,endpoint(p.key,'from'),endpoint(lines.find(l=>l.label==='A11').key,'to'),{level:3})})")
     pg.evaluate("select(null)");W8(500)
     # hiding: the picture changes, a tap no longer finds it, and it is kept

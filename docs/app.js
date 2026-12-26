@@ -517,16 +517,23 @@ function select(key, fly) {
   tapAt = null;
   redraw();
 }
+// Prices: the newest of the app's own copy and the one read last
+let priced = 0;
+const passData = () => { const p = store.get('passes'); return goodPasses(p) && p.read > PASSES.read ? p : PASSES; };
+async function checkPrices() {
+  if (document.hidden || Date.now() - priced < 3600e3) return; priced = Date.now();
+  try { const p = await (await fetch(PASS_LIVE, {cache: 'no-store', signal: AbortSignal.timeout(15000)})).json(); if (goodPasses(p)) { store.set('passes', p); const o = selected && item(selected); if (o?.pass) renderCard(o); } } catch { priced = 0; }
+}
 // Hours of the desk and machine, and the prices that count today
 function passText({desk, machine, only}) {
-  const day = new Date().toLocaleDateString('sv'), now = PASS_SEASONS.find(([a, b]) => day >= a && day <= b), eur = n => n.toLocaleString(LOCALE, {minimumFractionDigits: 2});
+  const {read, seasons, prices, born} = passData(), dated = (d, month = 'long') => new Date(d + 'T12:00').toLocaleDateString(LOCALE, {day: 'numeric', month}), years = k => born[k].join('–'), day = new Date().toLocaleDateString('sv'), now = seasons.find(([a, b]) => day >= a && day <= b), eur = n => n.toLocaleString(LOCALE, {minimumFractionDigits: 2});
   const hours = [desk && T`Desk: every day, ${desk[0]} to ${desk[1]}.`, only && T(only), machine && (machine[1] === '24:00' ? T('Ticket machine: day and night.') : T`Ticket machine: every day, ${machine[0]} to ${machine[1]}.`)].filter(Boolean).join(' ');
-  return `<p>${hours}</p>` + (now ? `<h3>${T`${T(PASS_SEASON_NAMES[now[2]])}, until ${new Date(now[1] + 'T12:00').toLocaleDateString(LOCALE, {day: 'numeric', month: 'long'})}`}</h3>
-    <table><tr><th>${T('Euros')}</th><th>${T('Adult')}</th><th>${T('Youth')}</th><th>${T('Child')}</th></tr>${Object.entries(PASS_PRICES).map(([n, p]) => `<tr><td>${T(n)}</td>${p[now[2]].map(v => `<td>${eur(v)}</td>`).join('')}</tr>`).join('')}</table>
+  return `<p>${hours}</p>` + (now ? `<h3>${T`${T(PASS_SEASON_NAMES[now[2]])}, until ${dated(now[1])}`}</h3>
+    <table><tr><th>${T('Euros')}</th><th>${T('Adult')}</th><th>${T('Youth')}</th><th>${T('Child')}</th></tr>${Object.keys(PASSES.prices).map(n => `<tr><td>${T(n)}</td>${prices[n][now[2]].map(v => `<td>${eur(v)}</td>`).join('')}</tr>`).join('')}</table>
     <p class="small">${T('Prices at the desk. Online it is cheaper if you buy at least 5 days ahead. The card costs 3 euros more, which you get back when you return it.')}</p>
     <p class="small">${T('Up to 2 days: Sölden only. From 3 days: every ski area in the Ötztal. From 6 days: 007 Elements is included.')}</p>
-    <p class="small">${T('Youth: born 2007 to 2011. Child: born 2012 to 2018. Bring a photo ID for these. Born 2019 to 2022: 2 euros a day. From 75 years: child price.')}</p>` : `<p>${T('No prices for today in the app.')}</p>`) +
-    `<p class="small">${T`Read on ${T(PASS_READ)}, prices can change.`} <a href="${PASS_LIST}">${T('All prices on soelden.com')}</a></p>`;
+    <p class="small">${T`Youth: born ${years('youth')}. Child: born ${years('child')}. Bring a photo ID for these. Born ${years('small')}: 2 euros a day. From 75 years: child price.`}</p>` : `<p>${T('No prices for today in the app.')}</p>`) +
+    `<p class="small">${T`Prices as of ${dated(read)}, opening hours as of ${dated(PASS_READ)}. They can change.`} <a href="${PASS_LIST}">${T('All prices on soelden.com')}</a></p>`;
 }
 function renderCard(o) {
   $('cardHead').innerHTML = `${badge(o)}<h2>${esc(title(o))}<span>${o.poi ? sub(o) : o.lift ? LIFT[o.row.type] : o.kind === 's' ? COLOURS.s : T`${COLOURS[o.kind]} run`}</span></h2>`;
@@ -995,6 +1002,6 @@ if (WIDE.matches) {                                      // all runs in view, wi
 }
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) d.close(); });
 if (HOSTED) { $('gps').hidden = $('live').hidden = $('liveAbout').hidden = true; $('liveInfo').textContent = T('This hosted copy can’t read the resort’s status. Mark closed lifts and runs on their cards, and routes avoid them for the day.'); }
-else { const check = () => { checkStatus(); checkWeather(); }; showStatus(); check(); setInterval(check, 5 * 60000); addEventListener('online', check); document.addEventListener('visibilitychange', check); }
+else { const check = () => { checkStatus(); checkWeather(); checkPrices(); }; showStatus(); check(); setInterval(check, 5 * 60000); addEventListener('online', check); document.addEventListener('visibilitychange', check); }
 if (!HOSTED && 'serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(e => console.warn('No offline support:', e.message)); navigator.storage?.persist?.().catch(() => {}); }
 openShared();
