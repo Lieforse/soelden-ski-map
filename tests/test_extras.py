@@ -31,7 +31,9 @@ with sync_playwright() as p:
     # a hotel far from every run ends at the nearest lift, and says so
     n=pg.evaluate("home={...toMetres(...project(46.99,11.02)),name:'your hotel'},homePoint().name");print('  ',n);assert 'from your hotel' in n
     # share, then open the link
-    pg.evaluate("navigator.share=undefined");pg.click('#gps');W8(900);pg.click('#openInfo');W8(500);pg.click('#share');W8(300);assert txt('#share')=='Link copied';u=pg.evaluate('navigator.clipboard.readText()');print('  ',u);assert '#at=46.919' in u and '?' not in u
+    pg.evaluate("navigator.share=undefined");pg.click('#gps');W8(900);pg.click('#openInfo');W8(500);pg.click('#shareApp');W8(300);assert txt('#shareApp')=='Link copied' and pg.evaluate('navigator.clipboard.readText()')=='http://127.0.0.1:8351/'
+    pg.evaluate("navigator.share=async d=>{window.sent=d};0");pg.click('#shareApp');W8(200);assert pg.evaluate('sent')=={'title':'Sölden ski map','url':'http://127.0.0.1:8351/'}
+    pg.evaluate("navigator.share=async()=>{throw new Error('no')};0");pg.click('#shareApp');W8(200);assert txt('#appLink')=='http://127.0.0.1:8351/';pg.evaluate("navigator.share=undefined");pg.click('#share');W8(300);assert txt('#share')=='Link copied';u=pg.evaluate('navigator.clipboard.readText()');print('  ',u);assert '#at=46.919' in u and '?' not in u
     q=c.new_page();q.on('pageerror',lambda e:errs.append(str(e)));q.clock.set_fixed_time('2026-12-26T13:20:00+01:00');q.goto(u);q.wait_for_timeout(900);assert 'Shared position from 13:00' in q.inner_text('#toast');d=q.evaluate("(()=>{const [x,y]=toScreen(...toWorldXY(plan.to));return Math.hypot(x-W/2,y-H/2)})()");assert d<3,d
     q.screenshot(path=str(SHOTS/f'shared_{W}.png'));q.click('#openRoute');q.wait_for_timeout(500);assert 'Shared position, 13:00' in q.inner_text('#toBtn')
     for bad in ('#at=48.10000,11.50000,1798286400','#at=<b>,1,2'): q.goto('about:blank');q.goto('http://127.0.0.1:8351/'+bad);q.wait_for_timeout(400);assert q.evaluate('plan.to')is None

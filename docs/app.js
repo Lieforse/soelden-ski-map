@@ -867,10 +867,16 @@ function startGps() {
   }, {enableHighAccuracy: true, maximumAge: 3000, timeout: 30000});
 }
 // Share my position: a link that opens this map there. The place sits after the #, so it is not sent to any server.
-$('share').onclick = async () => {
+// The phone's share sheet, or a copied link, or the link itself to copy by hand
+async function share(button, note, data) {
+  try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); button.textContent = T('Link copied'); } }
+  catch (e) { if (e.name !== 'AbortError') note.textContent = data.url; }
+}
+$('shareApp').hidden = HOSTED;
+$('shareApp').onclick = () => share($('shareApp'), $('appLink'), {title: T('Sölden ski map'), url: location.origin + location.pathname});
+$('share').onclick = () => {
   const [lat, lon] = $('share').dataset.at.split(','), url = `${location.origin}${location.pathname}#at=${lat},${lon},${Math.floor(Date.now() / 1000)}`;
-  try { if (navigator.share) await navigator.share({title: T('My position in Sölden'), url}); else { await navigator.clipboard.writeText(url); $('share').textContent = T('Link copied'); } }
-  catch (e) { if (e.name !== 'AbortError') $('shareLink').textContent = url; }
+  share($('share'), $('shareLink'), {title: T('My position in Sölden'), url});
 };
 function openShared() {
   const m = location.hash.match(/^#at=(\d+\.\d+),(\d+\.\d+),(\d{9,11})$/); if (!m) return;
