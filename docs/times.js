@@ -15,6 +15,8 @@ function latestLeave(find, now, end = 22 * 3600) {
   return {leave: lo, ...tight};
 }
 
+// The season pass for Tirol, shown with the ski passes of each area on its list. Read by hand on snowcard.tirol.at; gurgl.com gives the same prices
+const SNOW_CARD = {read: '2026-12-26', until: '2027-05-15', site: 'https://www.snowcard.tirol.at', price: [1227, 982, 613], youth: '2008–2010', child: '2011–2020'};
 // Ski pass prices are in <resort>/resort.js. A newer copy counts only if it is all there, and a child pays less than a youth, and a youth less than an adult
 function goodPasses(p) {
   const day = /^20\d\d-\d\d-\d\d$/;

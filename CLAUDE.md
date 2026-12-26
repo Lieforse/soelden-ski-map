@@ -24,7 +24,7 @@ Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working a
   - `resorts.js` picks the ski area and loads `<resort>/data.js` and `<resort>/resort.js`. `soelden/` and `gurgl/` hold everything true for one area only.
   - `<resort>/data.js` generated, do not edit by hand. `router.js`, `guide.js`, `status.js`, `weather.js`, `times.js` and `tour.js` have no DOM and run in Node. `app.js` is the canvas map, panels, search, filters, planner and GPS. `sw.js` is the offline cache.
 - `data-src/<resort>/`: source of its `data.js` and terrain images.
-- `scripts/`: `resorts.mjs` (what the data scripts know about each area), `build-data.mjs`, `fetch-data.mjs`, `fetch-relief.mjs`, `style-terrain.py`, `build-artifact.py`, `print-guide.cjs`, `fetch-prices.mjs`.
+- `scripts/`: `resorts.mjs` (what the data scripts know about each area), `build-data.mjs`, `fetch-data.mjs`, `fetch-relief.mjs`, `fill-relief.py`, `style-terrain.py`, `build-artifact.py`, `print-guide.cjs`, `fetch-prices.mjs`.
 - `tests/`
 
 ## Rules when changing things
@@ -43,9 +43,15 @@ Live at https://lieforse.github.io/soelden-ski-map/ since 25 Dec 2026. Working a
 - `SHARED` in `app.js` lists what counts for the whole app (guide seen, level, board, hidden). All else is kept per area: home, marks, status, weather, tour.
 - Both areas are saved for offline use, about 0.75 MB each. With many areas, save only the chosen ones.
 - Texts for one area only have `data-only` in `index.html`; the others are removed at the start. Empty `STOPS` or `PASS_PLACES` hide the tour and the ski passes.
-- To add one: `scripts/resorts.mjs`; then `fetch-data`, `fetch-relief`, `fetch-stays`, `fetch-areas`, `build-data` (all `.mjs`) and `style-terrain.py`, each with its name; then `docs/<name>/resort.js`, a line in `resorts.js`, texts, `sw.js`, tests. Heights and relief here come from Tirol only, so an area outside Tirol needs another source.
+- To add one: `scripts/resorts.mjs`; then `fetch-data`, `fetch-relief`, `fetch-stays`, `fetch-areas`, `build-data` (all `.mjs`) and `style-terrain.py`, each with its name; then `docs/<name>/resort.js`, a line in `resorts.js`, texts, `sw.js`, tests. Heights of runs come from Tirol only, and the relief from Tirol and South Tyrol, so an area elsewhere needs another source.
+
+### Cross-border areas (owner's request)
+- National borders are drawn on every map that has one (`border: true` in `scripts/resorts.mjs`, then `fetch-areas.mjs`), with the country names (`countries` in `resort.js`).
+- When an area is added where one can ski across a border, the map must show **where that is possible** (the runs and lifts that cross) and **which ski pass each side needs**, from the resorts' own pages. Say so on the ski pass card and in the legend.
+- In Gurgl nothing crosses: `tests/gurgl.test.cjs` checks it, and the legend says it. The legend text is for that case only.
 
 ### Gurgl
+- The relief east of the border is made by `python3 scripts/fill-relief.py gurgl`, after `fetch-relief.mjs`: Land Tirol has nothing there. Heights are from South Tyrol's 2.5 m terrain model (Autonomous Province of Bolzano, CC0, read in its catalogue on 26 Dec 2026). The shading is learnt from the strip that both have (correlation 0.977). Read the position from the file itself: the server moves and turns the picture slightly.
 - Lifts have no numbers in OpenStreetMap or on the resort's list, so names stand for them (`l.label` falls back to the name). Zoomed out they are small plain text after the run numbers.
 - Status: `https://winter.intermaps.com/obergurgl_hochgurgl/data?lang=en`, same kind of feed as Sölden's, same rules. `tests/feed-gurgl.json` is a saved copy. It has no Plattachbahn II. All numbers and colours on the resort's list matched the map on 26 Dec 2026.
 - There are two runs 35 (black and blue), so the status is matched by number and colour. Run 12 has a valley part with its own status, so it is its own run, “12 Talabfahrt”.
@@ -122,6 +128,7 @@ Look at the screenshots in `build/shots/` too. A passing run once missed a butto
 - `PASSES` in each `<resort>/resort.js` is the app's own copy, used until a newer one arrives. Outside the dates on the page the app shows no price.
 - GitHub turns off scheduled jobs in public repositories after 60 days without activity. The card shows the date of the prices, so old ones can be noticed; start the job again under Actions.
 - `PASS_PLACES` in `soelden/resort.js` (places and hours) is still read by hand, on 26 Dec 2026. Positions are from OpenStreetMap.
+- `SNOW_CARD` in `times.js`: the season pass for all of Tirol, shown on the ski pass card of every area on its list (the owner asked for it on each Tirol map). Prices read by hand on snowcard.tirol.at on 26 Dec 2026. Sölden and Obergurgl-Hochgurgl are both on the list; check it for each new Tirol area. Hidden after its last day. Renew it every autumn.
 - About 70 partner shops in the valley also sell passes, but no list of them was found, so they are not shown. A ticket shop OSM has at the Gaislachkogl summit is not on the resort's list, so it is left out.
 
 ## Hiding things

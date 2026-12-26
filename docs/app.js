@@ -118,13 +118,13 @@ for (const s of STOPS.filter(s => s.tag !== 'RUN' && s.at).reverse()) {
   pois.unshift({key: 'see-' + s.id, poi: true, see: s, x, y, kind: 'see', name: T(s.name), tags: [], text: T(s.text), src: s.src});
 }
 for (const [i, p] of PASS_PLACES.entries()) { const [x, y] = project(...p.pos); pois.unshift({key: 'pass' + i, poi: true, pass: p, x, y, kind: 'pass', name: T(p.name), tags: []}); }
-// Glaciers and villages, as outlined in OpenStreetMap
+// Glaciers, villages and the national border, as in OpenStreetMap
 const AREAS = AREAS_DATA.split('\n').map(row => {
   const [kind, , rings] = row.split('|'), path = new Path2D();
-  for (const r of rings.split(';')) { r.split(' ').forEach((p, i) => { const [gx, gy] = p.split(',').map(Number), [x, y] = toWorldXY({x: gx * GX, y: gy * GY}); i ? path.lineTo(x, y) : path.moveTo(x, y); }); path.closePath(); }
-  return {ice: kind === 'ice', path};
-});
-const AREA_NAMES = RESORT.areas.map(([n, ...p]) => [T(n), ...p]);
+  for (const r of rings.split(';')) { r.split(' ').forEach((p, i) => { const [gx, gy] = p.split(',').map(Number), [x, y] = toWorldXY({x: gx * GX, y: gy * GY}); i ? path.lineTo(x, y) : path.moveTo(x, y); }); if (kind !== 'border') path.closePath(); }
+  return {kind, ice: kind === 'ice', path};
+}), BORDER = AREAS.filter(a => a.kind === 'border').map(a => a.path);
+const AREA_NAMES = RESORT.areas.map(([n, ...p]) => [T(n), ...p]), COUNTRIES = (RESORT.countries || []).map(([n, ...p]) => [T(n), ...p]);
 const item = k => guide.get(k) || pois.find(p => p.key === k);
 
 // ---------- Closed today ----------
@@ -263,7 +263,9 @@ function draw() {
   ctx.restore();
   const on = l => passes(guide.get(l.key)), alpha = l => on(l) || l.key === selected ? (dim ? .3 : 1) : .16;
   ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(view.r); ctx.scale(s, s); ctx.translate(-view.x, -view.y); ctx.lineJoin = ctx.lineCap = 'round';
-  if (!hidden.has('area')) for (const a of AREAS) { ctx.fillStyle = a.ice ? '#a5d3e24d' : '#7a6f661f'; ctx.fill(a.path, 'evenodd'); ctx.strokeStyle = a.ice ? '#5b8ea599' : '#7a6f6644'; ctx.lineWidth = 1 / s; ctx.stroke(a.path); }
+  if (!hidden.has('area')) for (const a of AREAS) if (a.kind !== 'border') { ctx.fillStyle = a.ice ? '#a5d3e24d' : '#7a6f661f'; ctx.fill(a.path, 'evenodd'); ctx.strokeStyle = a.ice ? '#5b8ea599' : '#7a6f6644'; ctx.lineWidth = 1 / s; ctx.stroke(a.path); }
+  for (const [c, wide, dash] of [['#ffffffcc', 5, []], ['#10202b', 1.8, [12, 5, 1, 5]]]) { ctx.strokeStyle = c; ctx.lineWidth = wide / s; ctx.setLineDash(dash.map(d => d / s)); for (const p of BORDER) ctx.stroke(p); }
+  ctx.setLineDash([]);
   const rw = z < 13 ? 2.4 : z < 14 ? 3 : z < 15 ? 3.8 : 5, sel = lines.filter(l => l.key === selected);
   for (const l of lines) if (feeders.includes(l.key)) { ctx.strokeStyle = '#ffcf33'; ctx.lineWidth = 9 / s; ctx.stroke(l.path); }
   for (const l of sel) { ctx.strokeStyle = '#ffcf33'; ctx.lineWidth = (rw + 13) / s; ctx.stroke(l.path); }
@@ -302,7 +304,7 @@ function draw() {
     const [x, y] = toScreen(p.x, p.y); if (!pill(p.see?.tag || '€', x, y, p.key === selected ? '#b98600' : COLOR.see, true)) continue;
     if (z >= 15.2) { ctx.font = `600 13px ${FONT}`; const tw = ctx.measureText(p.name).width; if (free(x, y + 21, tw, 15)) haloText(p.name, x, y + 21, COLOR.see, `600 13px ${FONT}`); }
   }
-  if (z < 15.6 && !hidden.has('area')) for (const [name, lat, lon] of AREA_NAMES) {
+  if (z < 15.6) for (const [name, lat, lon] of hidden.has('area') ? COUNTRIES : [...COUNTRIES, ...AREA_NAMES]) {
     const [x, y] = toScreen(...project(lat, lon)); ctx.font = `600 ${z < 13 ? 12 : 14}px ${FONT}`; const w = ctx.measureText(name).width;
     if (free(x, y, w + 4, 16)) { ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffffb3'; ctx.strokeText(name, x, y); ctx.fillStyle = '#4a5e6b'; ctx.fillText(name, x, y); }
   }
@@ -561,7 +563,10 @@ function passText({desk, machine, only}) {
     <table><tr><th>${T('Euros')}</th><th>${T('Adult')}</th><th>${T('Youth')}</th><th>${T('Child')}</th></tr>${Object.keys(PASSES.prices).map((n, i, all) => `${!PASS_FROM.length ? '' : !i ? group('Obergurgl-Hochgurgl only, lowest prices') : PASS_FROM.includes(all[i - 1]) && !PASS_FROM.includes(n) ? group('Every ski area in the Ötztal') : ''}<tr><td>${T(n)}</td>${prices[n][now[2]].map(v => `<td>${eur(v)}</td>`).join('')}</tr>`).join('')}</table>
     ${PASS_NOTES.map(n => `<p class="small">${T(n)}</p>`).join('')}
     <p class="small">${T`Youth: born ${years('youth')}. Child: born ${years('child')}. Bring a photo ID for these. Born ${years('small')}: 2 euros a day. From 75 years: child price.`}</p>` : `<p>${T('No prices for today in the app.')}</p>`) +
-    `<p class="small">${T`Prices as of ${dated(read)}, opening hours as of ${dated(PASS_READ)}. They can change.`} <a href="${PASS_LIST}">${T`All prices on ${RESORT.site}`}</a></p>`;
+    `<p class="small">${T`Prices as of ${dated(read)}, opening hours as of ${dated(PASS_READ)}. They can change.`} <a href="${PASS_LIST}">${T`All prices on ${RESORT.site}`}</a></p>` + (day > SNOW_CARD.until ? '' : `<h3>${T('Season pass for all of Tirol')}</h3>
+    <p>${T`Snow Card Tirol: more than 90 ski areas in Tirol, with Sölden and Obergurgl-Hochgurgl. Valid until ${dated(SNOW_CARD.until)}.`}</p>
+    <table><tr><th>${T('Euros')}</th><th>${T('Adult')}</th><th>${T('Youth')}</th><th>${T('Child')}</th></tr><tr><td>${T('Whole season')}</td>${SNOW_CARD.price.map(v => `<td>${eur(v)}</td>`).join('')}</tr></table>
+    <p class="small">${T`Here youth means born ${SNOW_CARD.youth}, child born ${SNOW_CARD.child}. Born later: free. It is not sold online. Prices as of ${dated(SNOW_CARD.read)}.`} <a href="${SNOW_CARD.site}">${T('Points of sale and terms on snowcard.tirol.at')}</a></p>`);
 }
 function renderCard(o) {
   $('cardHead').innerHTML = `${badge(o)}<h2>${esc(title(o))}<span>${o.poi ? sub(o) : o.lift ? LIFT[o.row.type] : o.kind === 's' ? COLOURS.s : T`${COLOURS[o.kind]} run`}</span></h2>`;
@@ -1012,6 +1017,7 @@ $('openInfo').onclick = async () => {
     [`<circle cx="42" cy="17" r="13" fill="#10202b" stroke="#fff" stroke-width="2.5"/><path transform="translate(34 8.7) scale(.67)" d="${ICONS.hut}" stroke="#fff" stroke-width="2.4"/>`, 'Your home', 'Set it in Route. Tap it for the way home'],
     PASS_PLACES.length && [label('€', COLOR.pass, '#fff', '#fff', true), 'Ski pass sales', 'Tap it for hours and prices. Zoom in to see them'],
     STOPS.length && [label('007', COLOR.see, '#fff', '#fff', true), 'Film place or viewpoint', 'Tap it to read more. Zoom in to see them'],
+    BORDER.length && [`<path d="M3 17h78" stroke="#10202b" stroke-width="1.8" stroke-dasharray="12 5 1 5"/>`, 'National border', 'No run or lift here crosses it, so your ski pass is all you need'],
   ].filter(Boolean).map(([svg, a, b]) => `<li><svg viewBox="0 0 84 34" aria-hidden="true">${svg}</svg><span>${T(a)}<span>${T(b)}</span></span></li>`).join('');
 }
 $('tagInfo').innerHTML = Object.values(TAGS).map(t => `<li><b>${T(t[0])}:</b> ${T(t[1])}</li>`).join('');

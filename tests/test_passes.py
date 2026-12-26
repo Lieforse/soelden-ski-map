@@ -16,10 +16,11 @@ with sync_playwright() as p:
     for q in ('ski pass','skipass','ticket','скіпас'): pg.fill('#q',q);W8(150);assert txt('#results').count('Ski passes,')==5,q
     pg.fill('#q','');pg.click('[data-tab=places]');W8(200);assert txt('#results').strip().split('\n')[1].startswith('Ski passes')or 'Ski passes' in txt('#results')[:80];pg.fill('#q','skipass');W8(150);pg.click('#results button:has-text("Gaislachkoglbahn")');W8(900)
     row=lambda n:[x.inner_text() for x in pg.locator('#card tr',has=pg.locator(f'td:text-is("{n}")')).locator('td').all()][1:]
-    t=txt('#cardBody');assert '08:00 to 16:30' in t and '07:00 to 22:00' in t and 'Peak season, until 6 January' in t,t;assert row('1 day')==['86.50','69.00','47.50'] and row('6 days')==['478.50','383.00','263.00']
+    t=txt('#cardBody');assert '08:00 to 16:30' in t and '07:00 to 22:00' in t and 'Peak season, until 6 January' in t and '1,227.00' in t,t;assert row('1 day')==['86.50','69.00','47.50'] and row('6 days')==['478.50','383.00','263.00']
     pg.evaluate('cardSheet.show(-1)');W8(500);pg.screenshot(path=str(SHOTS/f'pass_{W}.png'))
     for d,n,v in (('2027-01-07','Main season, until 29 January','84.50'),('2027-02-26','Peak season, until 26 February','86.50'),('2026-12-04','Pre-season, until 4 December','81.00')): day(d);pg.evaluate("select('pass0')");assert n in txt('#cardBody') and row('1 day')[0]==v,d
-    day('2027-04-19');pg.evaluate("select('pass0')");assert 'No prices for today' in txt('#cardBody') and not pg.locator('#card table').count()
+    day('2027-04-19');pg.evaluate("select('pass0')");assert 'No prices for today' in txt('#cardBody') and pg.locator('#card table').count()==1 and 'Snow Card' in txt('#cardBody')      # the season pass lasts longer
+    day('2027-05-16');pg.evaluate("select('pass0')");assert not pg.locator('#card table').count() and 'Snow Card' not in txt('#cardBody')
     # newer prices from the daily job are used, also without signal; broken or older ones are not
     day('2026-12-27');own=pg.evaluate('PASSES');new=json.loads(json.dumps(own));new['read']='2026-12-27';new['prices']['1 day'][2]=[99.5,70,48]
     def give(j): c.unroute('**/prices.json') if W and served else None;served.append(1);c.route('**/prices.json',lambda r:r.fulfill(json=j,headers={'access-control-allow-origin':'*'}));pg.evaluate("priced=0;checkPrices()")

@@ -3,6 +3,7 @@
 const RESORT = {
   site: 'gurgl.com', centre: [46.879, 11.047], grid: [46.835, 10.975],   // grid: where the points in data.js count from
   relief: [1219962, 5929684],                            // west and north edge of the relief in web mercator metres
+  countries: [['Austria', 46.8965, 11.0868], ['Italy', 46.8965, 11.1080], ['Austria', 46.8590, 11.0660], ['Italy', 46.8590, 11.0890]],      // names on both sides of the border
   start: 'all', go: {all: [46.8785, 11.0480, 13.1], ober: [46.8630, 11.0330, 14.1], hoch: [46.8935, 11.0660, 14.1]},
   from: [['Festkoglbahn, Obergurgl', 'Festkoglbahn'], ['Hohe Mut Bahn, Obergurgl', 'Hohe Mut Bahn I'], ['Hochgurglbahn, valley station', 'Hochgurglbahn I'], ['Hochgurgl village', 'Große Karbahn'], ['Kirchenkarbahn', 'Kirchenkarbahn I']],
   areas: [['Obergurgl', 46.8700, 11.0275], ['Hochgurgl', 46.8995, 11.0505]],

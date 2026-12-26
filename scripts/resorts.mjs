@@ -12,7 +12,7 @@ export const RESORTS = {
     origin: [10.975, 46.835], box: [46.838, 10.985, 46.920, 11.092], lon: [10.985, 11.105], relief: [1219962, 5929684],
     heights: {w: 10.950, e: 11.130, s: 46.830, n: 46.930, W: 2740, H: 2224},
     routes: ['1a', '2', '9', '14'], skip: [],
-    stays: [46.838, 10.985, 46.920, 11.105], villages: [46.838, 10.985, 46.920, 11.105], ice: '', iceNames: '',
+    stays: [46.838, 10.985, 46.920, 11.105], villages: [46.838, 10.985, 46.920, 11.105], border: true, ice: '', iceNames: '',
     // Lifts by way number, named as on the resort's list: OSM has no name for them, or one name for two sections
     lifts: {23431389: 'Roßkarbahn I', 91758763: 'Roßkarbahn II', 23431381: 'Topexpress', 1578280273: 'Förderband Hochgurgl'},
     // Minutes from gurgl.com, 26 Dec 2026. It gives Roßkarbahn (6.3) and Plattachbahn (7.9) as a whole: split here by length
@@ -23,6 +23,7 @@ export const RESORTS = {
     label: t => /Talabfahrt/.test(t.name) ? '12 Talabfahrt' : /^Verbindung/.test(t.name) ? '' : null
   }
 };
+// border: a national border runs through the relief
 export const id = process.argv[2], resort = RESORTS[id];
 if (!resort) throw new Error('Name a resort: ' + Object.keys(RESORTS).join(' or '));
 export const src = n => new URL(`../data-src/${id}/${n}`, import.meta.url);

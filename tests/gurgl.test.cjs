@@ -24,4 +24,10 @@ for (const level of [0, 1, 2]) {
   let ok = 0, n = 0; for (const a of S) for (const b of S) if (a !== b && !/Mahdstuhl/.test(a.name + b.name)) { n++; const p = R.findRoute(g, a.pts[1], b.pts[0], {level}); if (p) { ok++; assert(p.level <= level); for (const s of p.steps) if (s.walk) assert(s.len < 400, 'long walk ' + a.name + ' ' + b.name); } }
   console.log(`level ${level}: ${ok} of ${n} ways`); if (level === 2) assert.equal(ok, n);
 }
+// The legend says that no run or lift crosses the national border
+const lines = fs.readFileSync(__dirname + '/../data-src/gurgl/areas.txt', 'utf8').split('\n').filter(l => l.startsWith('border|')).flatMap(l => l.split('|')[2].split(';')).map(r => r.split(' ').map(p => p.split(',').map(Number)));
+const side = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])), cross = (a, b, c, d) => side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b);
+assert(lines.length > 3); let checked = 0;
+for (const x of R.rows) { const p = x.pts.map(q => Array.isArray(q) ? q : [q.gx ?? q.x, q.gy ?? q.y]); assert(p.flat().every(Number.isFinite)); for (let i = 1; i < p.length; i++) { checked++; for (const l of lines) for (let j = 1; j < l.length; j++) assert(!cross(p[i - 1], p[i], l[j - 1], l[j]), (x.label || x.name) + ' crosses the border'); } }
+console.log(checked, 'pieces of runs and lifts, none crosses the border');
 console.log('ERR []');

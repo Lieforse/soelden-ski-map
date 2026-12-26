@@ -25,8 +25,10 @@ with sync_playwright() as p:
     rows=[' '.join(r.split()) for r in pg.locator('#card tr').all_inner_texts()];print(rows)
     assert '08:30 to 16:00' in t and 'bought online' in t and 'Peak season, until 6 January' in t and 'lowest prices' in t and 'gurgl.com' in t,t
     assert rows[1]=='Obergurgl-Hochgurgl only, lowest prices' and rows.index('Every ski area in the Ötztal')==rows.index('2 days 147.00 117.50 82.00')+1 and '1 day 75.50 60.50 42.50' in rows and '3 days 251.50 201.00 138.50' in rows,rows
-    pg.evaluate('cardSheet.show(-1)');pg.wait_for_timeout(500);pg.screenshot(path=str(SHOTS/'gurgl-pass.png'));pg.evaluate("select(null)")
+    assert '1,227.00' in t and 'Snow Card Tirol' in t and 'until 15 May' in t,t
+    pg.evaluate('cardSheet.show(-1)');pg.wait_for_timeout(500);pg.screenshot(path=str(SHOTS/'gurgl-pass.png'));pg.evaluate("document.querySelector('#cardBody a[href*=snowcard]').scrollIntoView({block:'end'})");pg.wait_for_timeout(300);pg.screenshot(path=str(SHOTS/'gurgl-snowcard.png'));pg.evaluate("select(null)")
     assert pg.evaluate("pois.filter(p=>p.pass).every(p=>!!findRoute(graph,endpoint(p.key,'from'),endpoint([...guide.values()].find(g=>g.name==='Top Wurmkoglbahn II').key,'to'),{level:2}))")
+    pg.evaluate("(([x,y])=>flyTo({x,y,z:13.2},0))(project(46.884,11.088))");pg.wait_for_timeout(700);pg.screenshot(path=str(SHOTS/'gurgl-border.png'))
     # A run, a lift, a route
     pg.click('#openSearch');pg.fill('#q','37');pg.click('#results button >> nth=0');pg.wait_for_timeout(1200);assert 'Run 37' in pg.inner_text('#card');pg.screenshot(path=str(SHOTS/'gurgl-run.png'));pg.evaluate("select(null)")
     pg.evaluate("plan.from=endpoint([...guide.values()].find(g=>g.name==='Festkoglbahn').key,'from');plan.to=endpoint([...guide.values()].find(g=>g.name==='Top Wurmkoglbahn II').key,'to');openRoute()");pg.wait_for_timeout(1500);t=pg.inner_text('#route');print(t[:300].replace('\n',' / '));assert 'Topexpress' in t and not pg.is_visible('#openTour');pg.screenshot(path=str(SHOTS/'gurgl-route.png'));pg.evaluate("closeRoute()");pg.wait_for_timeout(400)

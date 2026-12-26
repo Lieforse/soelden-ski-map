@@ -1,8 +1,9 @@
-// Outlines of the ski glaciers' ice and of the built-up parts of the villages, from OpenStreetMap -> data-src/<resort>/areas.txt.   node scripts/fetch-areas.mjs soelden
+// Outlines of the ski glaciers' ice and of the built-up parts of the villages, and the national border, from OpenStreetMap -> data-src/<resort>/areas.txt.   node scripts/fetch-areas.mjs soelden
 import {writeFileSync} from 'node:fs';
 import {resort, src, grid} from './resorts.mjs';
 const MIRRORS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
-const QUERY = `[out:json][timeout:40];(way["landuse"="residential"](${resort.villages});${resort.ice && `nwr["natural"="glacier"]["name"~"^(${resort.iceNames})$"]${resort.ice};`});out geom;`;
+const lat = y => Math.atan(Math.sinh(y / 6378137)) * 180 / Math.PI, lon = x => x / 6378137 * 180 / Math.PI, [w, n] = resort.relief, relief = [lat(n - 14676), lon(w), lat(n), lon(w + 19568)];      // south, west, north, east of the relief
+const QUERY = `[out:json][timeout:40];(way["landuse"="residential"](${resort.villages});${resort.border ? `way["boundary"="administrative"]["admin_level"="2"](${relief.join()});` : ''}${resort.ice && `nwr["natural"="glacier"]["name"~"^(${resort.iceNames})$"]${resort.ice};`});out geom;`;
 let osm; for (const u of MIRRORS) try { const r = await fetch(u, {method: 'POST', body: new URLSearchParams({data: QUERY}), headers: {'User-Agent': 'ski-map-data-refresh'}}); osm = await r.json(); if (osm.elements.length) break; } catch (e) { console.warn(u, e.message); }
 if (!osm?.elements?.length) throw new Error('No Overpass server answered');
 const off = (p, a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return l ? Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / l : Math.hypot(p[0] - a[0], p[1] - a[1]); };
@@ -20,8 +21,11 @@ function rings(ways) {                                    // join the pieces of 
   }
   return out;
 }
+const inside = p => p.lat > relief[0] && p.lon > relief[1] && p.lat < relief[2] && p.lon < relief[3];
+const pieces = g => { const out = [[]]; for (const p of g) if (inside(p)) out.at(-1).push(p); else if (out.at(-1).length) out.push([]); return out.filter(p => p.length > 1); };
 const rows = osm.elements.map(e => {
+  if (e.tags.admin_level) return ['border', e.tags['name:en'] || '', pieces(e.geometry).map(r => thin(r.map(p => grid(p.lon, p.lat))).map(p => p.join()).join(' ')).join(';')].join('|');
   const rs = e.type === 'way' ? [e.geometry] : rings(e.members.filter(m => m.type === 'way').map(m => m.geometry));
   return [e.tags.natural ? 'ice' : 'village', e.tags.name || '', rs.map(r => thin(r.map(p => grid(p.lon, p.lat))).map(p => p.join()).join(' ')).join(';')].join('|');
-}).sort();
+}).filter(r => !r.endsWith('|')).sort();
 writeFileSync(src('areas.txt'), rows.join('\n') + '\n'); console.log(rows.length, 'outlines, map data from', osm.osm3s?.timestamp_osm_base);
